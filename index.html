@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · 17 embeds + top replacer</title>
+  <title>CSC CEREMONY · LIMBÉ · 10k video grid</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -84,17 +84,18 @@
       transition: opacity 0.2s;
     }
 
+    /* Video grid – responsive, handles thousands of items */
     .video-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 22px;
-      max-width: 1300px;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+      max-width: 1600px;
       margin: 0 auto;
     }
 
     .embed-container {
       background: #fff;
-      padding: 16px 16px 14px;
+      padding: 14px 14px 12px;
       border-radius: 12px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.08);
       display: flex;
@@ -105,8 +106,8 @@
       box-shadow: 0 6px 18px rgba(0,0,0,0.12);
     }
     .embed-container h3 {
-      margin: 0 0 10px 0;
-      font-size: 15px;
+      margin: 0 0 8px 0;
+      font-size: 14px;
       font-weight: 700;
       color: #1a1a1a;
       letter-spacing: 0.4px;
@@ -115,11 +116,11 @@
       align-items: center;
     }
     .embed-container h3 span {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 400;
       color: #888;
       background: #f0f0f0;
-      padding: 2px 10px;
+      padding: 2px 8px;
       border-radius: 20px;
     }
 
@@ -127,8 +128,8 @@
       background: #ff0000;
       color: #fff;
       border: none;
-      padding: 12px 20px;
-      font-size: 15px;
+      padding: 10px 16px;
+      font-size: 14px;
       font-weight: 700;
       border-radius: 40px;
       cursor: pointer;
@@ -137,7 +138,7 @@
       margin-bottom: 4px;
       box-shadow: 0 2px 8px rgba(255,0,0,0.25);
       width: 100%;
-      max-width: 200px;
+      max-width: 180px;
     }
     .play-btn:hover {
       background: #cc0000;
@@ -153,15 +154,52 @@
       border: none;
       border-radius: 8px;
       background: #000;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     .card-note {
-      font-size: 11px;
+      font-size: 10px;
       color: #aaa;
-      margin-top: 6px;
+      margin-top: 4px;
       text-align: right;
       letter-spacing: 0.2px;
+    }
+
+    /* Pagination / load more (for 10k) */
+    .load-more-container {
+      text-align: center;
+      margin: 32px 0 10px;
+    }
+    .load-more-btn {
+      background: #1e1e1e;
+      color: #fff;
+      border: none;
+      padding: 14px 40px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 60px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      transition: background 0.2s, transform 0.1s;
+      letter-spacing: 0.5px;
+    }
+    .load-more-btn:hover {
+      background: #333;
+    }
+    .load-more-btn:active {
+      transform: scale(0.97);
+    }
+    .load-more-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .video-counter {
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+      margin-top: 12px;
+      font-weight: 500;
     }
 
     @media (max-width: 500px) {
@@ -179,6 +217,9 @@
       .video-grid {
         grid-template-columns: 1fr;
       }
+      .embed-container {
+        padding: 12px;
+      }
     }
   </style>
 </head>
@@ -194,163 +235,106 @@
   <div class="input-group">
     <input type="text" id="globalLink" placeholder="YouTube URL, youtu.be, shorts, live, or full embed link…" 
            onkeydown="if(event.key==='Enter') replaceAllVideos()">
-    <button class="btn-replace-all" onclick="replaceAllVideos()">⟳ REPLACE ALL 17</button>
+    <button class="btn-replace-all" onclick="replaceAllVideos()">⟳ REPLACE ALL</button>
   </div>
   <span class="global-status" id="globalStatus"></span>
 </div>
 
-<!-- 17 VIDEO CARDS (no autoplay, play button remains visible) -->
-<div class="video-grid" id="videoGrid">
-  <!-- EMBED 1 -->
-  <div class="embed-container" data-id="1">
-    <h3>Video 1 <span>#1</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 1)">▶ Play Video</button>
-    <iframe id="vid1" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
+<!-- Video grid container – populated by JS -->
+<div class="video-grid" id="videoGrid"></div>
 
-  <!-- EMBED 2 -->
-  <div class="embed-container" data-id="2">
-    <h3>Video 2 <span>#2</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 2)">▶ Play Video</button>
-    <iframe id="vid2" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 2" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 3 -->
-  <div class="embed-container" data-id="3">
-    <h3>Video 3 <span>#3</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 3)">▶ Play Video</button>
-    <iframe id="vid3" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 3" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 4 -->
-  <div class="embed-container" data-id="4">
-    <h3>Video 4 <span>#4</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 4)">▶ Play Video</button>
-    <iframe id="vid4" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 4" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 5 -->
-  <div class="embed-container" data-id="5">
-    <h3>Video 5 <span>#5</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 5)">▶ Play Video</button>
-    <iframe id="vid5" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 5" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 6 -->
-  <div class="embed-container" data-id="6">
-    <h3>Video 6 <span>#6</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 6)">▶ Play Video</button>
-    <iframe id="vid6" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 6" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 7 -->
-  <div class="embed-container" data-id="7">
-    <h3>Video 7 <span>#7</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 7)">▶ Play Video</button>
-    <iframe id="vid7" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 7" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 8 -->
-  <div class="embed-container" data-id="8">
-    <h3>Video 8 <span>#8</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 8)">▶ Play Video</button>
-    <iframe id="vid8" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 8" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 9 -->
-  <div class="embed-container" data-id="9">
-    <h3>Video 9 <span>#9</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 9)">▶ Play Video</button>
-    <iframe id="vid9" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 9" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 10 -->
-  <div class="embed-container" data-id="10">
-    <h3>Video 10 <span>#10</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 10)">▶ Play Video</button>
-    <iframe id="vid10" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 10" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 11 -->
-  <div class="embed-container" data-id="11">
-    <h3>Video 11 <span>#11</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 11)">▶ Play Video</button>
-    <iframe id="vid11" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 11" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 12 -->
-  <div class="embed-container" data-id="12">
-    <h3>Video 12 <span>#12</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 12)">▶ Play Video</button>
-    <iframe id="vid12" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 12" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 13 -->
-  <div class="embed-container" data-id="13">
-    <h3>Video 13 <span>#13</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 13)">▶ Play Video</button>
-    <iframe id="vid13" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 13" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 14 -->
-  <div class="embed-container" data-id="14">
-    <h3>Video 14 <span>#14</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 14)">▶ Play Video</button>
-    <iframe id="vid14" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 14" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 15 -->
-  <div class="embed-container" data-id="15">
-    <h3>Video 15 <span>#15</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 15)">▶ Play Video</button>
-    <iframe id="vid15" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 15" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 16 -->
-  <div class="embed-container" data-id="16">
-    <h3>Video 16 <span>#16</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 16)">▶ Play Video</button>
-    <iframe id="vid16" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 16" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
-
-  <!-- EMBED 17 -->
-  <div class="embed-container" data-id="17">
-    <h3>Video 17 <span>#17</span></h3>
-    <button class="play-btn" onclick="playVideo(this, 17)">▶ Play Video</button>
-    <iframe id="vid17" data-src="https://www.youtube.com/embed/UCXhCkL9g8M" title="Video 17" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <div class="card-note">individual link replaced automatically</div>
-  </div>
+<!-- Load more controls (for 10,000 videos) -->
+<div class="load-more-container" id="loadMoreContainer" style="display: none;">
+  <button class="load-more-btn" id="loadMoreBtn" onclick="loadMoreVideos()">⬇ Load more videos</button>
+  <div class="video-counter" id="videoCounter"></div>
 </div>
 
 <script>
-  /* ----- Play individual video (lazy-load src so views count) ----- */
-  function playVideo(button, id) {
-    var iframe = document.getElementById("vid" + id);
-    // Set src only now – ensures YouTube counts the view and no preload
-    if (!iframe.src || iframe.src === "about:blank" || iframe.src === window.location.href) {
-      iframe.src = iframe.dataset.src;
+  /* ============================================================
+     CONFIGURATION — adjust these to suit your needs
+     ============================================================ */
+  const TOTAL_VIDEOS = 10000;          // how many video cards to create
+  const BATCH_SIZE = 100;              // how many to render per batch (for performance)
+  const DEFAULT_EMBED = "https://www.youtube.com/embed/UCXhCkL9g8M"; // fallback placeholder
+  let renderedCount = 0;               // how many cards are already in the DOM
+
+  /* ============================================================
+     STATE
+     ============================================================ */
+  // We store the current embed URL for every video slot.
+  // When you replace all, this array gets updated.
+  const videoSrcs = new Array(TOTAL_VIDEOS).fill(DEFAULT_EMBED);
+
+  /* ============================================================
+     RENDER A BATCH OF VIDEO CARDS
+     ============================================================ */
+  function renderBatch(startIndex, count) {
+    const grid = document.getElementById('videoGrid');
+    const end = Math.min(startIndex + count, TOTAL_VIDEOS);
+
+    for (let i = startIndex; i < end; i++) {
+      const videoNumber = i + 1;
+      const card = document.createElement('div');
+      card.className = 'embed-container';
+      card.dataset.id = videoNumber;
+
+      // heading
+      const h3 = document.createElement('h3');
+      h3.textContent = `Video ${videoNumber} `;
+      const badge = document.createElement('span');
+      badge.textContent = `#${videoNumber}`;
+      h3.appendChild(badge);
+
+      // play button
+      const btn = document.createElement('button');
+      btn.className = 'play-btn';
+      btn.textContent = '▶ Play Video';
+      btn.onclick = function () { playVideo(this, videoNumber); };
+
+      // iframe
+      const iframe = document.createElement('iframe');
+      iframe.id = 'vid' + videoNumber;
+      iframe.title = 'Video ' + videoNumber;
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      iframe.dataset.src = videoSrcs[i] || DEFAULT_EMBED;  // store the source
+
+      // note
+      const note = document.createElement('div');
+      note.className = 'card-note';
+      note.textContent = 'individual link replaced automatically';
+
+      card.appendChild(h3);
+      card.appendChild(btn);
+      card.appendChild(iframe);
+      card.appendChild(note);
+      grid.appendChild(card);
     }
-    iframe.style.display = "block";
-    button.style.display = "none";
+
+    renderedCount = end;
   }
 
-  /* ----- Extract YouTube embed URL from many formats (NO autoplay parameter) ----- */
+  /* ============================================================
+     PLAY INDIVIDUAL VIDEO (lazy load src)
+     ============================================================ */
+  function playVideo(button, id) {
+    var iframe = document.getElementById('vid' + id);
+    if (!iframe) return;
+
+    // Lazy set src only if not already loaded (or about:blank)
+    if (!iframe.src || iframe.src === 'about:blank' || iframe.src === window.location.href) {
+      const dataSrc = iframe.dataset.src;
+      if (dataSrc) {
+        iframe.src = dataSrc;
+      }
+    }
+    iframe.style.display = 'block';
+    button.style.display = 'none';
+  }
+
+  /* ============================================================
+     EXTRACT YOUTUBE EMBED URL (no autoplay)
+     ============================================================ */
   function extractEmbedUrl(raw) {
     if (!raw) return null;
     var input = raw.trim();
@@ -363,7 +347,7 @@
 
     var videoId = null;
 
-    // youtu.be/ID (with optional ?t=)
+    // youtu.be/ID
     var shortMatch = input.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
     if (shortMatch) videoId = shortMatch[1];
 
@@ -391,11 +375,10 @@
     }
 
     if (videoId) {
-      // NO autoplay parameter – plays only after manual click
-      return "https://www.youtube.com/embed/" + videoId;
+      return 'https://www.youtube.com/embed/' + videoId;
     }
 
-    // fallback: if it looks like a URL, pass it as src (e.g. Vimeo, other embeds)
+    // fallback: pass as-is if it looks like a URL
     if (/^https?:\/\//i.test(input)) {
       return input.replace(/([?&])autoplay=1(&|$)/, '$1').replace(/\?$/, '');
     }
@@ -403,44 +386,102 @@
     return null;
   }
 
-  /* ----- REPLACE ALL 17 VIDEOS WITH THE SAME LINK (NO AUTOPLAY) ----- */
+  /* ============================================================
+     REPLACE ALL VIDEOS WITH THE SAME LINK
+     ============================================================ */
   function replaceAllVideos() {
-    var globalInput = document.getElementById("globalLink");
-    var statusEl = document.getElementById("globalStatus");
+    var globalInput = document.getElementById('globalLink');
+    var statusEl = document.getElementById('globalStatus');
     var raw = globalInput.value;
     var newSrc = extractEmbedUrl(raw);
 
     if (!newSrc) {
-      statusEl.style.color = "#c00";
-      statusEl.textContent = "✗ Invalid link";
+      statusEl.style.color = '#c00';
+      statusEl.textContent = '✗ Invalid link';
+      setTimeout(() => { statusEl.textContent = ''; }, 2500);
       return;
     }
 
-    // Loop 1 to 17: update iframe data-src, hide play button, show iframe
-    for (var i = 1; i <= 17; i++) {
-      var iframe = document.getElementById("vid" + i);
-      if (iframe) {
-        iframe.dataset.src = newSrc;
-        // Reset src so it will load only when user clicks play
-        iframe.src = "about:blank";
-        iframe.style.display = "none";
-
-        var container = iframe.closest('.embed-container');
-        if (container) {
-          var btn = container.querySelector(".play-btn");
-          if (btn) btn.style.display = "block"; // Make sure play button is visible
-        }
-      }
+    // Update the global array of sources
+    for (let i = 0; i < TOTAL_VIDEOS; i++) {
+      videoSrcs[i] = newSrc;
     }
 
-    // Clear input & show success
-    globalInput.value = "";
-    statusEl.style.color = "#1f7a1f";
-    statusEl.textContent = "✓ All 17 updated (click play to view)";
-    setTimeout(function () {
-      statusEl.textContent = "";
-    }, 2800);
+    // Update every already-rendered card
+    const iframes = document.querySelectorAll('#videoGrid iframe');
+    iframes.forEach((iframe) => {
+      const id = iframe.id.replace('vid', '');
+      iframe.dataset.src = newSrc;
+      iframe.src = 'about:blank';        // reset so it reloads when played
+      iframe.style.display = 'none';
+      const container = iframe.closest('.embed-container');
+      if (container) {
+        const btn = container.querySelector('.play-btn');
+        if (btn) btn.style.display = 'block';
+      }
+    });
+
+    // clear input and show success
+    globalInput.value = '';
+    statusEl.style.color = '#1f7a1f';
+    statusEl.textContent = '✓ All ' + TOTAL_VIDEOS + ' updated (click play)';
+    setTimeout(() => { statusEl.textContent = ''; }, 2800);
   }
+
+  /* ============================================================
+     LOAD MORE VIDEOS (BATCH)
+     ============================================================ */
+  function loadMoreVideos() {
+    if (renderedCount >= TOTAL_VIDEOS) return;
+
+    const btn = document.getElementById('loadMoreBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Loading…';
+
+    // Use setTimeout to avoid blocking the UI
+    setTimeout(() => {
+      renderBatch(renderedCount, BATCH_SIZE);
+      updateCounter();
+
+      if (renderedCount >= TOTAL_VIDEOS) {
+        btn.textContent = '✅ All videos loaded';
+        btn.disabled = true;
+      } else {
+        btn.disabled = false;
+        btn.textContent = '⬇ Load more videos';
+      }
+    }, 30);
+  }
+
+  /* ============================================================
+     UPDATE COUNTER TEXT
+     ============================================================ */
+  function updateCounter() {
+    const counter = document.getElementById('videoCounter');
+    if (counter) {
+      counter.textContent = `Showing ${renderedCount} of ${TOTAL_VIDEOS} videos`;
+    }
+  }
+
+  /* ============================================================
+     INITIALISE
+     ============================================================ */
+  function init() {
+    // Show the load-more container
+    document.getElementById('loadMoreContainer').style.display = 'block';
+
+    // Render the first batch
+    renderBatch(0, BATCH_SIZE);
+    updateCounter();
+
+    // If total is small, hide the load more button
+    if (TOTAL_VIDEOS <= BATCH_SIZE) {
+      document.getElementById('loadMoreContainer').style.display = 'none';
+    }
+  }
+
+  // Run on page load
+  window.addEventListener('DOMContentLoaded', init);
 </script>
 
 </body>
