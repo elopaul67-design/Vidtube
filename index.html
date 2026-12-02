@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · play ranges</title>
+  <title>CSC CEREMONY · LIMBÉ · play by range 20</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -13,9 +13,8 @@
       padding: 30px 15px;
     }
 
-    /* Top control panel */
     .top-controls {
-      max-width: 900px;
+      max-width: 960px;
       margin: 0 auto 28px auto;
       background: #fff;
       padding: 18px 22px;
@@ -86,12 +85,11 @@
       transition: opacity 0.2s;
     }
 
-    /* Range + Play All row */
     .play-range-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       background: #f9f9f9;
       padding: 12px 18px;
       border-radius: 40px;
@@ -125,7 +123,7 @@
       background: #ff0000;
       color: #fff;
       border: none;
-      padding: 12px 32px;
+      padding: 12px 28px;
       font-size: 15px;
       font-weight: 700;
       border-radius: 40px;
@@ -137,14 +135,31 @@
     }
     .btn-play-all:hover { background: #cc0000; }
     .btn-play-all:active { transform: scale(0.97); }
+
+    .btn-play-global {
+      background: #1e1e1e;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      letter-spacing: 0.3px;
+    }
+    .btn-play-global:hover { background: #333; }
+    .btn-play-global:active { transform: scale(0.97); }
+
     .play-status {
       font-size: 14px;
       font-weight: 600;
       color: #1f7a1f;
-      min-width: 140px;
+      min-width: 160px;
     }
 
-    /* Video grid */
     .video-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -221,7 +236,6 @@
       letter-spacing: 0.2px;
     }
 
-    /* Load more */
     .load-more-container {
       text-align: center;
       margin: 32px 0 10px;
@@ -261,7 +275,7 @@
       .video-grid { grid-template-columns: 1fr; }
       .embed-container { padding: 12px; }
       .play-range-row { flex-direction: column; align-items: stretch; }
-      .btn-play-all { width: 100%; }
+      .btn-play-all, .btn-play-global { width: 100%; }
     }
   </style>
 </head>
@@ -271,9 +285,7 @@
   CSC CEREMONY AT LIMBÉ
 </h2>
 
-<!-- CONTROL PANEL -->
 <div class="top-controls">
-  <!-- Global link replacer -->
   <div class="top-replacer">
     <label for="globalLink">🔗 Paste new link:</label>
     <div class="input-group">
@@ -284,23 +296,19 @@
     <span class="global-status" id="globalStatus"></span>
   </div>
 
-  <!-- NEW: Range selector + PLAY ALL -->
   <div class="play-range-row">
     <label>
-      🎬 Category:
-      <select id="rangeSelect">
-        <!-- populated dynamically by JS -->
-      </select>
+      🎬 Range (20):
+      <select id="rangeSelect"></select>
     </label>
-    <button class="btn-play-all" onclick="playAllInRange()">▶ PLAY ALL</button>
+    <button class="btn-play-all" onclick="playRange20()">▶ PLAY RANGE (20)</button>
+    <button class="btn-play-global" onclick="playAllGlobal()">▶▶ PLAY ALL (loaded)</button>
     <span class="play-status" id="playStatus"></span>
   </div>
 </div>
 
-<!-- Video grid -->
 <div class="video-grid" id="videoGrid"></div>
 
-<!-- Load more -->
 <div class="load-more-container" id="loadMoreContainer" style="display: none;">
   <button class="load-more-btn" id="loadMoreBtn" onclick="loadMoreVideos()">⬇ Load more videos</button>
   <div class="video-counter" id="videoCounter"></div>
@@ -310,9 +318,9 @@
   /* ============================================================
      CONFIGURATION
      ============================================================ */
-  const TOTAL_VIDEOS = 10000;          // total cards
-  const BATCH_SIZE = 100;              // cards per render batch
-  const RANGE_SIZE = 40;               // category size (1–40, 41–80, …)
+  const TOTAL_VIDEOS = 10000;
+  const BATCH_SIZE = 100;
+  const RANGE_SIZE = 20;              // exactly 20 per range
   const DEFAULT_EMBED = "https://www.youtube.com/embed/UCXhCkL9g8M";
   let renderedCount = 0;
 
@@ -320,16 +328,14 @@
      STATE
      ============================================================ */
   const videoSrcs = new Array(TOTAL_VIDEOS).fill(DEFAULT_EMBED);
-
   const rangeSelect = document.getElementById('rangeSelect');
   const playStatus = document.getElementById('playStatus');
 
   /* ============================================================
-     BUILD RANGE DROPDOWN
+     BUILD RANGE DROPDOWN (1–20, 21–40, …)
      ============================================================ */
   function buildRangeOptions() {
     rangeSelect.innerHTML = '';
-    // Build ranges: 1–40, 41–80, ..., up to TOTAL_VIDEOS
     for (let start = 1; start <= TOTAL_VIDEOS; start += RANGE_SIZE) {
       const end = Math.min(start + RANGE_SIZE - 1, TOTAL_VIDEOS);
       const opt = document.createElement('option');
@@ -340,40 +346,42 @@
   }
 
   /* ============================================================
-     PLAY ALL VIDEOS IN THE SELECTED RANGE
+     PLAY EXACTLY THE 20 VIDEOS IN THE SELECTED RANGE
      ============================================================ */
-  function playAllInRange() {
-    const value = rangeSelect.value;           // e.g. "1-40"
+  function playRange20() {
+    const value = rangeSelect.value;
     if (!value) return;
 
     const [startStr, endStr] = value.split('-');
     const start = parseInt(startStr, 10);
     const end = parseInt(endStr, 10);
 
-    // How many cards are currently rendered?
+    // Get all rendered cards. We use data-id to match exact video numbers,
+    // not array position, so it works even if the range is partially loaded.
     const cards = document.querySelectorAll('#videoGrid .embed-container');
-    const available = cards.length;
-
-    if (available === 0) {
+    if (cards.length === 0) {
       showStatus('✗ No videos rendered yet.', '#c00');
       return;
     }
 
-    // Only play cards that actually exist in the DOM
-    // Card for video N is at index N-1 (0-based)
-    const startIdx = start - 1;               // 0-based index in cards list
-    const endIdx = Math.min(end - 1, available - 1);
+    // Build a map: videoNumber -> card
+    const cardMap = new Map();
+    cards.forEach(card => {
+      const num = parseInt(card.dataset.id, 10);
+      cardMap.set(num, card);
+    });
 
-    if (startIdx > available - 1) {
-      // The whole range isn't loaded yet
-      showStatus(`⚠️ Range not loaded yet. Load more below (showing ${available}).`, '#b36b00');
-      return;
+    // Check how many of the 20 are actually loaded
+    const missing = [];
+    for (let n = start; n <= end; n++) {
+      if (!cardMap.has(n)) missing.push(n);
     }
 
+    // Play the ones that exist
     let played = 0;
-    for (let i = startIdx; i <= endIdx; i++) {
-      const card = cards[i];
-      if (!card) continue;
+    for (let n = start; n <= end; n++) {
+      const card = cardMap.get(n);
+      if (!card) continue;                       // not loaded yet
       const btn = card.querySelector('.play-btn');
       const iframe = card.querySelector('iframe');
       if (btn && iframe && iframe.style.display !== 'block') {
@@ -383,20 +391,46 @@
       }
     }
 
-    // Count how many were in range vs actually loaded
-    const rangeSize = end - start + 1;
-    if (end > available) {
-      showStatus(`▶ Played ${played} of ${rangeSize} (only ${available} loaded — scroll down & load more)`, '#1f7a1f');
+    // Feedback
+    if (missing.length === 0) {
+      showStatus(`▶ Played all ${played} in range ${start}–${end}`, '#1f7a1f');
+    } else if (played === 0) {
+      showStatus(`⚠️ Range ${start}–${end} not loaded yet. Load more below.`, '#b36b00');
     } else {
-      showStatus(`▶ Played ${played} video${played !== 1 ? 's' : ''} (${start}–${end})`, '#1f7a1f');
+      showStatus(`▶ Played ${played}/20 in range ${start}–${end} — ${missing.length} not loaded yet`, '#1f7a1f');
     }
+  }
+
+  /* ============================================================
+     SECOND BUTTON: PLAY ALL CURRENTLY RENDERED VIDEOS
+     ============================================================ */
+  function playAllGlobal() {
+    const cards = document.querySelectorAll('#videoGrid .embed-container');
+    const available = cards.length;
+    if (available === 0) {
+      showStatus('✗ No videos rendered yet.', '#c00');
+      return;
+    }
+
+    let played = 0;
+    cards.forEach(card => {
+      const btn = card.querySelector('.play-btn');
+      const iframe = card.querySelector('iframe');
+      if (btn && iframe && iframe.style.display !== 'block') {
+        const videoId = iframe.id.replace('vid', '');
+        playVideo(btn, videoId);
+        played++;
+      }
+    });
+
+    showStatus(`▶▶ Played ALL ${played} loaded videos`, '#1f7a1f');
   }
 
   function showStatus(msg, color) {
     playStatus.style.color = color || '#1f7a1f';
     playStatus.textContent = msg;
     clearTimeout(playStatus._timer);
-    playStatus._timer = setTimeout(() => { playStatus.textContent = ''; }, 3500);
+    playStatus._timer = setTimeout(() => { playStatus.textContent = ''; }, 4000);
   }
 
   /* ============================================================
@@ -460,7 +494,7 @@
   }
 
   /* ============================================================
-     EXTRACT YOUTUBE EMBED URL (no autoplay)
+     EXTRACT YOUTUBE EMBED URL
      ============================================================ */
   function extractEmbedUrl(raw) {
     if (!raw) return null;
@@ -472,10 +506,8 @@
     }
 
     var videoId = null;
-
     var shortMatch = input.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
     if (shortMatch) videoId = shortMatch[1];
-
     if (!videoId) {
       var watchMatch = input.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
       if (watchMatch) videoId = watchMatch[1];
@@ -493,7 +525,6 @@
     }
 
     if (videoId) return 'https://www.youtube.com/embed/' + videoId;
-
     if (/^https?:\/\//i.test(input)) {
       return input.replace(/([?&])autoplay=1(&|$)/, '$1').replace(/\?$/, '');
     }
@@ -501,13 +532,12 @@
   }
 
   /* ============================================================
-     REPLACE ALL VIDEOS
+     REPLACE ALL
      ============================================================ */
   function replaceAllVideos() {
     var globalInput = document.getElementById('globalLink');
     var statusEl = document.getElementById('globalStatus');
-    var raw = globalInput.value;
-    var newSrc = extractEmbedUrl(raw);
+    var newSrc = extractEmbedUrl(globalInput.value);
 
     if (!newSrc) {
       statusEl.style.color = '#c00';
@@ -516,9 +546,7 @@
       return;
     }
 
-    for (let i = 0; i < TOTAL_VIDEOS; i++) {
-      videoSrcs[i] = newSrc;
-    }
+    for (let i = 0; i < TOTAL_VIDEOS; i++) videoSrcs[i] = newSrc;
 
     document.querySelectorAll('#videoGrid iframe').forEach((iframe) => {
       iframe.dataset.src = newSrc;
@@ -542,7 +570,6 @@
      ============================================================ */
   function loadMoreVideos() {
     if (renderedCount >= TOTAL_VIDEOS) return;
-
     const btn = document.getElementById('loadMoreBtn');
     btn.disabled = true;
     btn.textContent = '⏳ Loading…';
@@ -550,7 +577,6 @@
     setTimeout(() => {
       renderBatch(renderedCount, BATCH_SIZE);
       updateCounter();
-
       if (renderedCount >= TOTAL_VIDEOS) {
         btn.textContent = '✅ All videos loaded';
         btn.disabled = true;
@@ -563,9 +589,7 @@
 
   function updateCounter() {
     const counter = document.getElementById('videoCounter');
-    if (counter) {
-      counter.textContent = `Showing ${renderedCount} of ${TOTAL_VIDEOS} videos`;
-    }
+    if (counter) counter.textContent = `Showing ${renderedCount} of ${TOTAL_VIDEOS} videos`;
   }
 
   /* ============================================================
@@ -576,7 +600,6 @@
     document.getElementById('loadMoreContainer').style.display = 'block';
     renderBatch(0, BATCH_SIZE);
     updateCounter();
-
     if (TOTAL_VIDEOS <= BATCH_SIZE) {
       document.getElementById('loadMoreContainer').style.display = 'none';
     }
