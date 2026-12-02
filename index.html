@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · auto-play after load</title>
+  <title>CSC CEREMONY · LIMBÉ · one button per video</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -153,7 +153,6 @@
     .btn-play-global:hover { background: #333; }
     .btn-play-global:active { transform: scale(0.97); }
 
-    /* Auto-play toggle */
     .autoplay-toggle {
       display: flex;
       align-items: center;
@@ -221,24 +220,27 @@
       border-radius: 20px;
     }
 
+    /* SINGLE BUTTON PER CARD */
     .play-btn {
       background: #ff0000;
       color: #fff;
       border: none;
-      padding: 10px 16px;
-      font-size: 14px;
+      padding: 12px 16px;
+      font-size: 15px;
       font-weight: 700;
       border-radius: 40px;
       cursor: pointer;
       transition: background 0.2s, transform 0.1s;
-      align-self: flex-start;
-      margin-bottom: 4px;
       box-shadow: 0 2px 8px rgba(255,0,0,0.25);
       width: 100%;
-      max-width: 180px;
+      letter-spacing: 0.3px;
     }
     .play-btn:hover { background: #cc0000; }
     .play-btn:active { transform: scale(0.97); }
+    /* Hide the button once the video is playing */
+    .play-btn.playing {
+      display: none;
+    }
 
     iframe {
       display: none;
@@ -407,8 +409,7 @@
       const btn = card.querySelector('.play-btn');
       const iframe = card.querySelector('iframe');
       if (btn && iframe && iframe.style.display !== 'block') {
-        const videoId = iframe.id.replace('vid', '');
-        playVideo(btn, videoId);
+        playVideo(btn, n);
         played++;
       }
     }
@@ -438,8 +439,8 @@
       const btn = card.querySelector('.play-btn');
       const iframe = card.querySelector('iframe');
       if (btn && iframe && iframe.style.display !== 'block') {
-        const videoId = iframe.id.replace('vid', '');
-        playVideo(btn, videoId);
+        const n = parseInt(card.dataset.id, 10);
+        playVideo(btn, n);
         played++;
       }
     });
@@ -448,29 +449,25 @@
   }
 
   /* ============================================================
-     AUTO-PLAY THE NEWLY LOADED BATCH
+     AUTO-PLAY THE NEWLY LOADED BATCH (limited to selected range)
      ============================================================ */
   function autoplayNewBatch(newStartIndex, newEndIndex) {
     if (!autoplayToggle.checked) return;
 
-    // Only auto-play videos that belong to the currently selected range
     const value = rangeSelect.value;
     if (!value) return;
     const [rangeStartStr, rangeEndStr] = value.split('-');
     const rangeStart = parseInt(rangeStartStr, 10);
     const rangeEnd = parseInt(rangeEndStr, 10);
 
-    let played = 0;
-    // New cards are video numbers: newStartIndex+1 .. newEndIndex
     const firstVideoNum = newStartIndex + 1;
     const lastVideoNum = newEndIndex;
 
-    // Clamp to the selected range
     const playFrom = Math.max(firstVideoNum, rangeStart);
     const playTo = Math.min(lastVideoNum, rangeEnd);
+    if (playFrom > playTo) return;
 
-    if (playFrom > playTo) return; // new batch doesn't overlap selected range
-
+    let played = 0;
     for (let n = playFrom; n <= playTo; n++) {
       const iframe = document.getElementById('vid' + n);
       if (!iframe) continue;
@@ -514,6 +511,7 @@
       badge.textContent = `#${videoNumber}`;
       h3.appendChild(badge);
 
+      // ONE button — plays the video directly
       const btn = document.createElement('button');
       btn.className = 'play-btn';
       btn.textContent = '▶ Play Video';
@@ -541,17 +539,21 @@
   }
 
   /* ============================================================
-     PLAY INDIVIDUAL VIDEO
+     PLAY INDIVIDUAL VIDEO — the single button does everything
      ============================================================ */
   function playVideo(button, id) {
     var iframe = document.getElementById('vid' + id);
     if (!iframe) return;
 
+    // Lazy-load the iframe source if it hasn't been set yet
     if (!iframe.src || iframe.src === 'about:blank' || iframe.src === window.location.href) {
       const dataSrc = iframe.dataset.src;
       if (dataSrc) iframe.src = dataSrc;
     }
+
+    // Show the iframe, hide the button
     iframe.style.display = 'block';
+    button.classList.add('playing');   // button becomes hidden via CSS
     button.style.display = 'none';
   }
 
@@ -617,7 +619,10 @@
       const container = iframe.closest('.embed-container');
       if (container) {
         const btn = container.querySelector('.play-btn');
-        if (btn) btn.style.display = 'block';
+        if (btn) {
+          btn.style.display = 'block';
+          btn.classList.remove('playing');
+        }
       }
     });
 
@@ -628,7 +633,7 @@
   }
 
   /* ============================================================
-     LOAD MORE  →  AUTO-PLAYS NEW BATCH (if toggle is on)
+     LOAD MORE  →  AUTO-PLAYS NEW BATCH
      ============================================================ */
   function loadMoreVideos() {
     if (renderedCount >= TOTAL_VIDEOS) return;
@@ -640,8 +645,6 @@
       const oldCount = renderedCount;
       renderBatch(renderedCount, BATCH_SIZE);
       updateCounter();
-
-      // Auto-play the newly loaded batch
       autoplayNewBatch(oldCount, renderedCount);
 
       if (renderedCount >= TOTAL_VIDEOS) {
@@ -660,20 +663,15 @@
   }
 
   /* ============================================================
-     INIT  →  first batch also auto-plays if toggle is checked
+     INIT
      ============================================================ */
   function init() {
     buildRangeOptions();
     document.getElementById('loadMoreContainer').style.display = 'block';
 
-    // Render initial batch
     const oldCount = renderedCount;
     renderBatch(0, BATCH_SIZE);
     updateCounter();
-
-    // Auto-play the initial batch (if toggle is on)
-    // For the very first load, we only auto-play the selected range
-    // (otherwise 100 videos would play at once — heavy).
     autoplayNewBatch(oldCount, renderedCount);
 
     if (TOTAL_VIDEOS <= BATCH_SIZE) {
