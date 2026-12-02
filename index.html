@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · 10k video grid</title>
+  <title>CSC CEREMONY · LIMBÉ · play count scale</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -13,14 +13,20 @@
       padding: 30px 15px;
     }
 
-    .top-replacer {
-      max-width: 680px;
+    /* Top control panel */
+    .top-controls {
+      max-width: 800px;
       margin: 0 auto 28px auto;
       background: #fff;
       padding: 18px 22px;
       border-radius: 14px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.08);
       border-left: 6px solid #ff0000;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .top-replacer {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -70,18 +76,71 @@
       white-space: nowrap;
       box-shadow: 0 2px 6px rgba(255,0,0,0.3);
     }
-    .btn-replace-all:hover {
-      background: #cc0000;
-    }
-    .btn-replace-all:active {
-      transform: scale(0.97);
-    }
+    .btn-replace-all:hover { background: #cc0000; }
+    .btn-replace-all:active { transform: scale(0.97); }
     .global-status {
       font-size: 14px;
       font-weight: 600;
       min-width: 120px;
       color: #1f7a1f;
       transition: opacity 0.2s;
+    }
+
+    /* New: play count control row */
+    .play-count-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      background: #f9f9f9;
+      padding: 12px 18px;
+      border-radius: 40px;
+      border: 1px solid #eee;
+    }
+    .play-count-row label {
+      font-weight: 700;
+      font-size: 15px;
+      color: #1e1e1e;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .play-count-row input[type="range"] {
+      width: 220px;
+      accent-color: #ff0000;
+      cursor: pointer;
+    }
+    .play-count-row .count-value {
+      font-weight: 700;
+      font-size: 16px;
+      background: #fff;
+      padding: 2px 12px;
+      border-radius: 30px;
+      border: 1px solid #ddd;
+      min-width: 70px;
+      text-align: center;
+      color: #1e1e1e;
+    }
+    .btn-play-count {
+      background: #1e1e1e;
+      color: #fff;
+      border: none;
+      padding: 10px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .btn-play-count:hover { background: #333; }
+    .btn-play-count:active { transform: scale(0.97); }
+    .play-status {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f7a1f;
+      min-width: 120px;
     }
 
     /* Video grid – responsive, handles thousands of items */
@@ -140,12 +199,8 @@
       width: 100%;
       max-width: 180px;
     }
-    .play-btn:hover {
-      background: #cc0000;
-    }
-    .play-btn:active {
-      transform: scale(0.97);
-    }
+    .play-btn:hover { background: #cc0000; }
+    .play-btn:active { transform: scale(0.97); }
 
     iframe {
       display: none;
@@ -183,12 +238,8 @@
       transition: background 0.2s, transform 0.1s;
       letter-spacing: 0.5px;
     }
-    .load-more-btn:hover {
-      background: #333;
-    }
-    .load-more-btn:active {
-      transform: scale(0.97);
-    }
+    .load-more-btn:hover { background: #333; }
+    .load-more-btn:active { transform: scale(0.97); }
     .load-more-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
@@ -202,24 +253,15 @@
       font-weight: 500;
     }
 
-    @media (max-width: 500px) {
-      .top-replacer {
-        padding: 14px 16px;
-      }
-      .btn-replace-all {
-        padding: 12px 20px;
-        width: 100%;
-      }
-      .global-status {
-        text-align: center;
-        width: 100%;
-      }
-      .video-grid {
-        grid-template-columns: 1fr;
-      }
-      .embed-container {
-        padding: 12px;
-      }
+    @media (max-width: 600px) {
+      .top-controls { padding: 14px 16px; }
+      .btn-replace-all { padding: 12px 20px; width: 100%; }
+      .global-status { text-align: center; width: 100%; }
+      .video-grid { grid-template-columns: 1fr; }
+      .embed-container { padding: 12px; }
+      .play-count-row { flex-direction: column; align-items: stretch; }
+      .play-count-row input[type="range"] { width: 100%; }
+      .btn-play-count { width: 100%; }
     }
   </style>
 </head>
@@ -229,15 +271,30 @@
   CSC CEREMONY AT LIMBÉ
 </h2>
 
-<!-- GLOBAL LINK REPLACER (NO AUTOPLAY) -->
-<div class="top-replacer">
-  <label for="globalLink">🔗 Paste new link:</label>
-  <div class="input-group">
-    <input type="text" id="globalLink" placeholder="YouTube URL, youtu.be, shorts, live, or full embed link…" 
-           onkeydown="if(event.key==='Enter') replaceAllVideos()">
-    <button class="btn-replace-all" onclick="replaceAllVideos()">⟳ REPLACE ALL</button>
+<!-- CONTROL PANEL -->
+<div class="top-controls">
+  <!-- Global link replacer (no autoplay) -->
+  <div class="top-replacer">
+    <label for="globalLink">🔗 Paste new link:</label>
+    <div class="input-group">
+      <input type="text" id="globalLink" placeholder="YouTube URL, youtu.be, shorts, live, or full embed link…" 
+             onkeydown="if(event.key==='Enter') replaceAllVideos()">
+      <button class="btn-replace-all" onclick="replaceAllVideos()">⟳ REPLACE ALL</button>
+    </div>
+    <span class="global-status" id="globalStatus"></span>
   </div>
-  <span class="global-status" id="globalStatus"></span>
+
+  <!-- NEW: Play count scale + button -->
+  <div class="play-count-row">
+    <label>
+      🎬 Play first
+      <input type="range" id="playCountSlider" min="1" max="100" value="10" step="1">
+      <span class="count-value" id="playCountDisplay">10</span>
+      videos
+    </label>
+    <button class="btn-play-count" onclick="playSelectedCount()">▶ PLAY SELECTED</button>
+    <span class="play-status" id="playStatus"></span>
+  </div>
 </div>
 
 <!-- Video grid container – populated by JS -->
@@ -262,8 +319,66 @@
      STATE
      ============================================================ */
   // We store the current embed URL for every video slot.
-  // When you replace all, this array gets updated.
   const videoSrcs = new Array(TOTAL_VIDEOS).fill(DEFAULT_EMBED);
+
+  // Reference to the play count slider & display
+  const slider = document.getElementById('playCountSlider');
+  const countDisplay = document.getElementById('playCountDisplay');
+  const playStatus = document.getElementById('playStatus');
+
+  // Update the displayed count value whenever the slider moves
+  slider.addEventListener('input', function() {
+    countDisplay.textContent = this.value;
+  });
+
+  /* ============================================================
+     PLAY SELECTED COUNT — lazy-loads and plays the first N videos
+     ============================================================ */
+  function playSelectedCount() {
+    const count = parseInt(slider.value, 10);
+    // How many cards are currently rendered?
+    const cards = document.querySelectorAll('#videoGrid .embed-container');
+    const available = cards.length;
+
+    if (available === 0) {
+      playStatus.style.color = '#c00';
+      playStatus.textContent = '✗ No videos rendered yet.';
+      setTimeout(() => { playStatus.textContent = ''; }, 2000);
+      return;
+    }
+
+    // We only can play up to the number of rendered cards.
+    // If the user wants more than available, we can auto-load more first?
+    // But we'll just play as many as available and show a message.
+    const playCount = Math.min(count, available);
+
+    // Loop through the first `playCount` cards and simulate clicking their play buttons
+    for (let i = 0; i < playCount; i++) {
+      const card = cards[i];
+      const btn = card.querySelector('.play-btn');
+      if (btn && btn.style.display !== 'none') {
+        // Call the playVideo function with the correct id
+        // But we need the video number. It's stored in the iframe id.
+        const iframe = card.querySelector('iframe');
+        if (iframe) {
+          const videoId = iframe.id.replace('vid', '');
+          // Only trigger if not already playing
+          if (iframe.style.display !== 'block') {
+            playVideo(btn, videoId);
+          }
+        }
+      }
+    }
+
+    // Show feedback
+    playStatus.style.color = '#1f7a1f';
+    if (count > available) {
+      playStatus.textContent = `▶ Played ${playCount} (only ${available} loaded — load more below)`;
+    } else {
+      playStatus.textContent = `▶ Played ${playCount} video${playCount > 1 ? 's' : ''}`;
+    }
+    setTimeout(() => { playStatus.textContent = ''; }, 3000);
+  }
 
   /* ============================================================
      RENDER A BATCH OF VIDEO CARDS
@@ -477,6 +592,16 @@
     // If total is small, hide the load more button
     if (TOTAL_VIDEOS <= BATCH_SIZE) {
       document.getElementById('loadMoreContainer').style.display = 'none';
+    }
+
+    // Set the slider max to the total videos, but keep default at 10
+    // Also update max if TOTAL_VIDEOS is less than current max (100)
+    if (TOTAL_VIDEOS < 100) {
+      slider.max = TOTAL_VIDEOS;
+      if (parseInt(slider.value, 10) > TOTAL_VIDEOS) {
+        slider.value = TOTAL_VIDEOS;
+        countDisplay.textContent = TOTAL_VIDEOS;
+      }
     }
   }
 
