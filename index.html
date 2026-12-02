@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · one button per video</title>
+  <title>CSC CEREMONY · LIMBÉ · delayed auto-play</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -14,7 +14,7 @@
     }
 
     .top-controls {
-      max-width: 960px;
+      max-width: 1050px;
       margin: 0 auto 28px auto;
       background: #fff;
       padding: 18px 22px;
@@ -85,6 +85,7 @@
       transition: opacity 0.2s;
     }
 
+    /* Row 1: range + play buttons */
     .play-range-row {
       display: flex;
       flex-wrap: wrap;
@@ -174,6 +175,93 @@
       cursor: pointer;
     }
 
+    /* Row 2: delay scheduling */
+    .delay-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      background: #fff8f0;
+      padding: 12px 18px;
+      border-radius: 40px;
+      border: 1px solid #ffd9b3;
+    }
+    .delay-row label {
+      font-weight: 700;
+      font-size: 15px;
+      color: #1e1e1e;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .delay-row select {
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      border: 2px solid #ffb380;
+      border-radius: 40px;
+      background: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      color: #1e1e1e;
+    }
+    .delay-row select:focus {
+      outline: none;
+      border-color: #ff6600;
+      box-shadow: 0 0 0 4px rgba(255,102,0,0.15);
+    }
+    .btn-schedule {
+      background: #ff6600;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(255,102,0,0.35);
+      letter-spacing: 0.3px;
+    }
+    .btn-schedule:hover { background: #cc5200; }
+    .btn-schedule:active { transform: scale(0.97); }
+    .btn-schedule:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-cancel-schedule {
+      background: #555;
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-cancel-schedule:hover { background: #333; }
+    .btn-cancel-schedule:active { transform: scale(0.97); }
+    .btn-cancel-schedule:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .countdown-display {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ff6600;
+      background: #fff;
+      padding: 8px 16px;
+      border-radius: 30px;
+      border: 1px solid #ffb380;
+      min-width: 130px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
     .play-status {
       font-size: 14px;
       font-weight: 600;
@@ -220,7 +308,6 @@
       border-radius: 20px;
     }
 
-    /* SINGLE BUTTON PER CARD */
     .play-btn {
       background: #ff0000;
       color: #fff;
@@ -237,10 +324,7 @@
     }
     .play-btn:hover { background: #cc0000; }
     .play-btn:active { transform: scale(0.97); }
-    /* Hide the button once the video is playing */
-    .play-btn.playing {
-      display: none;
-    }
+    .play-btn.playing { display: none; }
 
     iframe {
       display: none;
@@ -298,8 +382,8 @@
       .global-status { text-align: center; width: 100%; }
       .video-grid { grid-template-columns: 1fr; }
       .embed-container { padding: 12px; }
-      .play-range-row { flex-direction: column; align-items: stretch; }
-      .btn-play-all, .btn-play-global { width: 100%; }
+      .play-range-row, .delay-row { flex-direction: column; align-items: stretch; }
+      .btn-play-all, .btn-play-global, .btn-schedule, .btn-cancel-schedule { width: 100%; }
     }
   </style>
 </head>
@@ -320,6 +404,7 @@
     <span class="global-status" id="globalStatus"></span>
   </div>
 
+  <!-- Row 1: range + play buttons -->
   <div class="play-range-row">
     <label>
       🎬 Range (20):
@@ -332,6 +417,29 @@
       ⚡ Auto-play after load
     </label>
     <span class="play-status" id="playStatus"></span>
+  </div>
+
+  <!-- Row 2: delayed auto-play scheduler -->
+  <div class="delay-row">
+    <label>
+      ⏱️ Schedule auto-play for range
+      <select id="delaySelect">
+        <option value="5">in 5 seconds</option>
+        <option value="10">in 10 seconds</option>
+        <option value="15">in 15 seconds</option>
+        <option value="30">in 30 seconds</option>
+        <option value="45">in 45 seconds</option>
+        <option value="60" selected>in 1 minute</option>
+        <option value="120">in 2 minutes</option>
+        <option value="300">in 5 minutes</option>
+        <option value="600">in 10 minutes</option>
+        <option value="1800">in 30 minutes</option>
+        <option value="3600">in 1 hour</option>
+      </select>
+    </label>
+    <button class="btn-schedule" id="scheduleBtn" onclick="scheduleAutoPlay()">⏰ START COUNTDOWN</button>
+    <button class="btn-cancel-schedule" id="cancelScheduleBtn" onclick="cancelScheduledPlay()" disabled>✕ CANCEL</button>
+    <span class="countdown-display" id="countdownDisplay">— idle —</span>
   </div>
 </div>
 
@@ -359,6 +467,14 @@
   const rangeSelect = document.getElementById('rangeSelect');
   const playStatus = document.getElementById('playStatus');
   const autoplayToggle = document.getElementById('autoplayToggle');
+  const delaySelect = document.getElementById('delaySelect');
+  const countdownDisplay = document.getElementById('countdownDisplay');
+  const scheduleBtn = document.getElementById('scheduleBtn');
+  const cancelScheduleBtn = document.getElementById('cancelScheduleBtn');
+
+  // Scheduled auto-play state
+  let scheduledTimeoutId = null;
+  let countdownIntervalId = null;
 
   /* ============================================================
      BUILD RANGE DROPDOWN
@@ -372,6 +488,98 @@
       opt.textContent = `Videos ${start} – ${end}`;
       rangeSelect.appendChild(opt);
     }
+  }
+
+  /* ============================================================
+     SCHEDULED AUTO-PLAY
+     ============================================================ */
+  function scheduleAutoPlay() {
+    // Cancel any existing schedule first
+    cancelScheduledPlay(true);
+
+    const seconds = parseInt(delaySelect.value, 10);
+    if (!seconds || seconds < 1) {
+      showStatus('✗ Invalid delay', '#c00');
+      return;
+    }
+
+    const value = rangeSelect.value;
+    if (!value) return;
+    const [startStr, endStr] = value.split('-');
+    const start = parseInt(startStr, 10);
+    const end = parseInt(endStr, 10);
+
+    // If range not loaded, warn but still schedule (it may load by then)
+    const cards = document.querySelectorAll('#videoGrid .embed-container');
+    const available = cards.length;
+    if (available < end) {
+      showStatus(`⚠️ Note: range ${start}–${end} not fully loaded (only ${available}). Load more first for best results.`, '#b36b00');
+    }
+
+    // Schedule the play
+    const deadline = Date.now() + seconds * 1000;
+    scheduleBtn.disabled = true;
+    cancelScheduleBtn.disabled = false;
+
+    // Update countdown every 250ms for smooth display
+    updateCountdownDisplay(seconds);
+    countdownIntervalId = setInterval(() => {
+      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      updateCountdownDisplay(remaining);
+      if (remaining <= 0) {
+        clearInterval(countdownIntervalId);
+        countdownIntervalId = null;
+      }
+    }, 250);
+
+    scheduledTimeoutId = setTimeout(() => {
+      // Time's up — play the range
+      playRange20();
+      showStatus(`⏰ Timer done — playing range ${start}–${end}`, '#1f7a1f');
+      resetScheduleUI();
+    }, seconds * 1000);
+
+    showStatus(`⏰ Scheduled range ${start}–${end} in ${formatDuration(seconds)}`, '#ff6600');
+  }
+
+  function updateCountdownDisplay(secondsRemaining) {
+    if (secondsRemaining <= 0) {
+      countdownDisplay.textContent = '▶ playing…';
+      countdownDisplay.style.color = '#1f7a1f';
+      return;
+    }
+    countdownDisplay.textContent = `⏳ ${formatDuration(secondsRemaining)}`;
+    countdownDisplay.style.color = '#ff6600';
+  }
+
+  function formatDuration(totalSeconds) {
+    if (totalSeconds < 60) return totalSeconds + 's';
+    const m = Math.floor(totalSeconds / 60);
+    const s = totalSeconds % 60;
+    if (m < 60) return s === 0 ? m + 'm' : m + 'm ' + s + 's';
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    return mm === 0 ? h + 'h' : h + 'h ' + mm + 'm';
+  }
+
+  function cancelScheduledPlay(silent) {
+    if (scheduledTimeoutId) {
+      clearTimeout(scheduledTimeoutId);
+      scheduledTimeoutId = null;
+    }
+    if (countdownIntervalId) {
+      clearInterval(countdownIntervalId);
+      countdownIntervalId = null;
+    }
+    resetScheduleUI();
+    if (!silent) showStatus('✕ Scheduled play cancelled', '#555');
+  }
+
+  function resetScheduleUI() {
+    scheduleBtn.disabled = false;
+    cancelScheduleBtn.disabled = true;
+    countdownDisplay.textContent = '— idle —';
+    countdownDisplay.style.color = '#ff6600';
   }
 
   /* ============================================================
@@ -511,7 +719,6 @@
       badge.textContent = `#${videoNumber}`;
       h3.appendChild(badge);
 
-      // ONE button — plays the video directly
       const btn = document.createElement('button');
       btn.className = 'play-btn';
       btn.textContent = '▶ Play Video';
@@ -539,21 +746,18 @@
   }
 
   /* ============================================================
-     PLAY INDIVIDUAL VIDEO — the single button does everything
+     PLAY INDIVIDUAL VIDEO — single button does everything
      ============================================================ */
   function playVideo(button, id) {
     var iframe = document.getElementById('vid' + id);
     if (!iframe) return;
 
-    // Lazy-load the iframe source if it hasn't been set yet
     if (!iframe.src || iframe.src === 'about:blank' || iframe.src === window.location.href) {
       const dataSrc = iframe.dataset.src;
       if (dataSrc) iframe.src = dataSrc;
     }
-
-    // Show the iframe, hide the button
     iframe.style.display = 'block';
-    button.classList.add('playing');   // button becomes hidden via CSS
+    button.classList.add('playing');
     button.style.display = 'none';
   }
 
@@ -677,6 +881,14 @@
     if (TOTAL_VIDEOS <= BATCH_SIZE) {
       document.getElementById('loadMoreContainer').style.display = 'none';
     }
+
+    // Cancel any schedule if the user switches range
+    rangeSelect.addEventListener('change', () => {
+      if (scheduledTimeoutId) {
+        cancelScheduledPlay(true);
+        showStatus('✕ Schedule cancelled (range changed)', '#555');
+      }
+    });
   }
 
   window.addEventListener('DOMContentLoaded', init);
