@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · play count scale</title>
+  <title>CSC CEREMONY · LIMBÉ · play ranges</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -15,7 +15,7 @@
 
     /* Top control panel */
     .top-controls {
-      max-width: 800px;
+      max-width: 900px;
       margin: 0 auto 28px auto;
       background: #fff;
       padding: 18px 22px;
@@ -86,18 +86,18 @@
       transition: opacity 0.2s;
     }
 
-    /* New: play count control row */
-    .play-count-row {
+    /* Range + Play All row */
+    .play-range-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       background: #f9f9f9;
       padding: 12px 18px;
       border-radius: 40px;
       border: 1px solid #eee;
     }
-    .play-count-row label {
+    .play-range-row label {
       font-weight: 700;
       font-size: 15px;
       color: #1e1e1e;
@@ -105,45 +105,46 @@
       align-items: center;
       gap: 8px;
     }
-    .play-count-row input[type="range"] {
-      width: 220px;
-      accent-color: #ff0000;
-      cursor: pointer;
-    }
-    .play-count-row .count-value {
-      font-weight: 700;
-      font-size: 16px;
+    .play-range-row select {
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      border: 2px solid #ddd;
+      border-radius: 40px;
       background: #fff;
-      padding: 2px 12px;
-      border-radius: 30px;
-      border: 1px solid #ddd;
-      min-width: 70px;
-      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
       color: #1e1e1e;
     }
-    .btn-play-count {
-      background: #1e1e1e;
+    .play-range-row select:focus {
+      outline: none;
+      border-color: #ff0000;
+      box-shadow: 0 0 0 4px rgba(255,0,0,0.1);
+    }
+    .btn-play-all {
+      background: #ff0000;
       color: #fff;
       border: none;
-      padding: 10px 28px;
+      padding: 12px 32px;
       font-size: 15px;
       font-weight: 700;
       border-radius: 40px;
       cursor: pointer;
       transition: background 0.2s, transform 0.1s;
       white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      box-shadow: 0 2px 6px rgba(255,0,0,0.35);
+      letter-spacing: 0.3px;
     }
-    .btn-play-count:hover { background: #333; }
-    .btn-play-count:active { transform: scale(0.97); }
+    .btn-play-all:hover { background: #cc0000; }
+    .btn-play-all:active { transform: scale(0.97); }
     .play-status {
       font-size: 14px;
       font-weight: 600;
       color: #1f7a1f;
-      min-width: 120px;
+      min-width: 140px;
     }
 
-    /* Video grid – responsive, handles thousands of items */
+    /* Video grid */
     .video-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -220,7 +221,7 @@
       letter-spacing: 0.2px;
     }
 
-    /* Pagination / load more (for 10k) */
+    /* Load more */
     .load-more-container {
       text-align: center;
       margin: 32px 0 10px;
@@ -259,9 +260,8 @@
       .global-status { text-align: center; width: 100%; }
       .video-grid { grid-template-columns: 1fr; }
       .embed-container { padding: 12px; }
-      .play-count-row { flex-direction: column; align-items: stretch; }
-      .play-count-row input[type="range"] { width: 100%; }
-      .btn-play-count { width: 100%; }
+      .play-range-row { flex-direction: column; align-items: stretch; }
+      .btn-play-all { width: 100%; }
     }
   </style>
 </head>
@@ -273,7 +273,7 @@
 
 <!-- CONTROL PANEL -->
 <div class="top-controls">
-  <!-- Global link replacer (no autoplay) -->
+  <!-- Global link replacer -->
   <div class="top-replacer">
     <label for="globalLink">🔗 Paste new link:</label>
     <div class="input-group">
@@ -284,23 +284,23 @@
     <span class="global-status" id="globalStatus"></span>
   </div>
 
-  <!-- NEW: Play count scale + button -->
-  <div class="play-count-row">
+  <!-- NEW: Range selector + PLAY ALL -->
+  <div class="play-range-row">
     <label>
-      🎬 Play first
-      <input type="range" id="playCountSlider" min="1" max="100" value="10" step="1">
-      <span class="count-value" id="playCountDisplay">10</span>
-      videos
+      🎬 Category:
+      <select id="rangeSelect">
+        <!-- populated dynamically by JS -->
+      </select>
     </label>
-    <button class="btn-play-count" onclick="playSelectedCount()">▶ PLAY SELECTED</button>
+    <button class="btn-play-all" onclick="playAllInRange()">▶ PLAY ALL</button>
     <span class="play-status" id="playStatus"></span>
   </div>
 </div>
 
-<!-- Video grid container – populated by JS -->
+<!-- Video grid -->
 <div class="video-grid" id="videoGrid"></div>
 
-<!-- Load more controls (for 10,000 videos) -->
+<!-- Load more -->
 <div class="load-more-container" id="loadMoreContainer" style="display: none;">
   <button class="load-more-btn" id="loadMoreBtn" onclick="loadMoreVideos()">⬇ Load more videos</button>
   <div class="video-counter" id="videoCounter"></div>
@@ -308,76 +308,95 @@
 
 <script>
   /* ============================================================
-     CONFIGURATION — adjust these to suit your needs
+     CONFIGURATION
      ============================================================ */
-  const TOTAL_VIDEOS = 10000;          // how many video cards to create
-  const BATCH_SIZE = 100;              // how many to render per batch (for performance)
-  const DEFAULT_EMBED = "https://www.youtube.com/embed/UCXhCkL9g8M"; // fallback placeholder
-  let renderedCount = 0;               // how many cards are already in the DOM
+  const TOTAL_VIDEOS = 10000;          // total cards
+  const BATCH_SIZE = 100;              // cards per render batch
+  const RANGE_SIZE = 40;               // category size (1–40, 41–80, …)
+  const DEFAULT_EMBED = "https://www.youtube.com/embed/UCXhCkL9g8M";
+  let renderedCount = 0;
 
   /* ============================================================
      STATE
      ============================================================ */
-  // We store the current embed URL for every video slot.
   const videoSrcs = new Array(TOTAL_VIDEOS).fill(DEFAULT_EMBED);
 
-  // Reference to the play count slider & display
-  const slider = document.getElementById('playCountSlider');
-  const countDisplay = document.getElementById('playCountDisplay');
+  const rangeSelect = document.getElementById('rangeSelect');
   const playStatus = document.getElementById('playStatus');
 
-  // Update the displayed count value whenever the slider moves
-  slider.addEventListener('input', function() {
-    countDisplay.textContent = this.value;
-  });
+  /* ============================================================
+     BUILD RANGE DROPDOWN
+     ============================================================ */
+  function buildRangeOptions() {
+    rangeSelect.innerHTML = '';
+    // Build ranges: 1–40, 41–80, ..., up to TOTAL_VIDEOS
+    for (let start = 1; start <= TOTAL_VIDEOS; start += RANGE_SIZE) {
+      const end = Math.min(start + RANGE_SIZE - 1, TOTAL_VIDEOS);
+      const opt = document.createElement('option');
+      opt.value = `${start}-${end}`;
+      opt.textContent = `Videos ${start} – ${end}`;
+      rangeSelect.appendChild(opt);
+    }
+  }
 
   /* ============================================================
-     PLAY SELECTED COUNT — lazy-loads and plays the first N videos
+     PLAY ALL VIDEOS IN THE SELECTED RANGE
      ============================================================ */
-  function playSelectedCount() {
-    const count = parseInt(slider.value, 10);
+  function playAllInRange() {
+    const value = rangeSelect.value;           // e.g. "1-40"
+    if (!value) return;
+
+    const [startStr, endStr] = value.split('-');
+    const start = parseInt(startStr, 10);
+    const end = parseInt(endStr, 10);
+
     // How many cards are currently rendered?
     const cards = document.querySelectorAll('#videoGrid .embed-container');
     const available = cards.length;
 
     if (available === 0) {
-      playStatus.style.color = '#c00';
-      playStatus.textContent = '✗ No videos rendered yet.';
-      setTimeout(() => { playStatus.textContent = ''; }, 2000);
+      showStatus('✗ No videos rendered yet.', '#c00');
       return;
     }
 
-    // We only can play up to the number of rendered cards.
-    // If the user wants more than available, we can auto-load more first?
-    // But we'll just play as many as available and show a message.
-    const playCount = Math.min(count, available);
+    // Only play cards that actually exist in the DOM
+    // Card for video N is at index N-1 (0-based)
+    const startIdx = start - 1;               // 0-based index in cards list
+    const endIdx = Math.min(end - 1, available - 1);
 
-    // Loop through the first `playCount` cards and simulate clicking their play buttons
-    for (let i = 0; i < playCount; i++) {
+    if (startIdx > available - 1) {
+      // The whole range isn't loaded yet
+      showStatus(`⚠️ Range not loaded yet. Load more below (showing ${available}).`, '#b36b00');
+      return;
+    }
+
+    let played = 0;
+    for (let i = startIdx; i <= endIdx; i++) {
       const card = cards[i];
+      if (!card) continue;
       const btn = card.querySelector('.play-btn');
-      if (btn && btn.style.display !== 'none') {
-        // Call the playVideo function with the correct id
-        // But we need the video number. It's stored in the iframe id.
-        const iframe = card.querySelector('iframe');
-        if (iframe) {
-          const videoId = iframe.id.replace('vid', '');
-          // Only trigger if not already playing
-          if (iframe.style.display !== 'block') {
-            playVideo(btn, videoId);
-          }
-        }
+      const iframe = card.querySelector('iframe');
+      if (btn && iframe && iframe.style.display !== 'block') {
+        const videoId = iframe.id.replace('vid', '');
+        playVideo(btn, videoId);
+        played++;
       }
     }
 
-    // Show feedback
-    playStatus.style.color = '#1f7a1f';
-    if (count > available) {
-      playStatus.textContent = `▶ Played ${playCount} (only ${available} loaded — load more below)`;
+    // Count how many were in range vs actually loaded
+    const rangeSize = end - start + 1;
+    if (end > available) {
+      showStatus(`▶ Played ${played} of ${rangeSize} (only ${available} loaded — scroll down & load more)`, '#1f7a1f');
     } else {
-      playStatus.textContent = `▶ Played ${playCount} video${playCount > 1 ? 's' : ''}`;
+      showStatus(`▶ Played ${played} video${played !== 1 ? 's' : ''} (${start}–${end})`, '#1f7a1f');
     }
-    setTimeout(() => { playStatus.textContent = ''; }, 3000);
+  }
+
+  function showStatus(msg, color) {
+    playStatus.style.color = color || '#1f7a1f';
+    playStatus.textContent = msg;
+    clearTimeout(playStatus._timer);
+    playStatus._timer = setTimeout(() => { playStatus.textContent = ''; }, 3500);
   }
 
   /* ============================================================
@@ -393,28 +412,24 @@
       card.className = 'embed-container';
       card.dataset.id = videoNumber;
 
-      // heading
       const h3 = document.createElement('h3');
       h3.textContent = `Video ${videoNumber} `;
       const badge = document.createElement('span');
       badge.textContent = `#${videoNumber}`;
       h3.appendChild(badge);
 
-      // play button
       const btn = document.createElement('button');
       btn.className = 'play-btn';
       btn.textContent = '▶ Play Video';
       btn.onclick = function () { playVideo(this, videoNumber); };
 
-      // iframe
       const iframe = document.createElement('iframe');
       iframe.id = 'vid' + videoNumber;
       iframe.title = 'Video ' + videoNumber;
       iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
       iframe.allowFullscreen = true;
-      iframe.dataset.src = videoSrcs[i] || DEFAULT_EMBED;  // store the source
+      iframe.dataset.src = videoSrcs[i] || DEFAULT_EMBED;
 
-      // note
       const note = document.createElement('div');
       note.className = 'card-note';
       note.textContent = 'individual link replaced automatically';
@@ -430,18 +445,15 @@
   }
 
   /* ============================================================
-     PLAY INDIVIDUAL VIDEO (lazy load src)
+     PLAY INDIVIDUAL VIDEO
      ============================================================ */
   function playVideo(button, id) {
     var iframe = document.getElementById('vid' + id);
     if (!iframe) return;
 
-    // Lazy set src only if not already loaded (or about:blank)
     if (!iframe.src || iframe.src === 'about:blank' || iframe.src === window.location.href) {
       const dataSrc = iframe.dataset.src;
-      if (dataSrc) {
-        iframe.src = dataSrc;
-      }
+      if (dataSrc) iframe.src = dataSrc;
     }
     iframe.style.display = 'block';
     button.style.display = 'none';
@@ -455,54 +467,41 @@
     var input = raw.trim();
     if (!input) return null;
 
-    // Already an embed URL (youtube.com/embed/...) – strip autoplay
     if (/youtube\.com\/embed\/[A-Za-z0-9_-]{6,}/.test(input)) {
       return input.replace(/([?&])autoplay=1(&|$)/, '$1').replace(/\?$/, '');
     }
 
     var videoId = null;
 
-    // youtu.be/ID
     var shortMatch = input.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
     if (shortMatch) videoId = shortMatch[1];
 
-    // youtube.com/watch?v=ID
     if (!videoId) {
       var watchMatch = input.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
       if (watchMatch) videoId = watchMatch[1];
     }
-
-    // youtube.com/shorts/ID
     if (!videoId) {
       var shortsMatch = input.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/);
       if (shortsMatch) videoId = shortsMatch[1];
     }
-
-    // youtube.com/live/ID
     if (!videoId) {
       var liveMatch = input.match(/youtube\.com\/live\/([A-Za-z0-9_-]{6,})/);
       if (liveMatch) videoId = liveMatch[1];
     }
-
-    // plain 11-character video id
     if (!videoId && /^[A-Za-z0-9_-]{11}$/.test(input)) {
       videoId = input;
     }
 
-    if (videoId) {
-      return 'https://www.youtube.com/embed/' + videoId;
-    }
+    if (videoId) return 'https://www.youtube.com/embed/' + videoId;
 
-    // fallback: pass as-is if it looks like a URL
     if (/^https?:\/\//i.test(input)) {
       return input.replace(/([?&])autoplay=1(&|$)/, '$1').replace(/\?$/, '');
     }
-
     return null;
   }
 
   /* ============================================================
-     REPLACE ALL VIDEOS WITH THE SAME LINK
+     REPLACE ALL VIDEOS
      ============================================================ */
   function replaceAllVideos() {
     var globalInput = document.getElementById('globalLink');
@@ -517,17 +516,13 @@
       return;
     }
 
-    // Update the global array of sources
     for (let i = 0; i < TOTAL_VIDEOS; i++) {
       videoSrcs[i] = newSrc;
     }
 
-    // Update every already-rendered card
-    const iframes = document.querySelectorAll('#videoGrid iframe');
-    iframes.forEach((iframe) => {
-      const id = iframe.id.replace('vid', '');
+    document.querySelectorAll('#videoGrid iframe').forEach((iframe) => {
       iframe.dataset.src = newSrc;
-      iframe.src = 'about:blank';        // reset so it reloads when played
+      iframe.src = 'about:blank';
       iframe.style.display = 'none';
       const container = iframe.closest('.embed-container');
       if (container) {
@@ -536,15 +531,14 @@
       }
     });
 
-    // clear input and show success
     globalInput.value = '';
     statusEl.style.color = '#1f7a1f';
-    statusEl.textContent = '✓ All ' + TOTAL_VIDEOS + ' updated (click play)';
+    statusEl.textContent = '✓ All ' + TOTAL_VIDEOS + ' updated';
     setTimeout(() => { statusEl.textContent = ''; }, 2800);
   }
 
   /* ============================================================
-     LOAD MORE VIDEOS (BATCH)
+     LOAD MORE
      ============================================================ */
   function loadMoreVideos() {
     if (renderedCount >= TOTAL_VIDEOS) return;
@@ -553,7 +547,6 @@
     btn.disabled = true;
     btn.textContent = '⏳ Loading…';
 
-    // Use setTimeout to avoid blocking the UI
     setTimeout(() => {
       renderBatch(renderedCount, BATCH_SIZE);
       updateCounter();
@@ -568,9 +561,6 @@
     }, 30);
   }
 
-  /* ============================================================
-     UPDATE COUNTER TEXT
-     ============================================================ */
   function updateCounter() {
     const counter = document.getElementById('videoCounter');
     if (counter) {
@@ -579,33 +569,19 @@
   }
 
   /* ============================================================
-     INITIALISE
+     INIT
      ============================================================ */
   function init() {
-    // Show the load-more container
+    buildRangeOptions();
     document.getElementById('loadMoreContainer').style.display = 'block';
-
-    // Render the first batch
     renderBatch(0, BATCH_SIZE);
     updateCounter();
 
-    // If total is small, hide the load more button
     if (TOTAL_VIDEOS <= BATCH_SIZE) {
       document.getElementById('loadMoreContainer').style.display = 'none';
     }
-
-    // Set the slider max to the total videos, but keep default at 10
-    // Also update max if TOTAL_VIDEOS is less than current max (100)
-    if (TOTAL_VIDEOS < 100) {
-      slider.max = TOTAL_VIDEOS;
-      if (parseInt(slider.value, 10) > TOTAL_VIDEOS) {
-        slider.value = TOTAL_VIDEOS;
-        countDisplay.textContent = TOTAL_VIDEOS;
-      }
-    }
   }
 
-  // Run on page load
   window.addEventListener('DOMContentLoaded', init);
 </script>
 
