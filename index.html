@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · play by range 20</title>
+  <title>CSC CEREMONY · LIMBÉ · auto-play after load</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -152,6 +152,28 @@
     }
     .btn-play-global:hover { background: #333; }
     .btn-play-global:active { transform: scale(0.97); }
+
+    /* Auto-play toggle */
+    .autoplay-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e1e1e;
+      background: #fff;
+      padding: 8px 14px;
+      border-radius: 40px;
+      border: 1px solid #ddd;
+      cursor: pointer;
+      user-select: none;
+    }
+    .autoplay-toggle input {
+      accent-color: #ff0000;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
 
     .play-status {
       font-size: 14px;
@@ -303,6 +325,10 @@
     </label>
     <button class="btn-play-all" onclick="playRange20()">▶ PLAY RANGE (20)</button>
     <button class="btn-play-global" onclick="playAllGlobal()">▶▶ PLAY ALL (loaded)</button>
+    <label class="autoplay-toggle">
+      <input type="checkbox" id="autoplayToggle" checked>
+      ⚡ Auto-play after load
+    </label>
     <span class="play-status" id="playStatus"></span>
   </div>
 </div>
@@ -320,7 +346,7 @@
      ============================================================ */
   const TOTAL_VIDEOS = 10000;
   const BATCH_SIZE = 100;
-  const RANGE_SIZE = 20;              // exactly 20 per range
+  const RANGE_SIZE = 20;
   const DEFAULT_EMBED = "https://www.youtube.com/embed/UCXhCkL9g8M";
   let renderedCount = 0;
 
@@ -330,9 +356,10 @@
   const videoSrcs = new Array(TOTAL_VIDEOS).fill(DEFAULT_EMBED);
   const rangeSelect = document.getElementById('rangeSelect');
   const playStatus = document.getElementById('playStatus');
+  const autoplayToggle = document.getElementById('autoplayToggle');
 
   /* ============================================================
-     BUILD RANGE DROPDOWN (1–20, 21–40, …)
+     BUILD RANGE DROPDOWN
      ============================================================ */
   function buildRangeOptions() {
     rangeSelect.innerHTML = '';
@@ -356,32 +383,27 @@
     const start = parseInt(startStr, 10);
     const end = parseInt(endStr, 10);
 
-    // Get all rendered cards. We use data-id to match exact video numbers,
-    // not array position, so it works even if the range is partially loaded.
     const cards = document.querySelectorAll('#videoGrid .embed-container');
     if (cards.length === 0) {
       showStatus('✗ No videos rendered yet.', '#c00');
       return;
     }
 
-    // Build a map: videoNumber -> card
     const cardMap = new Map();
     cards.forEach(card => {
       const num = parseInt(card.dataset.id, 10);
       cardMap.set(num, card);
     });
 
-    // Check how many of the 20 are actually loaded
     const missing = [];
     for (let n = start; n <= end; n++) {
       if (!cardMap.has(n)) missing.push(n);
     }
 
-    // Play the ones that exist
     let played = 0;
     for (let n = start; n <= end; n++) {
       const card = cardMap.get(n);
-      if (!card) continue;                       // not loaded yet
+      if (!card) continue;
       const btn = card.querySelector('.play-btn');
       const iframe = card.querySelector('iframe');
       if (btn && iframe && iframe.style.display !== 'block') {
@@ -391,7 +413,6 @@
       }
     }
 
-    // Feedback
     if (missing.length === 0) {
       showStatus(`▶ Played all ${played} in range ${start}–${end}`, '#1f7a1f');
     } else if (played === 0) {
@@ -402,7 +423,7 @@
   }
 
   /* ============================================================
-     SECOND BUTTON: PLAY ALL CURRENTLY RENDERED VIDEOS
+     PLAY ALL CURRENTLY RENDERED VIDEOS
      ============================================================ */
   function playAllGlobal() {
     const cards = document.querySelectorAll('#videoGrid .embed-container');
@@ -424,6 +445,47 @@
     });
 
     showStatus(`▶▶ Played ALL ${played} loaded videos`, '#1f7a1f');
+  }
+
+  /* ============================================================
+     AUTO-PLAY THE NEWLY LOADED BATCH
+     ============================================================ */
+  function autoplayNewBatch(newStartIndex, newEndIndex) {
+    if (!autoplayToggle.checked) return;
+
+    // Only auto-play videos that belong to the currently selected range
+    const value = rangeSelect.value;
+    if (!value) return;
+    const [rangeStartStr, rangeEndStr] = value.split('-');
+    const rangeStart = parseInt(rangeStartStr, 10);
+    const rangeEnd = parseInt(rangeEndStr, 10);
+
+    let played = 0;
+    // New cards are video numbers: newStartIndex+1 .. newEndIndex
+    const firstVideoNum = newStartIndex + 1;
+    const lastVideoNum = newEndIndex;
+
+    // Clamp to the selected range
+    const playFrom = Math.max(firstVideoNum, rangeStart);
+    const playTo = Math.min(lastVideoNum, rangeEnd);
+
+    if (playFrom > playTo) return; // new batch doesn't overlap selected range
+
+    for (let n = playFrom; n <= playTo; n++) {
+      const iframe = document.getElementById('vid' + n);
+      if (!iframe) continue;
+      const card = iframe.closest('.embed-container');
+      if (!card) continue;
+      const btn = card.querySelector('.play-btn');
+      if (btn && iframe.style.display !== 'block') {
+        playVideo(btn, n);
+        played++;
+      }
+    }
+
+    if (played > 0) {
+      showStatus(`⚡ Auto-played ${played} newly loaded video${played !== 1 ? 's' : ''} (range ${rangeStart}–${rangeEnd})`, '#1f7a1f');
+    }
   }
 
   function showStatus(msg, color) {
@@ -566,7 +628,7 @@
   }
 
   /* ============================================================
-     LOAD MORE
+     LOAD MORE  →  AUTO-PLAYS NEW BATCH (if toggle is on)
      ============================================================ */
   function loadMoreVideos() {
     if (renderedCount >= TOTAL_VIDEOS) return;
@@ -575,8 +637,13 @@
     btn.textContent = '⏳ Loading…';
 
     setTimeout(() => {
+      const oldCount = renderedCount;
       renderBatch(renderedCount, BATCH_SIZE);
       updateCounter();
+
+      // Auto-play the newly loaded batch
+      autoplayNewBatch(oldCount, renderedCount);
+
       if (renderedCount >= TOTAL_VIDEOS) {
         btn.textContent = '✅ All videos loaded';
         btn.disabled = true;
@@ -593,13 +660,22 @@
   }
 
   /* ============================================================
-     INIT
+     INIT  →  first batch also auto-plays if toggle is checked
      ============================================================ */
   function init() {
     buildRangeOptions();
     document.getElementById('loadMoreContainer').style.display = 'block';
+
+    // Render initial batch
+    const oldCount = renderedCount;
     renderBatch(0, BATCH_SIZE);
     updateCounter();
+
+    // Auto-play the initial batch (if toggle is on)
+    // For the very first load, we only auto-play the selected range
+    // (otherwise 100 videos would play at once — heavy).
+    autoplayNewBatch(oldCount, renderedCount);
+
     if (TOTAL_VIDEOS <= BATCH_SIZE) {
       document.getElementById('loadMoreContainer').style.display = 'none';
     }
