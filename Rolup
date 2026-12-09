@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Teleprompter</title>
+<style>
+  body { background:#111; color:#eee; font-family:Arial,sans-serif; padding:16px; margin:0; }
+  #log { background:#000; color:#0f0; font-family:monospace; font-size:12px; padding:8px; border-radius:6px; margin:8px 0; max-height:120px; overflow:auto; }
+  #err { background:#500; color:#fff; padding:10px; border-radius:6px; margin:8px 0; display:none; }
+  button { background:#3b82f6; color:#fff; border:0; padding:10px 16px; border-radius:20px; font-size:14px; margin:4px; cursor:pointer; }
+  button.gray { background:#444; }
+  button:disabled { opacity:.4; }
+  .row { background:#222; padding:12px; border-radius:12px; margin-bottom:10px; }
+  #screen { background:#000; width:100%; max-width:800px; aspect-ratio:16/9; border-radius:10px; overflow:hidden; position:relative; margin:0 auto; display:block; }
+  #scrollArea { width:100%; height:100%; overflow:hidden; }
+  #text { margin:0; padding:24px; white-space:pre-wrap; text-align:center; line-height:1.4; font-size:40px; color:#fff; }
+  textarea { width:100%; height:80px; background:#1e1e1e; color:#eee; border:1px solid #444; border-radius:8px; padding:8px; font-size:14px; box-sizing:border-box; }
+  input[type=range] { width:90px; }
+</style>
+</head>
+<body>
+
+<h3>Teleprompter</h3>
+
+<div id="err"></div>
+<div id="log">Loading…</div>
+
+<div class="row">
+  <label>Color <input type="color" id="color" value="#ffffff"></label>
+  <label>Size <input type="range" id="size" min="16" max="100" value="48"><span id="sizeV">48</span></label>
+  <label>Speed <input type="range" id="speed" min="10" max="150" value="60"><span id="speedV">60</span></label>
+  <br><br>
+  <button id="b169">16:9</button>
+  <button id="b916" class="gray">9:16</button>
+  <button id="rec">⏺ Record</button>
+  <button id="stop" class="gray" disabled>⏹ Stop</button>
+</div>
+
+<div id="screen">
+  <div id="scrollArea"><div id="text">Click "Update Text" after pasting your script below.</div></div>
+</div>
+<br>
+<textarea id="script">Paste your script here. Then click "Update Text", then click Record. The text will scroll up while recording.</textarea>
+<button id="update" class="gray">Update Text</button>
+
+<script>
+// Simple on-page logger so you can SEE what runs
+var logEl = document.getElementById('log');
+function log(msg) {
+  logEl.innerHTML += '<br>' + msg;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function showErr(msg) {
+  var e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = msg;
+}
+
+// Wrap everything so a single error is visible instead of silent
+try {
+  log('Script started');
+
+  var text = document.getElementById('text');
+  var script = document.getElementById('script');
+  var color = document.getElementById('color');
+  var size = document.getElementById('size');
+  var sizeV = document.getElementById('sizeV');
+  var speed = document.getElementById('speed');
+  var speedV = document.getElementById('speedV');
+  var screen = document.getElementById('screen');
+  var b169 = document.getElementById('b169');
+  var b916 = document.getElementById('b916');
+  var rec = document.getElementById('rec');
+  var stopB = document.getElementById('stop');
+  var update = document.getElementById('update');
+
+  log('Elements found OK');
+
+  // Update text
+  update.onclick = function() {
+    log('Update clicked');
+    text.textContent = script.value || 'No text';
+    text.style.color = color.value;
+    resetScroll();
+  };
+
+  // Color
+  color.oninput = function() {
+    text.style.color = color.value;
+    log('Color: ' + color.value);
+  };
+
+  // Size
+  size.oninput = function() {
+    text.style.fontSize = size.value + 'px';
+    sizeV.textContent = size.value;
+    log('Size: ' + size.value);
+  };
+
+  // Speed
+  speed.oninput = function() {
+    speedV.textContent = speed.value;
+    log('Speed: ' + speed.value);
+  };
+
+  // Aspect
+  b169.onclick = function() {
+    screen.style.aspectRatio = '16/9';
+    screen.style.width = '100%';
+    screen.style.height = 'auto';
+    screen.style.maxHeight = '500px';
+    b169.className = '';
+    b916.className = 'gray';
+    log('Aspect 16:9');
+  };
+  b916.onclick = function() {
+    screen.style.aspectRatio = '9/16';
+    screen.style.width = 'auto';
+    screen.style.height = '500px';
+    screen.style.maxHeight = '500px';
+    b916.className = '';
+    b169.className = 'gray';
+    log('Aspect 9:16');
+  };
+
+  // Scrolling
+  var anim = null, offset = 0, lastT = 0;
+  function resetScroll() {
+    if (anim) cancelAnimationFrame(anim);
+    anim = null; offset = 0; lastT = 0;
+    text.style.transform = 'translateY(0)';
+  }
+  function pps() { return 20 + (speed.value - 10) * 2; }
+  function tick(t) {
+    if (!lastT) lastT = t;
+    offset += pps() * (t - lastT) / 1000;
+    lastT = t;
+    text.style.transform = 'translateY(-' + offset + 'px)';
+    if (offset >= text.scrollHeight - 5) { anim = null; return; }
+    anim = requestAnimationFrame(tick);
+  }
+  function startScroll() { resetScroll(); anim = requestAnimationFrame(tick); log('Scrolling started'); }
+  function stopScroll() { if (anim) cancelAnimationFrame(anim); anim = null; log('Scrolling stopped'); }
+
+  // Recording
+  var mr = null, chunks = [], stream = null, recording = false;
+
+  rec.onclick = function() {
+    log('Record clicked');
+    if (recording) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      showErr('Screen recording is NOT supported in this browser/context. Use Chrome or Edge, and open via http://localhost, not file://');
+      return;
+    }
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
+    .then(function(s) {
+      log('Got screen stream');
+      stream = s;
+      var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      mr = new MediaRecorder(s, { mimeType: mime });
+      chunks = [];
+      mr.ondataavailable = function(e) { if (e.data.size) chunks.push(e.data); };
+      mr.onstop = function() {
+        log('Recording stopped, saving…');
+        var blob = new Blob(chunks, { type: 'video/webm' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'teleprompter-' + Date.now() + '.webm';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+        chunks = [];
+        finishRec();
+      };
+      s.getVideoTracks()[0].onended = function() {
+        log('User stopped sharing');
+        if (mr && mr.state !== 'inactive') mr.stop();
+      };
+      mr.start();
+      recording = true;
+      rec.disabled = true;
+      rec.textContent = '● Recording';
+      stopB.disabled = false;
+      stopB.className = '';
+      log('Recording started');
+      startScroll();
+    })
+    .catch(function(err) {
+      log('Error: ' + err.name + ' - ' + err.message);
+      showErr('Screen recording failed: ' + err.name + ' — ' + err.message +
+        '\n\nThis almost always means the page is opened via file:// . Fix: in the folder with your HTML, run "python3 -m http.server 8000", then open http://localhost:8000/yourfile.html in Chrome/Edge.');
+    });
+  };
+
+  stopB.onclick = function() {
+    log('Stop clicked');
+    if (mr && mr.state !== 'inactive') mr.stop();
+    else finishRec();
+  };
+
+  function finishRec() {
+    recording = false;
+    rec.disabled = false;
+    rec.textContent = '⏺ Record';
+    stopB.disabled = true;
+    stopB.className = 'gray';
+    if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    stopScroll();
+  }
+
+  log('All handlers attached — buttons should work now');
+} catch (e) {
+  showErr('JAVASCRIPT ERROR: ' + e.message + '\n\n' + e.stack);
+  log('ERROR: ' + e.message);
+}
+</script>
+</body>
+</html>
