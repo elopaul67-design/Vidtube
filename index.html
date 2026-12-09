@@ -1,898 +1,220 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CSC CEREMONY · LIMBÉ · delayed auto-play</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: Arial, Helvetica, sans-serif;
-      background: #f4f4f4;
-      margin: 0;
-      padding: 30px 15px;
-    }
-
-    .top-controls {
-      max-width: 1050px;
-      margin: 0 auto 28px auto;
-      background: #fff;
-      padding: 18px 22px;
-      border-radius: 14px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-      border-left: 6px solid #ff0000;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .top-replacer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-    }
-    .top-replacer label {
-      font-weight: 700;
-      font-size: 15px;
-      color: #1e1e1e;
-      flex: 0 0 auto;
-      letter-spacing: 0.3px;
-    }
-    .top-replacer .input-group {
-      flex: 1 1 280px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .top-replacer input[type="text"] {
-      flex: 2 1 220px;
-      padding: 12px 16px;
-      font-size: 14px;
-      border: 2px solid #ddd;
-      border-radius: 40px;
-      font-family: inherit;
-      background: #fafafa;
-      transition: border 0.15s, box-shadow 0.15s;
-      min-width: 200px;
-    }
-    .top-replacer input[type="text"]:focus {
-      outline: none;
-      border-color: #ff0000;
-      background: #fff;
-      box-shadow: 0 0 0 4px rgba(255,0,0,0.1);
-    }
-    .btn-replace-all {
-      background: #ff0000;
-      color: #fff;
-      border: none;
-      padding: 12px 28px;
-      font-size: 15px;
-      font-weight: 700;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(255,0,0,0.3);
-    }
-    .btn-replace-all:hover { background: #cc0000; }
-    .btn-replace-all:active { transform: scale(0.97); }
-    .global-status {
-      font-size: 14px;
-      font-weight: 600;
-      min-width: 120px;
-      color: #1f7a1f;
-      transition: opacity 0.2s;
-    }
-
-    /* Row 1: range + play buttons */
-    .play-range-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      background: #f9f9f9;
-      padding: 12px 18px;
-      border-radius: 40px;
-      border: 1px solid #eee;
-    }
-    .play-range-row label {
-      font-weight: 700;
-      font-size: 15px;
-      color: #1e1e1e;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .play-range-row select {
-      padding: 10px 16px;
-      font-size: 15px;
-      font-weight: 600;
-      border: 2px solid #ddd;
-      border-radius: 40px;
-      background: #fff;
-      cursor: pointer;
-      font-family: inherit;
-      color: #1e1e1e;
-    }
-    .play-range-row select:focus {
-      outline: none;
-      border-color: #ff0000;
-      box-shadow: 0 0 0 4px rgba(255,0,0,0.1);
-    }
-    .btn-play-all {
-      background: #ff0000;
-      color: #fff;
-      border: none;
-      padding: 12px 28px;
-      font-size: 15px;
-      font-weight: 700;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(255,0,0,0.35);
-      letter-spacing: 0.3px;
-    }
-    .btn-play-all:hover { background: #cc0000; }
-    .btn-play-all:active { transform: scale(0.97); }
-
-    .btn-play-global {
-      background: #1e1e1e;
-      color: #fff;
-      border: none;
-      padding: 12px 28px;
-      font-size: 15px;
-      font-weight: 700;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      letter-spacing: 0.3px;
-    }
-    .btn-play-global:hover { background: #333; }
-    .btn-play-global:active { transform: scale(0.97); }
-
-    .autoplay-toggle {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #1e1e1e;
-      background: #fff;
-      padding: 8px 14px;
-      border-radius: 40px;
-      border: 1px solid #ddd;
-      cursor: pointer;
-      user-select: none;
-    }
-    .autoplay-toggle input {
-      accent-color: #ff0000;
-      width: 18px;
-      height: 18px;
-      cursor: pointer;
-    }
-
-    /* Row 2: delay scheduling */
-    .delay-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      background: #fff8f0;
-      padding: 12px 18px;
-      border-radius: 40px;
-      border: 1px solid #ffd9b3;
-    }
-    .delay-row label {
-      font-weight: 700;
-      font-size: 15px;
-      color: #1e1e1e;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .delay-row select {
-      padding: 10px 16px;
-      font-size: 15px;
-      font-weight: 600;
-      border: 2px solid #ffb380;
-      border-radius: 40px;
-      background: #fff;
-      cursor: pointer;
-      font-family: inherit;
-      color: #1e1e1e;
-    }
-    .delay-row select:focus {
-      outline: none;
-      border-color: #ff6600;
-      box-shadow: 0 0 0 4px rgba(255,102,0,0.15);
-    }
-    .btn-schedule {
-      background: #ff6600;
-      color: #fff;
-      border: none;
-      padding: 12px 28px;
-      font-size: 15px;
-      font-weight: 700;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(255,102,0,0.35);
-      letter-spacing: 0.3px;
-    }
-    .btn-schedule:hover { background: #cc5200; }
-    .btn-schedule:active { transform: scale(0.97); }
-    .btn-schedule:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-    }
-    .btn-cancel-schedule {
-      background: #555;
-      color: #fff;
-      border: none;
-      padding: 12px 22px;
-      font-size: 14px;
-      font-weight: 700;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      white-space: nowrap;
-    }
-    .btn-cancel-schedule:hover { background: #333; }
-    .btn-cancel-schedule:active { transform: scale(0.97); }
-    .btn-cancel-schedule:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .countdown-display {
-      font-size: 14px;
-      font-weight: 700;
-      color: #ff6600;
-      background: #fff;
-      padding: 8px 16px;
-      border-radius: 30px;
-      border: 1px solid #ffb380;
-      min-width: 130px;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .play-status {
-      font-size: 14px;
-      font-weight: 600;
-      color: #1f7a1f;
-      min-width: 160px;
-    }
-
-    .video-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 18px;
-      max-width: 1600px;
-      margin: 0 auto;
-    }
-
-    .embed-container {
-      background: #fff;
-      padding: 14px 14px 12px;
-      border-radius: 12px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-      display: flex;
-      flex-direction: column;
-      transition: box-shadow 0.2s;
-    }
-    .embed-container:hover {
-      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
-    }
-    .embed-container h3 {
-      margin: 0 0 8px 0;
-      font-size: 14px;
-      font-weight: 700;
-      color: #1a1a1a;
-      letter-spacing: 0.4px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .embed-container h3 span {
-      font-size: 11px;
-      font-weight: 400;
-      color: #888;
-      background: #f0f0f0;
-      padding: 2px 8px;
-      border-radius: 20px;
-    }
-
-    .play-btn {
-      background: #ff0000;
-      color: #fff;
-      border: none;
-      padding: 12px 16px;
-      font-size: 15px;
-      font-weight: 700;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      box-shadow: 0 2px 8px rgba(255,0,0,0.25);
-      width: 100%;
-      letter-spacing: 0.3px;
-    }
-    .play-btn:hover { background: #cc0000; }
-    .play-btn:active { transform: scale(0.97); }
-    .play-btn.playing { display: none; }
-
-    iframe {
-      display: none;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      border: none;
-      border-radius: 8px;
-      background: #000;
-      margin-top: 4px;
-    }
-
-    .card-note {
-      font-size: 10px;
-      color: #aaa;
-      margin-top: 4px;
-      text-align: right;
-      letter-spacing: 0.2px;
-    }
-
-    .load-more-container {
-      text-align: center;
-      margin: 32px 0 10px;
-    }
-    .load-more-btn {
-      background: #1e1e1e;
-      color: #fff;
-      border: none;
-      padding: 14px 40px;
-      font-size: 16px;
-      font-weight: 600;
-      border-radius: 60px;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-      transition: background 0.2s, transform 0.1s;
-      letter-spacing: 0.5px;
-    }
-    .load-more-btn:hover { background: #333; }
-    .load-more-btn:active { transform: scale(0.97); }
-    .load-more-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-    .video-counter {
-      text-align: center;
-      color: #666;
-      font-size: 14px;
-      margin-top: 12px;
-      font-weight: 500;
-    }
-
-    @media (max-width: 600px) {
-      .top-controls { padding: 14px 16px; }
-      .btn-replace-all { padding: 12px 20px; width: 100%; }
-      .global-status { text-align: center; width: 100%; }
-      .video-grid { grid-template-columns: 1fr; }
-      .embed-container { padding: 12px; }
-      .play-range-row, .delay-row { flex-direction: column; align-items: stretch; }
-      .btn-play-all, .btn-play-global, .btn-schedule, .btn-cancel-schedule { width: 100%; }
-    }
-  </style>
+<meta charset="utf-8">
+<title>Teleprompter</title>
+<style>
+  body { background:#111; color:#eee; font-family:Arial,sans-serif; padding:16px; margin:0; }
+  #log { background:#000; color:#0f0; font-family:monospace; font-size:12px; padding:8px; border-radius:6px; margin:8px 0; max-height:120px; overflow:auto; }
+  #err { background:#500; color:#fff; padding:10px; border-radius:6px; margin:8px 0; display:none; }
+  button { background:#3b82f6; color:#fff; border:0; padding:10px 16px; border-radius:20px; font-size:14px; margin:4px; cursor:pointer; }
+  button.gray { background:#444; }
+  button:disabled { opacity:.4; }
+  .row { background:#222; padding:12px; border-radius:12px; margin-bottom:10px; }
+  #screen { background:#000; width:100%; max-width:800px; aspect-ratio:16/9; border-radius:10px; overflow:hidden; position:relative; margin:0 auto; display:block; }
+  #scrollArea { width:100%; height:100%; overflow:hidden; }
+  #text { margin:0; padding:24px; white-space:pre-wrap; text-align:center; line-height:1.4; font-size:40px; color:#fff; }
+  textarea { width:100%; height:80px; background:#1e1e1e; color:#eee; border:1px solid #444; border-radius:8px; padding:8px; font-size:14px; box-sizing:border-box; }
+  input[type=range] { width:90px; }
+</style>
 </head>
 <body>
 
-<h2 style="text-align:center; margin:0 0 18px 0; font-weight:600; color:#222; letter-spacing:1px;">
-  CSC CEREMONY AT LIMBÉ
-</h2>
+<h3>Teleprompter</h3>
 
-<div class="top-controls">
-  <div class="top-replacer">
-    <label for="globalLink">🔗 Paste new link:</label>
-    <div class="input-group">
-      <input type="text" id="globalLink" placeholder="YouTube URL, youtu.be, shorts, live, or full embed link…" 
-             onkeydown="if(event.key==='Enter') replaceAllVideos()">
-      <button class="btn-replace-all" onclick="replaceAllVideos()">⟳ REPLACE ALL</button>
-    </div>
-    <span class="global-status" id="globalStatus"></span>
-  </div>
+<div id="err"></div>
+<div id="log">Loading…</div>
 
-  <!-- Row 1: range + play buttons -->
-  <div class="play-range-row">
-    <label>
-      🎬 Range (20):
-      <select id="rangeSelect"></select>
-    </label>
-    <button class="btn-play-all" onclick="playRange20()">▶ PLAY RANGE (20)</button>
-    <button class="btn-play-global" onclick="playAllGlobal()">▶▶ PLAY ALL (loaded)</button>
-    <label class="autoplay-toggle">
-      <input type="checkbox" id="autoplayToggle" checked>
-      ⚡ Auto-play after load
-    </label>
-    <span class="play-status" id="playStatus"></span>
-  </div>
-
-  <!-- Row 2: delayed auto-play scheduler -->
-  <div class="delay-row">
-    <label>
-      ⏱️ Schedule auto-play for range
-      <select id="delaySelect">
-        <option value="5">in 5 seconds</option>
-        <option value="10">in 10 seconds</option>
-        <option value="15">in 15 seconds</option>
-        <option value="30">in 30 seconds</option>
-        <option value="45">in 45 seconds</option>
-        <option value="60" selected>in 1 minute</option>
-        <option value="120">in 2 minutes</option>
-        <option value="300">in 5 minutes</option>
-        <option value="600">in 10 minutes</option>
-        <option value="1800">in 30 minutes</option>
-        <option value="3600">in 1 hour</option>
-      </select>
-    </label>
-    <button class="btn-schedule" id="scheduleBtn" onclick="scheduleAutoPlay()">⏰ START COUNTDOWN</button>
-    <button class="btn-cancel-schedule" id="cancelScheduleBtn" onclick="cancelScheduledPlay()" disabled>✕ CANCEL</button>
-    <span class="countdown-display" id="countdownDisplay">— idle —</span>
-  </div>
+<div class="row">
+  <label>Color <input type="color" id="color" value="#ffffff"></label>
+  <label>Size <input type="range" id="size" min="16" max="100" value="48"><span id="sizeV">48</span></label>
+  <label>Speed <input type="range" id="speed" min="10" max="150" value="60"><span id="speedV">60</span></label>
+  <br><br>
+  <button id="b169">16:9</button>
+  <button id="b916" class="gray">9:16</button>
+  <button id="rec">⏺ Record</button>
+  <button id="stop" class="gray" disabled>⏹ Stop</button>
 </div>
 
-<div class="video-grid" id="videoGrid"></div>
-
-<div class="load-more-container" id="loadMoreContainer" style="display: none;">
-  <button class="load-more-btn" id="loadMoreBtn" onclick="loadMoreVideos()">⬇ Load more videos</button>
-  <div class="video-counter" id="videoCounter"></div>
+<div id="screen">
+  <div id="scrollArea"><div id="text">Click "Update Text" after pasting your script below.</div></div>
 </div>
+<br>
+<textarea id="script">Paste your script here. Then click "Update Text", then click Record. The text will scroll up while recording.</textarea>
+<button id="update" class="gray">Update Text</button>
 
 <script>
-  /* ============================================================
-     CONFIGURATION
-     ============================================================ */
-  const TOTAL_VIDEOS = 10000;
-  const BATCH_SIZE = 100;
-  const RANGE_SIZE = 20;
-  const DEFAULT_EMBED = "https://www.youtube.com/embed/UCXhCkL9g8M";
-  let renderedCount = 0;
+// Simple on-page logger so you can SEE what runs
+var logEl = document.getElementById('log');
+function log(msg) {
+  logEl.innerHTML += '<br>' + msg;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function showErr(msg) {
+  var e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = msg;
+}
 
-  /* ============================================================
-     STATE
-     ============================================================ */
-  const videoSrcs = new Array(TOTAL_VIDEOS).fill(DEFAULT_EMBED);
-  const rangeSelect = document.getElementById('rangeSelect');
-  const playStatus = document.getElementById('playStatus');
-  const autoplayToggle = document.getElementById('autoplayToggle');
-  const delaySelect = document.getElementById('delaySelect');
-  const countdownDisplay = document.getElementById('countdownDisplay');
-  const scheduleBtn = document.getElementById('scheduleBtn');
-  const cancelScheduleBtn = document.getElementById('cancelScheduleBtn');
+// Wrap everything so a single error is visible instead of silent
+try {
+  log('Script started');
 
-  // Scheduled auto-play state
-  let scheduledTimeoutId = null;
-  let countdownIntervalId = null;
+  var text = document.getElementById('text');
+  var script = document.getElementById('script');
+  var color = document.getElementById('color');
+  var size = document.getElementById('size');
+  var sizeV = document.getElementById('sizeV');
+  var speed = document.getElementById('speed');
+  var speedV = document.getElementById('speedV');
+  var screen = document.getElementById('screen');
+  var b169 = document.getElementById('b169');
+  var b916 = document.getElementById('b916');
+  var rec = document.getElementById('rec');
+  var stopB = document.getElementById('stop');
+  var update = document.getElementById('update');
 
-  /* ============================================================
-     BUILD RANGE DROPDOWN
-     ============================================================ */
-  function buildRangeOptions() {
-    rangeSelect.innerHTML = '';
-    for (let start = 1; start <= TOTAL_VIDEOS; start += RANGE_SIZE) {
-      const end = Math.min(start + RANGE_SIZE - 1, TOTAL_VIDEOS);
-      const opt = document.createElement('option');
-      opt.value = `${start}-${end}`;
-      opt.textContent = `Videos ${start} – ${end}`;
-      rangeSelect.appendChild(opt);
-    }
+  log('Elements found OK');
+
+  // Update text
+  update.onclick = function() {
+    log('Update clicked');
+    text.textContent = script.value || 'No text';
+    text.style.color = color.value;
+    resetScroll();
+  };
+
+  // Color
+  color.oninput = function() {
+    text.style.color = color.value;
+    log('Color: ' + color.value);
+  };
+
+  // Size
+  size.oninput = function() {
+    text.style.fontSize = size.value + 'px';
+    sizeV.textContent = size.value;
+    log('Size: ' + size.value);
+  };
+
+  // Speed
+  speed.oninput = function() {
+    speedV.textContent = speed.value;
+    log('Speed: ' + speed.value);
+  };
+
+  // Aspect
+  b169.onclick = function() {
+    screen.style.aspectRatio = '16/9';
+    screen.style.width = '100%';
+    screen.style.height = 'auto';
+    screen.style.maxHeight = '500px';
+    b169.className = '';
+    b916.className = 'gray';
+    log('Aspect 16:9');
+  };
+  b916.onclick = function() {
+    screen.style.aspectRatio = '9/16';
+    screen.style.width = 'auto';
+    screen.style.height = '500px';
+    screen.style.maxHeight = '500px';
+    b916.className = '';
+    b169.className = 'gray';
+    log('Aspect 9:16');
+  };
+
+  // Scrolling
+  var anim = null, offset = 0, lastT = 0;
+  function resetScroll() {
+    if (anim) cancelAnimationFrame(anim);
+    anim = null; offset = 0; lastT = 0;
+    text.style.transform = 'translateY(0)';
   }
+  function pps() { return 20 + (speed.value - 10) * 2; }
+  function tick(t) {
+    if (!lastT) lastT = t;
+    offset += pps() * (t - lastT) / 1000;
+    lastT = t;
+    text.style.transform = 'translateY(-' + offset + 'px)';
+    if (offset >= text.scrollHeight - 5) { anim = null; return; }
+    anim = requestAnimationFrame(tick);
+  }
+  function startScroll() { resetScroll(); anim = requestAnimationFrame(tick); log('Scrolling started'); }
+  function stopScroll() { if (anim) cancelAnimationFrame(anim); anim = null; log('Scrolling stopped'); }
 
-  /* ============================================================
-     SCHEDULED AUTO-PLAY
-     ============================================================ */
-  function scheduleAutoPlay() {
-    // Cancel any existing schedule first
-    cancelScheduledPlay(true);
+  // Recording
+  var mr = null, chunks = [], stream = null, recording = false;
 
-    const seconds = parseInt(delaySelect.value, 10);
-    if (!seconds || seconds < 1) {
-      showStatus('✗ Invalid delay', '#c00');
+  rec.onclick = function() {
+    log('Record clicked');
+    if (recording) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      showErr('Screen recording is NOT supported in this browser/context. Use Chrome or Edge, and open via http://localhost, not file://');
       return;
     }
-
-    const value = rangeSelect.value;
-    if (!value) return;
-    const [startStr, endStr] = value.split('-');
-    const start = parseInt(startStr, 10);
-    const end = parseInt(endStr, 10);
-
-    // If range not loaded, warn but still schedule (it may load by then)
-    const cards = document.querySelectorAll('#videoGrid .embed-container');
-    const available = cards.length;
-    if (available < end) {
-      showStatus(`⚠️ Note: range ${start}–${end} not fully loaded (only ${available}). Load more first for best results.`, '#b36b00');
-    }
-
-    // Schedule the play
-    const deadline = Date.now() + seconds * 1000;
-    scheduleBtn.disabled = true;
-    cancelScheduleBtn.disabled = false;
-
-    // Update countdown every 250ms for smooth display
-    updateCountdownDisplay(seconds);
-    countdownIntervalId = setInterval(() => {
-      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
-      updateCountdownDisplay(remaining);
-      if (remaining <= 0) {
-        clearInterval(countdownIntervalId);
-        countdownIntervalId = null;
-      }
-    }, 250);
-
-    scheduledTimeoutId = setTimeout(() => {
-      // Time's up — play the range
-      playRange20();
-      showStatus(`⏰ Timer done — playing range ${start}–${end}`, '#1f7a1f');
-      resetScheduleUI();
-    }, seconds * 1000);
-
-    showStatus(`⏰ Scheduled range ${start}–${end} in ${formatDuration(seconds)}`, '#ff6600');
-  }
-
-  function updateCountdownDisplay(secondsRemaining) {
-    if (secondsRemaining <= 0) {
-      countdownDisplay.textContent = '▶ playing…';
-      countdownDisplay.style.color = '#1f7a1f';
-      return;
-    }
-    countdownDisplay.textContent = `⏳ ${formatDuration(secondsRemaining)}`;
-    countdownDisplay.style.color = '#ff6600';
-  }
-
-  function formatDuration(totalSeconds) {
-    if (totalSeconds < 60) return totalSeconds + 's';
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    if (m < 60) return s === 0 ? m + 'm' : m + 'm ' + s + 's';
-    const h = Math.floor(m / 60);
-    const mm = m % 60;
-    return mm === 0 ? h + 'h' : h + 'h ' + mm + 'm';
-  }
-
-  function cancelScheduledPlay(silent) {
-    if (scheduledTimeoutId) {
-      clearTimeout(scheduledTimeoutId);
-      scheduledTimeoutId = null;
-    }
-    if (countdownIntervalId) {
-      clearInterval(countdownIntervalId);
-      countdownIntervalId = null;
-    }
-    resetScheduleUI();
-    if (!silent) showStatus('✕ Scheduled play cancelled', '#555');
-  }
-
-  function resetScheduleUI() {
-    scheduleBtn.disabled = false;
-    cancelScheduleBtn.disabled = true;
-    countdownDisplay.textContent = '— idle —';
-    countdownDisplay.style.color = '#ff6600';
-  }
-
-  /* ============================================================
-     PLAY EXACTLY THE 20 VIDEOS IN THE SELECTED RANGE
-     ============================================================ */
-  function playRange20() {
-    const value = rangeSelect.value;
-    if (!value) return;
-
-    const [startStr, endStr] = value.split('-');
-    const start = parseInt(startStr, 10);
-    const end = parseInt(endStr, 10);
-
-    const cards = document.querySelectorAll('#videoGrid .embed-container');
-    if (cards.length === 0) {
-      showStatus('✗ No videos rendered yet.', '#c00');
-      return;
-    }
-
-    const cardMap = new Map();
-    cards.forEach(card => {
-      const num = parseInt(card.dataset.id, 10);
-      cardMap.set(num, card);
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
+    .then(function(s) {
+      log('Got screen stream');
+      stream = s;
+      var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      mr = new MediaRecorder(s, { mimeType: mime });
+      chunks = [];
+      mr.ondataavailable = function(e) { if (e.data.size) chunks.push(e.data); };
+      mr.onstop = function() {
+        log('Recording stopped, saving…');
+        var blob = new Blob(chunks, { type: 'video/webm' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'teleprompter-' + Date.now() + '.webm';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+        chunks = [];
+        finishRec();
+      };
+      s.getVideoTracks()[0].onended = function() {
+        log('User stopped sharing');
+        if (mr && mr.state !== 'inactive') mr.stop();
+      };
+      mr.start();
+      recording = true;
+      rec.disabled = true;
+      rec.textContent = '● Recording';
+      stopB.disabled = false;
+      stopB.className = '';
+      log('Recording started');
+      startScroll();
+    })
+    .catch(function(err) {
+      log('Error: ' + err.name + ' - ' + err.message);
+      showErr('Screen recording failed: ' + err.name + ' — ' + err.message +
+        '\n\nThis almost always means the page is opened via file:// . Fix: in the folder with your HTML, run "python3 -m http.server 8000", then open http://localhost:8000/yourfile.html in Chrome/Edge.');
     });
+  };
 
-    const missing = [];
-    for (let n = start; n <= end; n++) {
-      if (!cardMap.has(n)) missing.push(n);
-    }
+  stopB.onclick = function() {
+    log('Stop clicked');
+    if (mr && mr.state !== 'inactive') mr.stop();
+    else finishRec();
+  };
 
-    let played = 0;
-    for (let n = start; n <= end; n++) {
-      const card = cardMap.get(n);
-      if (!card) continue;
-      const btn = card.querySelector('.play-btn');
-      const iframe = card.querySelector('iframe');
-      if (btn && iframe && iframe.style.display !== 'block') {
-        playVideo(btn, n);
-        played++;
-      }
-    }
-
-    if (missing.length === 0) {
-      showStatus(`▶ Played all ${played} in range ${start}–${end}`, '#1f7a1f');
-    } else if (played === 0) {
-      showStatus(`⚠️ Range ${start}–${end} not loaded yet. Load more below.`, '#b36b00');
-    } else {
-      showStatus(`▶ Played ${played}/20 in range ${start}–${end} — ${missing.length} not loaded yet`, '#1f7a1f');
-    }
+  function finishRec() {
+    recording = false;
+    rec.disabled = false;
+    rec.textContent = '⏺ Record';
+    stopB.disabled = true;
+    stopB.className = 'gray';
+    if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    stopScroll();
   }
 
-  /* ============================================================
-     PLAY ALL CURRENTLY RENDERED VIDEOS
-     ============================================================ */
-  function playAllGlobal() {
-    const cards = document.querySelectorAll('#videoGrid .embed-container');
-    const available = cards.length;
-    if (available === 0) {
-      showStatus('✗ No videos rendered yet.', '#c00');
-      return;
-    }
-
-    let played = 0;
-    cards.forEach(card => {
-      const btn = card.querySelector('.play-btn');
-      const iframe = card.querySelector('iframe');
-      if (btn && iframe && iframe.style.display !== 'block') {
-        const n = parseInt(card.dataset.id, 10);
-        playVideo(btn, n);
-        played++;
-      }
-    });
-
-    showStatus(`▶▶ Played ALL ${played} loaded videos`, '#1f7a1f');
-  }
-
-  /* ============================================================
-     AUTO-PLAY THE NEWLY LOADED BATCH (limited to selected range)
-     ============================================================ */
-  function autoplayNewBatch(newStartIndex, newEndIndex) {
-    if (!autoplayToggle.checked) return;
-
-    const value = rangeSelect.value;
-    if (!value) return;
-    const [rangeStartStr, rangeEndStr] = value.split('-');
-    const rangeStart = parseInt(rangeStartStr, 10);
-    const rangeEnd = parseInt(rangeEndStr, 10);
-
-    const firstVideoNum = newStartIndex + 1;
-    const lastVideoNum = newEndIndex;
-
-    const playFrom = Math.max(firstVideoNum, rangeStart);
-    const playTo = Math.min(lastVideoNum, rangeEnd);
-    if (playFrom > playTo) return;
-
-    let played = 0;
-    for (let n = playFrom; n <= playTo; n++) {
-      const iframe = document.getElementById('vid' + n);
-      if (!iframe) continue;
-      const card = iframe.closest('.embed-container');
-      if (!card) continue;
-      const btn = card.querySelector('.play-btn');
-      if (btn && iframe.style.display !== 'block') {
-        playVideo(btn, n);
-        played++;
-      }
-    }
-
-    if (played > 0) {
-      showStatus(`⚡ Auto-played ${played} newly loaded video${played !== 1 ? 's' : ''} (range ${rangeStart}–${rangeEnd})`, '#1f7a1f');
-    }
-  }
-
-  function showStatus(msg, color) {
-    playStatus.style.color = color || '#1f7a1f';
-    playStatus.textContent = msg;
-    clearTimeout(playStatus._timer);
-    playStatus._timer = setTimeout(() => { playStatus.textContent = ''; }, 4000);
-  }
-
-  /* ============================================================
-     RENDER A BATCH OF VIDEO CARDS
-     ============================================================ */
-  function renderBatch(startIndex, count) {
-    const grid = document.getElementById('videoGrid');
-    const end = Math.min(startIndex + count, TOTAL_VIDEOS);
-
-    for (let i = startIndex; i < end; i++) {
-      const videoNumber = i + 1;
-      const card = document.createElement('div');
-      card.className = 'embed-container';
-      card.dataset.id = videoNumber;
-
-      const h3 = document.createElement('h3');
-      h3.textContent = `Video ${videoNumber} `;
-      const badge = document.createElement('span');
-      badge.textContent = `#${videoNumber}`;
-      h3.appendChild(badge);
-
-      const btn = document.createElement('button');
-      btn.className = 'play-btn';
-      btn.textContent = '▶ Play Video';
-      btn.onclick = function () { playVideo(this, videoNumber); };
-
-      const iframe = document.createElement('iframe');
-      iframe.id = 'vid' + videoNumber;
-      iframe.title = 'Video ' + videoNumber;
-      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-      iframe.allowFullscreen = true;
-      iframe.dataset.src = videoSrcs[i] || DEFAULT_EMBED;
-
-      const note = document.createElement('div');
-      note.className = 'card-note';
-      note.textContent = 'individual link replaced automatically';
-
-      card.appendChild(h3);
-      card.appendChild(btn);
-      card.appendChild(iframe);
-      card.appendChild(note);
-      grid.appendChild(card);
-    }
-
-    renderedCount = end;
-  }
-
-  /* ============================================================
-     PLAY INDIVIDUAL VIDEO — single button does everything
-     ============================================================ */
-  function playVideo(button, id) {
-    var iframe = document.getElementById('vid' + id);
-    if (!iframe) return;
-
-    if (!iframe.src || iframe.src === 'about:blank' || iframe.src === window.location.href) {
-      const dataSrc = iframe.dataset.src;
-      if (dataSrc) iframe.src = dataSrc;
-    }
-    iframe.style.display = 'block';
-    button.classList.add('playing');
-    button.style.display = 'none';
-  }
-
-  /* ============================================================
-     EXTRACT YOUTUBE EMBED URL
-     ============================================================ */
-  function extractEmbedUrl(raw) {
-    if (!raw) return null;
-    var input = raw.trim();
-    if (!input) return null;
-
-    if (/youtube\.com\/embed\/[A-Za-z0-9_-]{6,}/.test(input)) {
-      return input.replace(/([?&])autoplay=1(&|$)/, '$1').replace(/\?$/, '');
-    }
-
-    var videoId = null;
-    var shortMatch = input.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
-    if (shortMatch) videoId = shortMatch[1];
-    if (!videoId) {
-      var watchMatch = input.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
-      if (watchMatch) videoId = watchMatch[1];
-    }
-    if (!videoId) {
-      var shortsMatch = input.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/);
-      if (shortsMatch) videoId = shortsMatch[1];
-    }
-    if (!videoId) {
-      var liveMatch = input.match(/youtube\.com\/live\/([A-Za-z0-9_-]{6,})/);
-      if (liveMatch) videoId = liveMatch[1];
-    }
-    if (!videoId && /^[A-Za-z0-9_-]{11}$/.test(input)) {
-      videoId = input;
-    }
-
-    if (videoId) return 'https://www.youtube.com/embed/' + videoId;
-    if (/^https?:\/\//i.test(input)) {
-      return input.replace(/([?&])autoplay=1(&|$)/, '$1').replace(/\?$/, '');
-    }
-    return null;
-  }
-
-  /* ============================================================
-     REPLACE ALL
-     ============================================================ */
-  function replaceAllVideos() {
-    var globalInput = document.getElementById('globalLink');
-    var statusEl = document.getElementById('globalStatus');
-    var newSrc = extractEmbedUrl(globalInput.value);
-
-    if (!newSrc) {
-      statusEl.style.color = '#c00';
-      statusEl.textContent = '✗ Invalid link';
-      setTimeout(() => { statusEl.textContent = ''; }, 2500);
-      return;
-    }
-
-    for (let i = 0; i < TOTAL_VIDEOS; i++) videoSrcs[i] = newSrc;
-
-    document.querySelectorAll('#videoGrid iframe').forEach((iframe) => {
-      iframe.dataset.src = newSrc;
-      iframe.src = 'about:blank';
-      iframe.style.display = 'none';
-      const container = iframe.closest('.embed-container');
-      if (container) {
-        const btn = container.querySelector('.play-btn');
-        if (btn) {
-          btn.style.display = 'block';
-          btn.classList.remove('playing');
-        }
-      }
-    });
-
-    globalInput.value = '';
-    statusEl.style.color = '#1f7a1f';
-    statusEl.textContent = '✓ All ' + TOTAL_VIDEOS + ' updated';
-    setTimeout(() => { statusEl.textContent = ''; }, 2800);
-  }
-
-  /* ============================================================
-     LOAD MORE  →  AUTO-PLAYS NEW BATCH
-     ============================================================ */
-  function loadMoreVideos() {
-    if (renderedCount >= TOTAL_VIDEOS) return;
-    const btn = document.getElementById('loadMoreBtn');
-    btn.disabled = true;
-    btn.textContent = '⏳ Loading…';
-
-    setTimeout(() => {
-      const oldCount = renderedCount;
-      renderBatch(renderedCount, BATCH_SIZE);
-      updateCounter();
-      autoplayNewBatch(oldCount, renderedCount);
-
-      if (renderedCount >= TOTAL_VIDEOS) {
-        btn.textContent = '✅ All videos loaded';
-        btn.disabled = true;
-      } else {
-        btn.disabled = false;
-        btn.textContent = '⬇ Load more videos';
-      }
-    }, 30);
-  }
-
-  function updateCounter() {
-    const counter = document.getElementById('videoCounter');
-    if (counter) counter.textContent = `Showing ${renderedCount} of ${TOTAL_VIDEOS} videos`;
-  }
-
-  /* ============================================================
-     INIT
-     ============================================================ */
-  function init() {
-    buildRangeOptions();
-    document.getElementById('loadMoreContainer').style.display = 'block';
-
-    const oldCount = renderedCount;
-    renderBatch(0, BATCH_SIZE);
-    updateCounter();
-    autoplayNewBatch(oldCount, renderedCount);
-
-    if (TOTAL_VIDEOS <= BATCH_SIZE) {
-      document.getElementById('loadMoreContainer').style.display = 'none';
-    }
-
-    // Cancel any schedule if the user switches range
-    rangeSelect.addEventListener('change', () => {
-      if (scheduledTimeoutId) {
-        cancelScheduledPlay(true);
-        showStatus('✕ Schedule cancelled (range changed)', '#555');
-      }
-    });
-  }
-
-  window.addEventListener('DOMContentLoaded', init);
+  log('All handlers attached — buttons should work now');
+} catch (e) {
+  showErr('JAVASCRIPT ERROR: ' + e.message + '\n\n' + e.stack);
+  log('ERROR: ' + e.message);
+}
 </script>
-
 </body>
 </html>
