@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fast Subtitles & Video</title>
+<title>Video Subtitle Extractor & Burner</title>
 <style>
   *{box-sizing:border-box}
   [hidden]{display:none!important}
   body{
-    margin:0;padding:16px;padding-bottom:80px;background:#0b1020;color:#e8eefb;
+    margin:0;padding:16px;padding-bottom:90px;background:#0b1020;color:#e8eefb;
     font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   }
   .wrap{max-width:760px;margin:0 auto}
@@ -32,18 +32,25 @@
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.green{background:#19c37d}
   .btn.gray{background:#25324d}
+  .btn.small{padding:7px 11px;font-size:12px}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   input,select,textarea{
     width:100%;padding:10px;border-radius:10px;border:1px solid #2a3752;
     background:#0c1322;color:#e8eefb;font-size:13px;outline:none;margin-top:4px;
     font-family:inherit;
   }
-  textarea{min-height:96px;resize:vertical;line-height:1.4}
+  textarea{min-height:110px;resize:vertical;line-height:1.4}
   label{font-size:11.5px;color:#8fa0bd;display:block;margin-top:8px}
+  .step-title{
+    font-size:13px;font-weight:700;color:#33d6c0;margin:14px 0 6px;
+    padding-top:12px;border-top:1px solid #24304a;
+  }
+  .step-title:first-child{border-top:0;padding-top:0;margin-top:0}
   .bar{height:7px;background:#0c1322;border:1px solid #2a3752;border-radius:99px;overflow:hidden;margin-top:10px}
   .bar i{display:block;height:100%;width:0;background:#33d6c0;transition:width .2s}
   .msg{font-size:12.5px;margin-top:8px;color:#8fa0bd}
   .err{color:#ff6b81;background:#2a1420;border:1px solid #5c2434;padding:9px 11px;border-radius:9px;margin-top:10px;font-size:12.5px;word-break:break-word}
+  .ok{color:#8df3ca;background:#122a22;border:1px solid #215844;padding:9px 11px;border-radius:9px;margin-top:10px;font-size:12.5px}
   .stage{position:relative;border-radius:12px;overflow:hidden;background:#000}
   video,audio{width:100%;display:block;max-height:380px}
   .cap{
@@ -68,8 +75,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Fast Subtitles</h1>
-  <p class="sub">Upload → Auto / Paste / Load subtitles → Download video with subtitles</p>
+  <h1>Video Subtitle Extractor</h1>
+  <p class="sub">Upload video → Extract subtitles → Or paste subtitles → Download video with subtitles</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -80,14 +87,16 @@
     <input id="file" type="file" accept="audio/*,video/*,.mp4,.mkv,.mov,.webm,.mp3,.wav,.m4a" hidden>
   </div>
 
-  <!-- 2. CONTROLS -->
+  <!-- 2. STUDIO -->
   <div class="card" id="studio" hidden>
-    <div id="fname" style="font-size:13.5px;font-weight:600;margin-bottom:8px"></div>
+    <div id="fname" style="font-size:13.5px;font-weight:600;margin-bottom:10px"></div>
 
-    <label for="key">API Key (optional — free Groq key <code>gsk_...</code> makes auto-subtitles instant)</label>
+    <div class="step-title">Step 1 — Extract subtitles from the uploaded video</div>
+
+    <label for="key">API Key (optional — free Groq key <code>gsk_...</code> makes speech extraction instant)</label>
     <input id="key" type="password" placeholder="gsk_... from console.groq.com/keys" autocomplete="off">
 
-    <label for="lang">Language</label>
+    <label for="lang">Spoken language</label>
     <select id="lang">
       <option value="">Auto-detect</option>
       <option value="en">English</option>
@@ -105,15 +114,22 @@
     </select>
 
     <div class="row">
-      <button class="btn" id="autoBtn">Auto Subtitles</button>
-      <button class="btn gray" id="srtBtn">Load .SRT/.VTT</button>
+      <button class="btn" id="extractBtn">Extract Subtitles from Video</button>
+      <button class="btn gray" id="srtBtn">Load .SRT/.VTT file</button>
       <input id="srtFile" type="file" accept=".srt,.vtt" hidden>
       <button class="btn gray" id="clearBtn">Change file</button>
     </div>
 
-    <!-- PASTE SUBTITLES -->
-    <label for="pasteBox">Or paste subtitles here (.SRT, .VTT, or plain text lines)</label>
-    <textarea id="pasteBox" placeholder="Example SRT:
+    <div class="bar" id="progBar" hidden><i></i></div>
+    <div class="msg" id="msg"></div>
+    <div class="err" id="err" hidden></div>
+    <div class="ok" id="ok" hidden></div>
+
+    <div class="step-title">Step 2 — Or paste subtitles (replaces extracted subtitles)</div>
+
+    <label for="pasteBox">Paste .SRT, .VTT, or plain text lines</label>
+    <textarea id="pasteBox" placeholder="Paste subtitles here after extraction, or directly:
+
 1
 00:00:00,500 --> 00:00:03,000
 Hello everyone!
@@ -122,14 +138,11 @@ Hello everyone!
 00:00:03,200 --> 00:00:06,000
 Welcome to the video.
 
-— OR just paste plain lines and timings will be auto-distributed —"></textarea>
-    <div class="row" style="margin-top:8px">
-      <button class="btn gray" id="applyPasteBtn">Use Pasted Subtitles</button>
-    </div>
+— OR paste plain text lines and timings will be distributed automatically —"></textarea>
 
-    <div class="bar" id="progBar" hidden><i></i></div>
-    <div class="msg" id="msg"></div>
-    <div class="err" id="err" hidden></div>
+    <div class="row">
+      <button class="btn gray" id="applyPasteBtn">Apply Pasted Subtitles</button>
+    </div>
   </div>
 
   <!-- 3. PLAYER + BURN -->
@@ -158,9 +171,9 @@ Welcome to the video.
   <!-- 4. TRANSCRIPT -->
   <div class="card" id="resCard" hidden>
     <div class="row" style="margin:0 0 8px">
-      <b style="font-size:14px">Subtitles</b>
-      <button class="btn gray" id="dlSrt" style="padding:7px 11px;font-size:12px">.SRT</button>
-      <button class="btn gray" id="dlVtt" style="padding:7px 11px;font-size:12px">.VTT</button>
+      <b style="font-size:14px" id="resTitle">Subtitles</b>
+      <button class="btn gray small" id="dlSrt">.SRT</button>
+      <button class="btn gray small" id="dlVtt">.VTT</button>
     </div>
     <div class="list" id="list"></div>
   </div>
@@ -171,8 +184,24 @@ Welcome to the video.
   const $ = id => document.getElementById(id);
   let file, url, media, audioBuf, dur = 0, chunks = [], isAudio = false;
   let burnCancel = false, burning = false;
+  let f32Data = null;
 
-  // WAV 16k mono encoder
+  /* ---------- helpers ---------- */
+  function fmt(sec) {
+    sec = Math.max(0, sec || 0);
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+  function tcToSec(s) {
+    const p = s.trim().replace(',', '.').split(':').map(Number);
+    if (p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
+    if (p.length === 2) return p[0]*60 + p[1];
+    return Number(s) || 0;
+  }
+  function setBar(id, p) { $(id).querySelector('i').style.width = Math.max(0, Math.min(100, p)) + '%'; }
+  function showErr(id, text) { $(id).textContent = text; $(id).hidden = false; }
+  function clearMsgs() { $('err').hidden = true; $('ok').hidden = true; $('burnErr').hidden = true; }
+
   function toWav(f32) {
     const buf = new ArrayBuffer(44 + f32.length * 2), v = new DataView(buf);
     const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -188,41 +217,26 @@ Welcome to the video.
     return new Blob([buf], { type: 'audio/wav' });
   }
 
-  function fmt(sec) {
-    sec = Math.max(0, sec || 0);
-    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-    return m + ':' + String(s).padStart(2, '0');
-  }
-
-  function tcToSec(s) {
-    const p = s.trim().replace(',', '.').split(':').map(Number);
-    if (p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
-    if (p.length === 2) return p[0]*60 + p[1];
-    return Number(s) || 0;
-  }
-
-  // Parse SRT/VTT or plain text
+  /* ---------- subtitle parser (SRT / VTT / plain text) ---------- */
   function parseSubtitles(raw, totalDuration) {
     const text = (raw || '').replace(/\r/g, '').trim();
     if (!text) return [];
 
-    // SRT / VTT style
     if (text.includes('-->')) {
       const out = [];
       text.split(/\n\s*\n/).forEach(block => {
         const lines = block.split('\n').filter(Boolean);
         const ti = lines.findIndex(l => l.includes('-->'));
         if (ti === -1) return;
-        const [a, b] = lines[ti].split('-->');
-        const start = tcToSec(a);
-        const end = tcToSec(b.trim().split(/\s+/)[0]);
+        const parts = lines[ti].split('-->');
+        const start = tcToSec(parts[0]);
+        const end = tcToSec(parts[1].trim().split(/\s+/)[0]);
         const txt = lines.slice(ti + 1).join(' ').replace(/<[^>]+>/g, '').trim();
         if (txt) out.push({ start, end: Math.max(end, start + 0.4), text: txt });
       });
       if (out.length) return out;
     }
 
-    // Plain text fallback: split by lines or sentences, distribute evenly
     let parts = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
     if (parts.length <= 1) {
       parts = (text.match(/[^.!?\n]+[.!?]*/g) || [text]).map(s => s.trim()).filter(Boolean);
@@ -238,31 +252,32 @@ Welcome to the video.
     }));
   }
 
-  function applyChunks(newChunks, sourceLabel) {
+  function applyChunks(newChunks, label) {
     chunks = newChunks;
     if (!chunks.length) {
       showErr('err', 'No subtitle text could be parsed.');
       return;
     }
     $('err').hidden = true;
-    $('msg').textContent = (sourceLabel || 'Subtitles') + ' ready (' + chunks.length + ' lines)';
+    $('ok').hidden = false;
+    $('ok').textContent = (label || 'Subtitles') + ' ready — ' + chunks.length + ' lines';
     renderList();
     $('resCard').hidden = false;
     syncCap();
   }
 
-  // 1. LOAD FILE
+  /* ---------- 1. upload file ---------- */
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    $('err').hidden = true; $('burnErr').hidden = true;
+    clearMsgs();
     $('dlWrap').innerHTML = ''; $('resCard').hidden = true; $('list').innerHTML = '';
-    chunks = [];
+    chunks = []; f32Data = null; audioBuf = null;
 
     file = f;
-    $('fname').textContent = f.name + ' (' + (f.size/1048576).toFixed(1) + ' MB)';
+    $('fname').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
     $('studio').hidden = false;
     $('msg').textContent = 'Decoding audio...';
-    $('autoBtn').disabled = true;
+    $('extractBtn').disabled = true;
 
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -272,11 +287,12 @@ Welcome to the video.
       audioBuf = dec;
       dur = dec.duration;
 
+      // resample to 16k mono
       const off = new OfflineAudioContext(1, Math.ceil(dur * 16000), 16000);
       const src = off.createBufferSource(); src.buffer = dec;
       src.connect(off.destination); src.start(0);
       const rendered = await off.startRendering();
-      window._f32 = rendered.getChannelData(0);
+      f32Data = rendered.getChannelData(0);
       ctx.close();
 
       if (url) URL.revokeObjectURL(url);
@@ -295,114 +311,216 @@ Welcome to the video.
       media.ontimeupdate = syncCap;
       media.onseeked = syncCap;
       $('playerCard').hidden = false;
-      $('autoBtn').disabled = false;
+      $('extractBtn').disabled = false;
       $('msg').textContent = 'Ready · ' + fmt(dur);
 
-      // If user pasted text before uploading, apply it now
+      // If user pasted subtitles already, apply them
       if ($('pasteBox').value.trim()) {
         applyChunks(parseSubtitles($('pasteBox').value, dur), 'Pasted subtitles');
       }
     } catch (err) {
+      // Fallback: video might have no audio or unsupported audio codec
+      if (/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name) || /^video\//i.test(f.type)) {
+        try {
+          const v = document.createElement('video');
+          v.src = URL.createObjectURL(f);
+          v.preload = 'metadata';
+          await new Promise((res, rej) => {
+            v.onloadedmetadata = res;
+            v.onerror = rej;
+          });
+          const vdur = v.duration || 30;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ac = new AC();
+          audioBuf = ac.createBuffer(1, Math.ceil(vdur * 16000), 16000);
+          dur = vdur;
+          f32Data = new Float32Array(audioBuf.length); // silence for clock/API
+          ac.close();
+          if (url) URL.revokeObjectURL(url);
+          url = URL.createObjectURL(f);
+          $('video').src = url; $('video').hidden = false;
+          $('audio').hidden = true;
+          media = $('video');
+          media.ontimeupdate = syncCap;
+          media.onseeked = syncCap;
+          $('playerCard').hidden = false;
+          $('extractBtn').disabled = false;
+          $('msg').textContent = 'Video loaded (no audio track detected) · ' + fmt(dur);
+          return;
+        } catch (e2) {}
+      }
       $('msg').textContent = '';
-      showErr('err', 'Cannot decode audio. Convert to MP3/WAV/MP4 and try again.');
+      showErr('err', 'Cannot decode this file. Convert to MP4 (H.264+AAC) or MP3/WAV and try again.');
     }
   };
 
   $('clearBtn').onclick = () => location.reload();
 
-  // APPLY PASTED SUBTITLES
+  /* ---------- 2. extract subtitles from uploaded video ---------- */
+  $('extractBtn').onclick = async () => {
+    if (!file) return;
+    clearMsgs();
+    $('extractBtn').disabled = true;
+    $('srtBtn').disabled = true;
+    $('progBar').hidden = false;
+    setBar('progBar', 10);
+    $('msg').textContent = 'Checking for embedded subtitle tracks...';
+
+    try {
+      // A) Try embedded text tracks from the video element
+      if (media && media.textTracks && media.textTracks.length > 0) {
+        const embedded = [];
+        for (let i = 0; i < media.textTracks.length; i++) {
+          const tt = media.textTracks[i];
+          try { tt.mode = 'hidden'; } catch (e) {}
+          const cues = tt.cues || [];
+          for (let j = 0; j < cues.length; j++) {
+            const c = cues[j];
+            const txt = (c.text || '').trim();
+            if (txt) embedded.push({ start: c.startTime || 0, end: c.endTime || (c.startTime || 0) + 2, text: txt });
+          }
+        }
+        if (embedded.length) {
+          setBar('progBar', 100);
+          applyChunks(embedded, 'Extracted embedded subtitles');
+          $('msg').textContent = '';
+          return;
+        }
+      }
+
+      // B) Extract spoken subtitles from audio track via Whisper API
+      if (!f32Data || !f32Data.length) throw new Error('No audio available to extract speech.');
+      $('msg').textContent = 'Extracting spoken subtitles...';
+      setBar('progBar', 25);
+
+      const key = $('key').value.trim();
+      const lang = $('lang').value;
+
+      // Chunk audio into <= 10 MB WAV slices (~5 min at 16k mono)
+      const maxSamples = Math.floor((10 * 1048576 - 44) / 2);
+      const totalSamples = f32Data.length;
+      let offset = 0;
+      const all = [];
+      let part = 1;
+      const totalParts = Math.max(1, Math.ceil(totalSamples / maxSamples));
+
+      while (offset < totalSamples) {
+        const end = Math.min(totalSamples, offset + maxSamples);
+        const slice = f32Data.subarray(offset, end);
+        const chunkStart = offset / 16000;
+        const chunkDur = slice.length / 16000;
+        const wav = toWav(slice);
+
+        let data;
+        if (key) {
+          const isGroq = /^gsk_/i.test(key);
+          const ep = isGroq
+            ? 'https://api.groq.com/openai/v1/audio/transcriptions'
+            : 'https://api.openai.com/v1/audio/transcriptions';
+          const model = isGroq ? 'whisper-large-v3-turbo' : 'whisper-1';
+
+          const form = new FormData();
+          form.append('file', wav, 'audio.wav');
+          form.append('model', model);
+          form.append('response_format', 'verbose_json');
+          if (lang) form.append('language', lang);
+
+          $('msg').textContent = totalParts > 1
+            ? `Extracting part ${part}/${totalParts} via Cloud API...`
+            : 'Extracting subtitles via Cloud API...';
+
+          const r = await fetch(ep, {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + key },
+            body: form
+          });
+          if (!r.ok) {
+            const txt = await r.text();
+            throw new Error('API ' + r.status + ': ' + txt.slice(0, 160));
+          }
+          data = await r.json();
+        } else {
+          const form = new FormData();
+          form.append('file', wav, 'audio.wav');
+          if (lang) form.append('language', lang);
+
+          $('msg').textContent = totalParts > 1
+            ? `Extracting part ${part}/${totalParts} via free API...`
+            : 'Extracting subtitles via free API...';
+
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 12000);
+          const r = await fetch('https://whisper.lablab.ai/asr', {
+            method: 'POST', body: form, signal: ctrl.signal
+          });
+          clearTimeout(t);
+          if (!r.ok) throw new Error('Free API busy (' + r.status + ')');
+          data = await r.json();
+        }
+
+        let parsed = [];
+        if (Array.isArray(data.segments) && data.segments.length) {
+          parsed = data.segments.map(s => ({
+            start: (s.start || 0) + chunkStart,
+            end: (s.end || (s.start || 0) + 2) + chunkStart,
+            text: (s.text || '').trim()
+          })).filter(c => c.text);
+        } else if (Array.isArray(data.chunks) && data.chunks.length) {
+          parsed = data.chunks.map(c => {
+            const ts = c.timestamp || [];
+            return {
+              start: (ts[0] != null ? ts[0] : 0) + chunkStart,
+              end: (ts[1] != null ? ts[1] : (ts[0] || 0) + 2) + chunkStart,
+              text: (c.text || '').trim()
+            };
+          }).filter(c => c.text);
+        } else if (data.text && data.text.trim()) {
+          parsed = parseSubtitles(data.text.trim(), chunkDur).map(c => ({
+            start: c.start + chunkStart,
+            end: c.end + chunkStart,
+            text: c.text
+          }));
+        }
+
+        parsed.forEach(c => all.push(c));
+        offset = end;
+        part++;
+        setBar('progBar', Math.round((offset / totalSamples) * 90));
+      }
+
+      if (!all.length) throw new Error('No speech detected in the video.');
+
+      setBar('progBar', 100);
+      applyChunks(all, 'Extracted subtitles');
+      $('msg').textContent = '';
+    } catch (err) {
+      $('msg').textContent = '';
+      const noKey = !$('key').value.trim();
+      showErr('err',
+        err.message +
+        (noKey
+          ? ' — Tip: paste a free Groq API key (gsk_...) from console.groq.com/keys for fast reliable extraction, or paste subtitles below.'
+          : '')
+      );
+    } finally {
+      $('extractBtn').disabled = false;
+      $('srtBtn').disabled = false;
+      setTimeout(() => { $('progBar').hidden = true; }, 800);
+    }
+  };
+
+  /* ---------- 3. paste subtitles (after or before extraction) ---------- */
   $('applyPasteBtn').onclick = () => {
     const raw = $('pasteBox').value;
     if (!raw.trim()) {
       showErr('err', 'Paste subtitle text into the box first.');
       return;
     }
-    const parsed = parseSubtitles(raw, dur || 60);
-    applyChunks(parsed, 'Pasted subtitles');
-    if (!dur) $('msg').textContent = 'Subtitles parsed (' + chunks.length + ' lines). Upload media to preview & burn.';
+    $('err').hidden = true;
+    applyChunks(parseSubtitles(raw, dur || 60), 'Pasted subtitles');
   };
 
-  // 2. AUTO SUBTITLES (Fast API)
-  $('autoBtn').onclick = async () => {
-    const f32 = window._f32; if (!f32) return;
-    $('err').hidden = true; $('resCard').hidden = true;
-    $('autoBtn').disabled = true; $('srtBtn').disabled = true;
-    $('progBar').hidden = false;
-    setBar(15);
-    $('msg').textContent = 'Transcribing...';
-
-    const key = $('key').value.trim();
-    const lang = $('lang').value;
-    const wav = toWav(f32);
-
-    try {
-      let data;
-      if (key) {
-        let ep = /^gsk_/i.test(key)
-          ? 'https://api.groq.com/openai/v1/audio/transcriptions'
-          : 'https://api.openai.com/v1/audio/transcriptions';
-        const model = /^gsk_/i.test(key) ? 'whisper-large-v3-turbo' : 'whisper-1';
-        const form = new FormData();
-        form.append('file', wav, 'audio.wav');
-        form.append('model', model);
-        form.append('response_format', 'verbose_json');
-        if (lang) form.append('language', lang);
-
-        setBar(45);
-        const r = await fetch(ep, {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + key },
-          body: form
-        });
-        if (!r.ok) {
-          const txt = await r.text();
-          throw new Error('API ' + r.status + ': ' + txt.slice(0, 120));
-        }
-        data = await r.json();
-      } else {
-        const form = new FormData();
-        form.append('file', wav, 'audio.wav');
-        if (lang) form.append('language', lang);
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 8000);
-        const r = await fetch('https://whisper.lablab.ai/asr', { method: 'POST', body: form, signal: ctrl.signal });
-        clearTimeout(t);
-        if (!r.ok) throw new Error('Free API busy (' + r.status + ')');
-        data = await r.json();
-      }
-
-      setBar(85);
-      let parsed = [];
-      if (Array.isArray(data.segments) && data.segments.length) {
-        parsed = data.segments.map(s => ({ start: s.start || 0, end: s.end || (s.start||0)+2, text: (s.text||'').trim() })).filter(c => c.text);
-      } else if (Array.isArray(data.chunks) && data.chunks.length) {
-        parsed = data.chunks.map(c => {
-          const ts = c.timestamp || [];
-          return { start: ts[0] || 0, end: ts[1] || ((ts[0]||0)+2), text: (c.text||'').trim() };
-        }).filter(c => c.text);
-      } else if (data.text) {
-        parsed = parseSubtitles(data.text, dur);
-      }
-
-      if (!parsed.length) throw new Error('No speech detected');
-      setBar(100);
-      applyChunks(parsed, 'Subtitles');
-    } catch (err) {
-      $('msg').textContent = '';
-      const needKey = !key;
-      showErr('err', err.message + (needKey
-        ? ' — Paste a free Groq key (gsk_...) from console.groq.com/keys, or paste subtitles manually.'
-        : ''));
-    } finally {
-      $('autoBtn').disabled = false; $('srtBtn').disabled = false;
-      setTimeout(() => { $('progBar').hidden = true; }, 800);
-    }
-  };
-
-  function setBar(p) { $('progBar').querySelector('i').style.width = p + '%'; }
-  function showErr(id, text) { $(id).textContent = text; $(id).hidden = false; }
-
-  // 3. LOAD SRT / VTT FILE
+  /* ---------- 4. load SRT/VTT file ---------- */
   $('srtBtn').onclick = () => $('srtFile').click();
   $('srtFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -411,7 +529,7 @@ Welcome to the video.
     applyChunks(parseSubtitles(txt, dur), 'Loaded subtitle file');
   };
 
-  // 4. SUBTITLE PREVIEW & LIST
+  /* ---------- 5. live preview & editable list ---------- */
   function syncCap() {
     if (!media) return;
     const t = media.currentTime;
@@ -421,28 +539,35 @@ Welcome to the video.
     }
     const cap = $('cap');
     if (found >= 0) {
-      cap.hidden = false; cap.querySelector('span').textContent = chunks[found].text;
+      cap.hidden = false;
+      cap.querySelector('span').textContent = chunks[found].text;
     } else cap.hidden = true;
-    document.querySelectorAll('.cue').forEach((el, i) => el.style.background = i === found ? '#1b243b' : '');
+    document.querySelectorAll('.cue').forEach((el, i) => {
+      el.style.background = i === found ? '#1b243b' : '';
+    });
   }
 
   function renderList() {
     const list = $('list'); list.innerHTML = '';
+    $('resTitle').textContent = 'Subtitles (' + chunks.length + ' lines)';
     chunks.forEach((c, i) => {
       const row = document.createElement('div');
       row.className = 'cue';
       row.innerHTML = `<div class="t">${fmt(c.start)}</div><div class="x" contenteditable="true">${c.text}</div>`;
-      row.onclick = e => { if (e.target.classList.contains('x')) return; if (media) { media.currentTime = c.start + 0.01; syncCap(); } };
+      row.onclick = e => {
+        if (e.target.classList.contains('x')) return;
+        if (media) { media.currentTime = c.start + 0.01; syncCap(); }
+      };
       row.querySelector('.x').oninput = e => { chunks[i].text = e.target.textContent.trim(); };
       list.appendChild(row);
     });
   }
 
-  // 5. BURN VIDEO WITH SUBTITLES
+  /* ---------- 6. burn subtitles into video & download ---------- */
   $('cancelBtn').onclick = () => { burnCancel = true; };
   $('burnBtn').onclick = async () => {
     if (burning || !file || !audioBuf || !chunks.length) {
-      if (!chunks.length) showErr('burnErr', 'Paste, load, or generate subtitles first.');
+      if (!chunks.length) showErr('burnErr', 'Extract or paste subtitles first.');
       return;
     }
     burning = true; burnCancel = false;
@@ -451,7 +576,7 @@ Welcome to the video.
     $('burnMsg').textContent = 'Starting render...';
     $('canvas').hidden = false;
     $('burnBtn').disabled = true;
-    $('burnBar').querySelector('i').style.width = '0%';
+    setBar('burnBar', 0);
 
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
@@ -483,7 +608,7 @@ Welcome to the video.
 
       const AC = window.AudioContext || window.webkitAudioContext;
       actx = new AC();
-      await actx.resume().catch(()=>{});
+      await actx.resume().catch(() => {});
       const dest = actx.createMediaStreamDestination();
       srcNode = actx.createBufferSource();
       srcNode.buffer = audioBuf;
@@ -504,7 +629,7 @@ Welcome to the video.
       srcNode.start(0);
       let audioDone = false;
       srcNode.onended = () => audioDone = true;
-      if (expV) expV.play().catch(()=>{});
+      if (expV) expV.play().catch(() => {});
 
       const total = Math.max(audioBuf.duration, 0.5);
       const draw = () => {
@@ -516,7 +641,7 @@ Welcome to the video.
         } else {
           ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, ow, oh);
           ctx.fillStyle = '#8fa0bd'; ctx.textAlign = 'center';
-          ctx.font = '600 18px system-ui'; ctx.fillText(file.name, ow/2, oh*0.3);
+          ctx.font = '600 18px system-ui'; ctx.fillText(file.name, ow / 2, oh * 0.3);
         }
 
         let text = '';
@@ -542,11 +667,11 @@ Welcome to the video.
           ctx.fillStyle = 'rgba(0,0,0,.72)';
           ctx.fillRect(bx, by, bw, bh);
           ctx.fillStyle = '#fff';
-          lines.forEach((l, i) => ctx.fillText(l, ow/2, by + pad + lh*i + lh/2));
+          lines.forEach((l, i) => ctx.fillText(l, ow / 2, by + pad + lh * i + lh / 2));
         }
 
         const pct = Math.min(100, Math.round((t / total) * 100));
-        $('burnBar').querySelector('i').style.width = pct + '%';
+        setBar('burnBar', pct);
         $('burnMsg').textContent = `Rendering ${fmt(t)} / ${fmt(total)} (${pct}%)`;
 
         if (t >= total || (audioDone && (!expV || expV.ended))) return;
@@ -555,8 +680,8 @@ Welcome to the video.
       raf = requestAnimationFrame(draw);
 
       await new Promise(res => {
-        const t = setInterval(() => {
-          if (burnCancel || (audioDone && (!expV || expV.ended))) { clearInterval(t); res(); }
+        const int = setInterval(() => {
+          if (burnCancel || (audioDone && (!expV || expV.ended))) { clearInterval(int); res(); }
         }, 200);
       });
       cancelAnimationFrame(raf);
@@ -577,10 +702,10 @@ Welcome to the video.
 
       const link = document.createElement('a');
       link.className = 'dl'; link.href = dlUrl; link.download = name;
-      link.textContent = `Save ${name} (${(blob.size/1048576).toFixed(1)} MB)`;
+      link.textContent = `Save ${name} (${(blob.size / 1048576).toFixed(1)} MB)`;
       $('dlWrap').appendChild(link);
 
-      $('burnMsg').textContent = 'Done ✓ ' + (blob.size/1048576).toFixed(1) + ' MB';
+      $('burnMsg').textContent = 'Done ✓ ' + (blob.size / 1048576).toFixed(1) + ' MB';
     } catch (e) {
       showErr('burnErr', 'Render failed: ' + e.message);
     } finally {
@@ -594,20 +719,20 @@ Welcome to the video.
     }
   };
 
-  // 6. DOWNLOAD SRT / VTT
+  /* ---------- 7. download SRT/VTT ---------- */
   function save(name, text) {
     const u = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     const a = document.createElement('a'); a.href = u; a.download = name;
     a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
   }
   const ts = (s, c) => {
-    const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = Math.floor(s%60), ms = Math.round((s%1)*1000);
-    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}${c?',':'.'}${String(ms).padStart(3,'0')}`;
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60), ms = Math.round((s % 1) * 1000);
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}${c ? ',' : '.'}${String(ms).padStart(3,'0')}`;
   };
-  $('dlSrt').onclick = () => save((file?.name||'sub').replace(/\.[^.]+$/,'')+'.srt',
-    chunks.map((c,i)=>`${i+1}\n${ts(c.start,1)} --> ${ts(c.end,1)}\n${c.text}\n`).join('\n'));
-  $('dlVtt').onclick = () => save((file?.name||'sub').replace(/\.[^.]+$/,'')+'.vtt',
-    'WEBVTT\n\n'+chunks.map(c=>`${ts(c.start,0)} --> ${ts(c.end,0)}\n${c.text}\n`).join('\n'));
+  $('dlSrt').onclick = () => save((file?.name || 'sub').replace(/\.[^.]+$/, '') + '.srt',
+    chunks.map((c, i) => `${i + 1}\n${ts(c.start, 1)} --> ${ts(c.end, 1)}\n${c.text}\n`).join('\n'));
+  $('dlVtt').onclick = () => save((file?.name || 'sub').replace(/\.[^.]+$/, '') + '.vtt',
+    'WEBVTT\n\n' + chunks.map(c => `${ts(c.start, 0)} --> ${ts(c.end, 0)}\n${c.text}\n`).join('\n'));
 })();
 </script>
 </body>
