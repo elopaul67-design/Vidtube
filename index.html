@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Subtitle Studio — API Automatic Subtitles & Burned Video</title>
+<title>Subtitle Studio — Automatic Subtitles & Video Download</title>
 <style>
   *{box-sizing:border-box;}
   [hidden]{display:none !important;}
   :root{
     --bg:#080b14; --panel:#111726; --panel-2:#161d2e; --line:#243049;
     --text:#e8eefb; --muted:#8fa0bd; --accent:#6c8cff; --accent-2:#33d6c0;
-    --danger:#ff6b81; --radius:16px;
+    --danger:#ff6b81; --ok:#19c37d; --radius:16px;
   }
   html,body{height:100%;}
   body{
@@ -69,9 +69,6 @@
 
   .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;}
   @media (max-width:650px){ .controls{grid-template-columns:1fr;} }
-  .controls-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;margin-top:10px;}
-  @media (max-width:720px){ .controls-3{grid-template-columns:1fr;} }
-
   label.field{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-weight:600;}
   select, input[type="text"], input[type="password"]{
     width:100%;padding:10px 12px;border-radius:11px;background:#0d1422;color:var(--text);
@@ -188,7 +185,7 @@
     </div>
     <div>
       <h1>Subtitle Studio</h1>
-      <p>Upload video/audio → API automatic subtitles → Download video with subtitles burned in.</p>
+      <p>Upload video/audio → Automatic subtitles → Download video with subtitles included.</p>
     </div>
   </header>
 
@@ -221,22 +218,24 @@
         <select id="lang"></select>
       </div>
       <div>
-        <label class="field" for="engineMode">Subtitle engine</label>
+        <label class="field" for="engineMode">Automatic subtitle engine</label>
         <select id="engineMode">
-          <option value="api" selected>Cloud Speech API (fast, recommended for mobile)</option>
+          <option value="auto" selected>Auto — Free Cloud API → Local AI fallback (works out of the box)</option>
+          <option value="freeapi">Free Public Whisper API (no key)</option>
           <option value="local">In-browser AI (Offline WASM)</option>
+          <option value="ownapi">Own API Key (Groq / OpenAI / Proxy)</option>
         </select>
       </div>
     </div>
 
-    <!-- API CONFIG -->
-    <div class="api-box" id="apiBox">
-      <h4>Speech API settings</h4>
+    <!-- OWN API CONFIG -->
+    <div class="api-box hidden" id="apiBox">
+      <h4>Your API settings</h4>
       <div class="api-row">
         <div>
           <label class="field" for="providerSel">API Provider</label>
           <select id="providerSel">
-            <option value="groq" selected>Groq Whisper API (fast + free tier)</option>
+            <option value="groq" selected>Groq Whisper API</option>
             <option value="openai">OpenAI Whisper API</option>
             <option value="custom">Custom / Proxy Endpoint</option>
           </select>
@@ -251,27 +250,15 @@
         </div>
       </div>
       <div style="margin-top:10px;">
-        <label class="field" for="apiEndpoint">Endpoint URL (auto-filled; change for proxy/custom)</label>
+        <label class="field" for="apiEndpoint">Endpoint URL</label>
         <input type="text" id="apiEndpoint" value="https://api.groq.com/openai/v1/audio/transcriptions" />
-      </div>
-      <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
-        <label class="toggle" title="Translate speech into English">
-          <input type="checkbox" id="translate" />
-          <span class="track"></span>
-          <span>Translate speech to English</span>
-        </label>
-        <label class="toggle" title="Remember API key in this browser">
-          <input type="checkbox" id="rememberKey" />
-          <span class="track"></span>
-          <span>Remember key in browser</span>
-        </label>
       </div>
     </div>
 
     <!-- LOCAL AI OPTIONS -->
     <div class="api-box hidden" id="localBox">
       <h4>Offline WASM settings</h4>
-      <div class="controls-3" style="margin-top:0;">
+      <div class="api-row" style="margin-top:0;">
         <div>
           <label class="field" for="model">AI model</label>
           <select id="model">
@@ -288,6 +275,19 @@
           </select>
         </div>
       </div>
+    </div>
+
+    <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+      <label class="toggle" title="Translate speech into English">
+        <input type="checkbox" id="translate" />
+        <span class="track"></span>
+        <span>Translate speech to English</span>
+      </label>
+      <label class="toggle" title="Remember API key in this browser">
+        <input type="checkbox" id="rememberKey" />
+        <span class="track"></span>
+        <span>Remember key</span>
+      </label>
     </div>
 
     <div style="margin-top:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
@@ -319,7 +319,7 @@
 
     <div class="export-box">
       <div class="export-row">
-        <button class="btn burn" id="burnBtn">⬇ Download video with subtitles</button>
+        <button class="btn burn" id="burnBtn">⬇ Download video with subtitles included</button>
         <label class="toggle" style="padding-bottom:0;">
           <input type="checkbox" id="hqChk" />
           <span class="track"></span>
@@ -327,8 +327,8 @@
         </label>
       </div>
       <p class="note">
-        Burns the current subtitles directly into the video frames and keeps the original audio.
-        Rendering happens in real time (1 min video ≈ 1 min render). Output: <code>.webm</code> (or <code>.mp4</code> if supported).
+        Burns subtitles directly into the video picture and keeps original audio.
+        Rendering runs in real time (a 1-minute video takes ~1 minute). Keep the screen on.
       </p>
 
       <div class="progress-wrap hidden" id="burnProgressWrap">
@@ -360,10 +360,10 @@
       </div>
     </div>
     <div class="transcript" id="transcript"></div>
-    <p class="note">Click a subtitle text to edit it. Edits are used for preview and burning into the video.</p>
+    <p class="note">Click any subtitle text to edit it. Changes are used in preview and when burning into the video.</p>
   </section>
 
-  <footer>Runs in your browser · Media is only sent to the API provider you configure</footer>
+  <footer>Runs in your browser · Automatic subtitles use Free Cloud API with Local AI fallback</footer>
 </div>
 
 <script>
@@ -419,13 +419,9 @@
     langSel.appendChild(o);
   });
 
-  // Load saved key
   try {
     const saved = localStorage.getItem("substudio_api_key");
-    if (saved) {
-      apiKey.value = saved;
-      rememberKey.checked = true;
-    }
+    if (saved) { apiKey.value = saved; rememberKey.checked = true; }
   } catch (e) {}
 
   rememberKey.addEventListener("change", function () {
@@ -444,9 +440,7 @@
       if (!apiModel.value || apiModel.value === "whisper-1") {
         apiModel.value = "whisper-large-v3-turbo";
       }
-      if (!apiKey.placeholder || apiKey.placeholder.indexOf("sk-") === 0) {
-        apiKey.placeholder = "gsk_... (console.groq.com/keys)";
-      }
+      apiKey.placeholder = "gsk_... (console.groq.com/keys)";
     } else if (p === "openai") {
       apiEndpoint.value = "https://api.openai.com/v1/audio/transcriptions";
       apiModel.value = "whisper-1";
@@ -460,13 +454,9 @@
   syncProviderDefaults();
 
   engineMode.addEventListener("change", function () {
-    if (engineMode.value === "api") {
-      apiBox.classList.remove("hidden");
-      localBox.classList.add("hidden");
-    } else {
-      apiBox.classList.add("hidden");
-      localBox.classList.remove("hidden");
-    }
+    const m = engineMode.value;
+    apiBox.classList.toggle("hidden", m !== "ownapi");
+    localBox.classList.toggle("hidden", m !== "local");
   });
 
   let file = null, audioData = null, duration = 0, chunks = [];
@@ -646,7 +636,7 @@
     mediaEl.ontimeupdate = function () { if (!isPlaying) syncSubtitle(); };
   }
 
-  /* ===================== WAV ENCODER FOR API ===================== */
+  /* ===================== WAV ENCODER ===================== */
   function encodeWav16k(float32, sampleRate) {
     const sr = sampleRate || 16000;
     const buffer = new ArrayBuffer(44 + float32.length * 2);
@@ -675,65 +665,117 @@
     return new Blob([view], { type: "audio/wav" });
   }
 
-  function parseApiResponse(respText, chunkOffset, chunkDuration) {
-    let data = null;
-    try { data = JSON.parse(respText); } catch (e) {}
-
-    if (data) {
-      // Whisper verbose_json segments
-      if (Array.isArray(data.segments) && data.segments.length) {
-        return data.segments.map(function (s) {
-          return {
-            start: (s.start || 0) + chunkOffset,
-            end: (s.end || s.start + 2) + chunkOffset,
-            text: (s.text || "").trim()
-          };
-        }).filter(function (c) { return c.text; });
-      }
-      // Whisper.cpp / custom chunks
-      if (Array.isArray(data.chunks) && data.chunks.length) {
-        return data.chunks.map(function (c) {
-          const ts = c.timestamp || [];
-          return {
-            start: (ts[0] != null ? ts[0] : 0) + chunkOffset,
-            end: (ts[1] != null ? ts[1] : (ts[0] || 0) + 3) + chunkOffset,
-            text: (c.text || "").trim()
-          };
-        }).filter(function (c) { return c.text; });
-      }
-      // Plain text fallback -> evenly distribute sentences
-      if (data.text) {
-        return splitPlainTextIntoCues(data.text, chunkOffset, chunkDuration || 10);
-      }
-    }
-
-    // SRT / VTT text fallback
-    if (/-->/.test(respText)) {
-      const parsed = /^\s*WEBVTT/i.test(respText) ? parseVTT(respText) : parseSRT(respText);
-      return parsed.map(function (c) {
-        return { start: c.start + chunkOffset, end: c.end + chunkOffset, text: c.text };
-      });
-    }
-
-    if (respText && respText.trim()) {
-      return splitPlainTextIntoCues(respText.trim(), chunkOffset, chunkDuration || 10);
-    }
-    return [];
-  }
-
+  /* ===================== FREE PUBLIC API ===================== */
   function splitPlainTextIntoCues(text, offset, totalDur) {
-    const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
+    const parts = text.match(/[^.!?\n]+[.!?]*/g) || [text];
     const sentences = parts.map(function (s) { return s.trim(); }).filter(Boolean);
     if (!sentences.length) return [];
     const per = Math.max(1.5, totalDur / sentences.length);
     return sentences.map(function (s, i) {
-      const start = offset + i * per;
-      const end = offset + Math.min(totalDur, (i + 1) * per);
-      return { start: start, end: end, text: s };
+      return {
+        start: offset + i * per,
+        end: offset + Math.min(totalDur, (i + 1) * per),
+        text: s
+      };
     });
   }
 
-  async function transcribeWithApi() {
+  function parseWhisperJson(data, chunkOffset, chunkDuration) {
+    if (!data) return [];
+    if (Array.isArray(data.chunks) && data.chunks.length) {
+      return data.chunks.map(function (c) {
+        const ts = c.timestamp || [];
+        const start = (c.start != null ? c.start : (ts[0] != null ? ts[0] : 0)) + chunkOffset;
+        const end = (c.end != null ? c.end : (ts[1] != null ? ts[1] : start + 3)) + chunkOffset;
+        return { start: start, end: end, text: (c.text || "").trim() };
+      }).filter(function (c) { return c.text; });
+    }
+    if (Array.isArray(data.segments) && data.segments.length) {
+      return data.segments.map(function (s) {
+        return {
+          start: (s.start || 0) + chunkOffset,
+          end: (s.end || (s.start || 0) + 2) + chunkOffset,
+          text: (s.text || "").trim()
+        };
+      }).filter(function (c) { return c.text; });
+    }
+    if (data.text) {
+      return splitPlainTextIntoCues(data.text, chunkOffset, chunkDuration);
+    }
+    return [];
+  }
+
+  async function transcribeWithFreeApi() {
+    const language = langSel.value || "";
+    const task = translateChk.checked ? "translate" : "transcribe";
+    const maxBytes = 18 * 1048576;
+    const samplesPerChunk = Math.floor((maxBytes - 44) / 2);
+    const totalSamples = audioData.length;
+
+    let offsetSamples = 0;
+    const allChunks = [];
+    let part = 1;
+    const totalParts = Math.max(1, Math.ceil(totalSamples / samplesPerChunk));
+
+    while (offsetSamples < totalSamples) {
+      const endSample = Math.min(totalSamples, offsetSamples + samplesPerChunk);
+      const slice = audioData.subarray(offsetSamples, endSample);
+      const chunkStart = offsetSamples / 16000;
+      const chunkDur = slice.length / 16000;
+
+      setIndeterminate();
+      setStatus(
+        totalParts > 1
+          ? "Free Cloud API — uploading part " + part + "/" + totalParts + "…"
+          : "Free Cloud API — uploading audio…",
+        "0s"
+      );
+
+      const wav = encodeWav16k(slice, 16000);
+      const form = new FormData();
+      form.append("file", wav, "audio.wav");
+      if (language) form.append("language", language);
+      form.append("task", task);
+      form.append("temperature", "0.0");
+      form.append("vad_filter", "true");
+
+      const t0 = Date.now();
+      const tick = setInterval(function () {
+        statusRight.textContent = Math.round((Date.now() - t0) / 1000) + "s";
+      }, 400);
+
+      let res;
+      try {
+        res = await fetch("https://whisper.lablab.ai/asr", {
+          method: "POST",
+          body: form
+        });
+      } catch (e) {
+        clearInterval(tick);
+        throw new Error("Free API network/CORS error: " + (e.message || e));
+      }
+      clearInterval(tick);
+
+      if (!res.ok) {
+        const txt = await res.text().catch(function () { return ""; });
+        throw new Error("Free API error " + res.status + ": " + txt.slice(0, 180));
+      }
+
+      const data = await res.json();
+      const parsed = parseWhisperJson(data, chunkStart, chunkDur);
+      parsed.forEach(function (c) { allChunks.push(c); });
+
+      offsetSamples = endSample;
+      part++;
+      setProgress(Math.round((offsetSamples / totalSamples) * 100));
+    }
+
+    if (!allChunks.length) throw new Error("Free API returned no speech.");
+    return allChunks;
+  }
+
+  /* ===================== OWN API (GROQ / OPENAI / CUSTOM) ===================== */
+  async function transcribeWithOwnApi() {
     let endpoint = apiEndpoint.value.trim();
     const provider = providerSel.value;
     const key = apiKey.value.trim();
@@ -743,103 +785,274 @@
 
     if (!endpoint) throw new Error("Please enter the API endpoint URL.");
     if (provider !== "custom" && !key) {
-      throw new Error("Please enter your API key (or switch Provider to Custom / Proxy Endpoint).");
+      throw new Error("Please enter your API key (or use Auto / Free API mode).");
     }
 
-    // Switch transcriptions <-> translations endpoint if OpenAI/Groq
     if (provider !== "custom") {
       if (wantTranslate) endpoint = endpoint.replace(/\/audio\/transcriptions\b/i, "/audio/translations");
       else endpoint = endpoint.replace(/\/audio\/translations\b/i, "/audio/transcriptions");
     }
 
-    setStatus("Encoding audio to 16 kHz WAV…", "");
     const wavBlob = encodeWav16k(audioData, 16000);
-    const wavMB = wavBlob.size / 1048576;
+    const form = new FormData();
+    form.append("file", wavBlob, "audio.wav");
+    form.append("model", model);
+    form.append("response_format", "verbose_json");
+    if (language) form.append("language", language);
 
-    // Chunk if > 20 MB (~10.5 min of 16k mono wav)
-    const maxBytes = 20 * 1048576;
-    const bytesPerSample = 2;
-    const samplesPerChunk = Math.floor((maxBytes - 44) / bytesPerSample);
-    const totalSamples = audioData.length;
+    const headers = {};
+    if (key) headers["Authorization"] = "Bearer " + key;
 
-    const allChunks = [];
-    let offsetSamples = 0;
-    let partIndex = 1;
-    const totalParts = Math.max(1, Math.ceil(totalSamples / samplesPerChunk));
+    setIndeterminate();
+    setStatus("Uploading audio to API…", "0s");
+    const t0 = Date.now();
+    const tick = setInterval(function () {
+      statusRight.textContent = Math.round((Date.now() - t0) / 1000) + "s";
+    }, 400);
 
-    while (offsetSamples < totalSamples) {
-      const endSample = Math.min(totalSamples, offsetSamples + samplesPerChunk);
-      const slice = audioData.subarray(offsetSamples, endSample);
-      const chunkStartSec = offsetSamples / 16000;
-      const chunkDurSec = slice.length / 16000;
-
-      setIndeterminate();
-      setStatus(
-        totalParts > 1
-          ? "Uploading & transcribing part " + partIndex + " / " + totalParts + "…"
-          : "Uploading audio to API (" + wavMB.toFixed(1) + " MB)…",
-        "0s"
-      );
-
-      const partWav = (totalParts === 1) ? wavBlob : encodeWav16k(slice, 16000);
-      const form = new FormData();
-      form.append("file", partWav, "audio_" + partIndex + ".wav");
-      form.append("model", model);
-      form.append("response_format", "verbose_json");
-      if (language) form.append("language", language);
-      if (wantTranslate && provider === "custom") form.append("task", "translate");
-
-      const headers = {};
-      if (key) headers["Authorization"] = "Bearer " + key;
-
-      const t0 = Date.now();
-      const tick = setInterval(function () {
-        statusRight.textContent = Math.round((Date.now() - t0) / 1000) + "s";
-      }, 400);
-
-      let res;
-      try {
-        res = await fetch(endpoint, {
-          method: "POST",
-          headers: headers,
-          body: form
-        });
-      } catch (netErr) {
-        clearInterval(tick);
-        throw new Error(
-          "Network/CORS error contacting the API (" + endpoint + "). " +
-          "If you selected Groq or a third-party host that blocks browser CORS, use a small proxy endpoint (Cloudflare Worker / Netlify Function) and set Provider = Custom. Details: " +
-          (netErr && netErr.message ? netErr.message : netErr)
-        );
-      }
+    let res;
+    try {
+      res = await fetch(endpoint, { method: "POST", headers: headers, body: form });
+    } catch (netErr) {
       clearInterval(tick);
+      throw new Error(
+        "Network/CORS error contacting API. Use Free API mode or a proxy Worker. (" +
+        (netErr.message || netErr) + ")"
+      );
+    }
+    clearInterval(tick);
 
-      const respText = await res.text();
-      if (!res.ok) {
-        let detail = respText;
-        try {
-          const j = JSON.parse(respText);
-          detail = (j.error && (j.error.message || j.error)) || respText;
-        } catch (e) {}
-        if (res.status === 401) throw new Error("API 401 Unauthorized: Invalid API key. " + detail);
-        if (res.status === 429) throw new Error("API 429 Rate limit / quota exceeded. Wait a moment or check billing. " + detail);
-        if (res.status === 413) throw new Error("API 413 File too large. " + detail);
-        throw new Error("API error " + res.status + ": " + detail);
-      }
-
-      const parsed = parseApiResponse(respText, chunkStartSec, chunkDurSec);
-      parsed.forEach(function (c) { allChunks.push(c); });
-
-      offsetSamples = endSample;
-      partIndex++;
-      const pct = Math.round((offsetSamples / totalSamples) * 100);
-      setProgress(pct);
+    const respText = await res.text();
+    if (!res.ok) {
+      let detail = respText;
+      try {
+        const j = JSON.parse(respText);
+        detail = (j.error && (j.error.message || j.error)) || respText;
+      } catch (e) {}
+      throw new Error("API error " + res.status + ": " + detail);
     }
 
-    return allChunks;
+    let data = null;
+    try { data = JSON.parse(respText); } catch (e) {}
+    return parseWhisperJson(data, 0, duration);
   }
 
-  /* ===================== LOAD SRT / VTT ===================== */
+  /* ===================== LOCAL WASM ENGINE (FIXED) ===================== */
+  const SCRIPT_CDNS = [
+    "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://fastly.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://gcore.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://unpkg.com/@xenova/transformers@2.17.2/dist/transformers.min.js"
+  ];
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      const timer = setTimeout(function () {
+        s.remove();
+        reject(new Error("Timeout loading " + src));
+      }, 15000);
+      s.onload = function () {
+        clearTimeout(timer);
+        if (window.transformers && typeof window.transformers.pipeline === "function") {
+          resolve(src);
+        } else {
+          reject(new Error("Loaded script without pipeline: " + src));
+        }
+      };
+      s.onerror = function () {
+        clearTimeout(timer);
+        reject(new Error("Network error loading " + src));
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  let enginePromise = null;
+  async function ensureEngine() {
+    if (window.transformers && typeof window.transformers.pipeline === "function") {
+      return window.transformers;
+    }
+    if (enginePromise) return enginePromise;
+    enginePromise = (async function () {
+      const errors = [];
+      for (let i = 0; i < SCRIPT_CDNS.length; i++) {
+        try {
+          await loadScript(SCRIPT_CDNS[i]);
+          return window.transformers;
+        } catch (e) {
+          errors.push(e.message || String(e));
+        }
+      }
+      enginePromise = null;
+      throw new Error("Could not load local WASM engine. " + errors.join(" | "));
+    })();
+    return enginePromise;
+  }
+
+  async function probeHost(base) {
+    const url = base.replace(/\/+$/, "") + "/Xenova/whisper-tiny/resolve/main/config.json";
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 4000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+      clearTimeout(timer);
+      return res.ok;
+    } catch (e) {
+      clearTimeout(timer);
+      return false;
+    }
+  }
+
+  async function chooseModelHost() {
+    if (hostSel.value && hostSel.value !== "auto") return hostSel.value;
+    if (await probeHost("https://hf-mirror.com/")) return "https://hf-mirror.com/";
+    return "https://huggingface.co/";
+  }
+
+  function configureEnv(T, host) {
+    T.env.allowLocalModels = false;
+    T.env.useBrowserCache = true;
+    T.env.remoteHost = host;
+    try {
+      if (T.env.backends && T.env.backends.onnx && T.env.backends.onnx.wasm) {
+        T.env.backends.onnx.wasm.numThreads = 1;
+      }
+    } catch (e) {}
+  }
+
+  const dlProgress = new Map();
+  function onModelProgress(p) {
+    if (p && p.status === "progress" && p.total) {
+      const key = p.file || ("file-" + dlProgress.size);
+      dlProgress.set(key, p.loaded / p.total);
+      let sum = 0, n = 0;
+      dlProgress.forEach(function (v) { sum += v; n++; });
+      const pct = Math.round((sum / Math.max(n, 1)) * 100);
+      setProgress(pct);
+      setStatus("Downloading local AI model… " + pct + "%", p.loaded ? ((p.loaded / 1048576).toFixed(1) + " MB") : "");
+    }
+  }
+
+  async function transcribeWithLocal() {
+    const T = await ensureEngine();
+    const host = await chooseModelHost();
+    configureEnv(T, host);
+    const modelId = modelSel.value;
+
+    if (!transcriber || loadedModel !== modelId || loadedHost !== host) {
+      transcriber = null;
+      setStatus("Preparing local AI model…", host.replace("https://", ""));
+      transcriber = await T.pipeline("automatic-speech-recognition", modelId, {
+        quantized: true,
+        progress_callback: onModelProgress
+      });
+      loadedModel = modelId;
+      loadedHost = host;
+    }
+
+    setIndeterminate();
+    setStatus("Transcribing in browser…", "0s");
+    startTime = Date.now();
+    timerId = setInterval(function () {
+      statusRight.textContent = Math.round((Date.now() - startTime) / 1000) + "s";
+    }, 500);
+
+    const output = await transcriber(audioData, {
+      language: langSel.value || null,
+      task: translateChk.checked ? "translate" : "transcribe",
+      return_timestamps: true,
+      chunk_length_s: 30,
+      stride_length_s: 5
+    });
+
+    clearInterval(timerId); timerId = null;
+    const raw = (output && output.chunks && output.chunks.length)
+      ? output.chunks
+      : [{ timestamp: [0, duration], text: (output && output.text) || "" }];
+    return raw;
+  }
+
+  /* ===================== GENERATE SUBTITLES ===================== */
+  goBtn.addEventListener("click", async function () {
+    if (!audioData) return;
+    clearError();
+    goBtn.disabled = true; resetBtn.disabled = true;
+    showProgress(); setIndeterminate();
+    setStatus("Preparing automatic subtitles…", "");
+    dlProgress.clear();
+
+    try {
+      let rawChunks = [];
+      const mode = engineMode.value;
+
+      if (mode === "freeapi") {
+        rawChunks = await transcribeWithFreeApi();
+      } else if (mode === "ownapi") {
+        rawChunks = await transcribeWithOwnApi();
+      } else if (mode === "local") {
+        rawChunks = await transcribeWithLocal();
+      } else {
+        // AUTO: Free Cloud API first, then Local WASM fallback
+        try {
+          rawChunks = await transcribeWithFreeApi();
+        } catch (freeErr) {
+          console.warn("Free API failed, falling back to local WASM:", freeErr);
+          setStatus("Free API unavailable — switching to local AI…", "");
+          rawChunks = await transcribeWithLocal();
+        }
+      }
+
+      chunks = normalizeChunks(rawChunks, duration);
+      if (!chunks.length) {
+        showError("No speech was detected. Try another language or check the audio.");
+        setStatus("Done — nothing detected", "");
+        return;
+      }
+
+      setProgress(100);
+      setStatus("Automatic subtitles ready ✓", chunks.length + " lines");
+      renderTranscript();
+      resultCard.classList.remove("hidden");
+      syncSubtitle();
+    } catch (err) {
+      console.error(err);
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      showError(err && err.message ? err.message : String(err));
+      setStatus("Failed", "");
+    } finally {
+      goBtn.disabled = false; resetBtn.disabled = false;
+    }
+  });
+
+  function normalizeChunks(raw, total) {
+    const out = [];
+    raw.forEach(function (c) {
+      const ts = c.timestamp || [];
+      let start = (c.start != null ? c.start : ts[0]);
+      let end = (c.end != null ? c.end : ts[1]);
+      const text = (c.text || "").trim();
+      if (!text) return;
+      if (start == null) start = out.length ? out[out.length - 1].end : 0;
+      if (end == null) end = total || start + 3;
+      if (end <= start) end = start + 0.6;
+      out.push({ start: start, end: end, text: text });
+    });
+    for (let i = 0; i < out.length - 1; i++) {
+      if (out[i].end > out[i + 1].start) {
+        out[i].end = Math.max(out[i].start + 0.15, out[i + 1].start);
+      }
+    }
+    if (out.length && total) {
+      const last = out[out.length - 1];
+      if (last.end > total) last.end = total;
+    }
+    return out;
+  }
+
+  /* ===================== SRT / VTT LOAD ===================== */
   loadSubBtn.addEventListener("click", function () { subFileInput.click(); });
   subFileInput.addEventListener("change", async function (e) {
     const f = e.target.files && e.target.files[0];
@@ -910,183 +1123,6 @@
     renderTranscript();
     resultCard.classList.remove("hidden");
   });
-
-  /* ===================== LOCAL WASM ENGINE FALLBACK ===================== */
-  const SCRIPT_CDNS = [
-    "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://fastly.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://gcore.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://unpkg.com/@xenova/transformers@2.17.2/dist/transformers.min.js"
-  ];
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      const s = document.createElement("script");
-      s.src = src; s.async = true;
-      const timer = setTimeout(function () { s.remove(); reject(new Error("Timeout " + src)); }, 15000);
-      s.onload = function () {
-        clearTimeout(timer);
-        if (window.transformers && typeof window.transformers.pipeline === "function") resolve(src);
-        else reject(new Error("Script loaded but engine missing"));
-      };
-      s.onerror = function () { clearTimeout(timer); reject(new Error("Failed " + src)); };
-      document.head.appendChild(s);
-    });
-  }
-  let enginePromise = null;
-  async function ensureEngine() {
-    if (window.transformers && window.transformers.pipeline) return window.transformers;
-    if (enginePromise) return enginePromise;
-    enginePromise = (async function () {
-      const errors = [];
-      for (let i = 0; i < SCRIPT_CDNS.length; i++) {
-        try { await loadScript(SCRIPT_CDNS[i]); return window.transformers; }
-        catch (e) { errors.push(e.message); }
-      }
-      enginePromise = null;
-      throw new Error("Could not load local WASM engine. " + errors.join(" | "));
-    })();
-    return enginePromise;
-  }
-  async function probeHost(base) {
-    const url = base.replace(/\/+$/, "") + "/Xenova/whisper-tiny/resolve/main/config.json";
-    const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, 4500);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
-      clearTimeout(timer);
-      return res.ok;
-    } catch (e) { clearTimeout(timer); return false; }
-  }
-  async function chooseModelHost() {
-    if (hostSel.value && hostSel.value !== "auto") return hostSel.value;
-    if (await probeHost("https://hf-mirror.com/")) return "https://hf-mirror.com/";
-    return "https://huggingface.co/";
-  }
-  function configureEnv(T, host) {
-    T.env.allowLocalModels = false;
-    T.env.useBrowserCache = true;
-    T.env.remoteHost = host;
-    try {
-      if (T.env.backends && T.env.backends.onnx && T.env.backends.onnx.wasm) {
-        T.env.backends.onnx.wasm.numThreads = 1;
-      }
-    } catch (e) {}
-  }
-  const dlProgress = new Map();
-  function onModelProgress(p) {
-    if (p && p.status === "progress" && p.total) {
-      const key = p.file || ("file-" + dlProgress.size);
-      dlProgress.set(key, p.loaded / p.total);
-      let sum = 0, n = 0;
-      dlProgress.forEach(function (v) { sum += v; n++; });
-      const pct = Math.round((sum / Math.max(n, 1)) * 100);
-      setProgress(pct);
-      setStatus("Downloading AI model… " + pct + "%", p.loaded ? ((p.loaded / 1048576).toFixed(1) + " MB") : "");
-    }
-  }
-  async function transcribeWithLocal() {
-    const T = await ensureEngine();
-    const host = await chooseModelHost();
-    configureEnv(T, host);
-    const modelId = modelSel.value;
-
-    if (!transcriber || loadedModel !== modelId || loadedHost !== host) {
-      transcriber = null;
-      setStatus("Preparing local AI model…", host.replace("https://", ""));
-      transcriber = await T.pipeline("automatic-speech-recognition", modelId, {
-        quantized: true,
-        progress_callback: onModelProgress
-      });
-      loadedModel = modelId;
-      loadedHost = host;
-    }
-
-    setIndeterminate();
-    setStatus("Transcribing in browser…", "0s");
-    startTime = Date.now();
-    timerId = setInterval(function () {
-      statusRight.textContent = Math.round((Date.now() - startTime) / 1000) + "s";
-    }, 500);
-
-    const output = await transcriber(audioData, {
-      language: langSel.value || null,
-      task: translateChk.checked ? "translate" : "transcribe",
-      return_timestamps: true,
-      chunk_length_s: 30,
-      stride_length_s: 5
-    });
-
-    clearInterval(timerId); timerId = null;
-    const raw = (output && output.chunks && output.chunks.length)
-      ? output.chunks
-      : [{ timestamp: [0, duration], text: (output && output.text) || "" }];
-    return raw;
-  }
-
-  /* ===================== GENERATE SUBTITLES ===================== */
-  goBtn.addEventListener("click", async function () {
-    if (!audioData) return;
-    clearError();
-    goBtn.disabled = true; resetBtn.disabled = true;
-    showProgress(); setIndeterminate();
-    setStatus("Preparing automatic subtitles…", "");
-    dlProgress.clear();
-
-    try {
-      let rawChunks;
-      if (engineMode.value === "api") {
-        rawChunks = await transcribeWithApi();
-      } else {
-        rawChunks = await transcribeWithLocal();
-      }
-
-      chunks = normalizeChunks(rawChunks, duration);
-
-      if (!chunks.length) {
-        showError("No speech was detected. Try another language or check the audio.");
-        setStatus("Done — nothing detected", "");
-        return;
-      }
-
-      setProgress(100);
-      setStatus("Subtitles ready ✓", chunks.length + " lines");
-      renderTranscript();
-      resultCard.classList.remove("hidden");
-      syncSubtitle();
-    } catch (err) {
-      console.error(err);
-      if (timerId) { clearInterval(timerId); timerId = null; }
-      showError(err && err.message ? err.message : String(err));
-      setStatus("Failed", "");
-    } finally {
-      goBtn.disabled = false; resetBtn.disabled = false;
-    }
-  });
-
-  function normalizeChunks(raw, total) {
-    const out = [];
-    raw.forEach(function (c) {
-      const ts = c.timestamp || [];
-      let start = (c.start != null ? c.start : ts[0]);
-      let end = (c.end != null ? c.end : ts[1]);
-      const text = (c.text || "").trim();
-      if (!text) return;
-      if (start == null) start = out.length ? out[out.length - 1].end : 0;
-      if (end == null) end = total || start + 3;
-      if (end <= start) end = start + 0.6;
-      out.push({ start: start, end: end, text: text });
-    });
-    for (let i = 0; i < out.length - 1; i++) {
-      if (out[i].end > out[i + 1].start) {
-        out[i].end = Math.max(out[i].start + 0.15, out[i + 1].start);
-      }
-    }
-    if (out.length && total) {
-      const last = out[out.length - 1];
-      if (last.end > total) last.end = total;
-    }
-    return out;
-  }
 
   /* ===================== TRANSCRIPT UI ===================== */
   function renderTranscript() {
@@ -1280,7 +1316,13 @@
       expVideo.preload = "auto";
       expVideo.src = objectUrl;
       expVideo.style.position = "fixed";
-      expVideo.style.left = "-9999px";
+      expVideo.style.right = "0";
+      expVideo.style.bottom = "0";
+      expVideo.style.width = "2px";
+      expVideo.style.height = "2px";
+      expVideo.style.opacity = "0.01";
+      expVideo.style.pointerEvents = "none";
+      expVideo.style.zIndex = "-1";
       document.body.appendChild(expVideo);
 
       await new Promise(function (resolve, reject) {
@@ -1315,7 +1357,11 @@
         if (audioCtx.resume) await audioCtx.resume().catch(function () {});
         const srcNode = audioCtx.createMediaElementSource(expVideo);
         const dest = audioCtx.createMediaStreamDestination();
+        const silentGain = audioCtx.createGain();
+        silentGain.gain.value = 0;
         srcNode.connect(dest);
+        srcNode.connect(silentGain);
+        silentGain.connect(audioCtx.destination);
         dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
       } catch (audioErr) {
         try {
@@ -1327,11 +1373,11 @@
 
       const outStream = new MediaStream(tracks);
       const mimeCandidates = [
-        "video/webm;codecs=vp9,opus",
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4",
         "video/webm;codecs=vp8,opus",
-        "video/webm;codecs=vp8",
-        "video/webm",
-        "video/mp4"
+        "video/webm;codecs=vp9,opus",
+        "video/webm"
       ];
       let chosenMime = "";
       for (let i = 0; i < mimeCandidates.length; i++) {
