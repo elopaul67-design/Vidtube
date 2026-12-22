@@ -76,13 +76,15 @@
   }
   .remember{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:#8fa0bd;cursor:pointer}
   .remember input{width:auto;margin:0}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:520px){ .two-col{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Video Subtitle Extractor</h1>
   <span hidden id="keyPart">_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU</span>
-  <p class="sub">Upload video → Extract subtitles → Or paste subtitles → Download video with subtitles</p>
+  <p class="sub">Upload video → Extract subtitles → Translate → Download video with subtitles</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -105,25 +107,48 @@
       <input type="checkbox" id="rememberKey" checked> Remember key in this browser
     </label>
 
-    <label for="lang">Spoken language</label>
-    <select id="lang">
-      <option value="">Auto-detect</option>
-      <option value="en">English</option>
-      <option value="fr">French</option>
-      <option value="he">Hebrew</option>
-      <option value="ar">Arabic</option>
-      <option value="es">Spanish</option>
-      <option value="de">German</option>
-      <option value="pt">Portuguese</option>
-      <option value="ru">Russian</option>
-      <option value="zh">Chinese</option>
-      <option value="ja">Japanese</option>
-      <option value="ko">Korean</option>
-      <option value="hi">Hindi</option>
-    </select>
+    <div class="two-col">
+      <div>
+        <label for="lang">Spoken language (in video)</label>
+        <select id="lang">
+          <option value="">Auto-detect</option>
+          <option value="en">English</option>
+          <option value="fr">French</option>
+          <option value="he">Hebrew</option>
+          <option value="ar">Arabic</option>
+          <option value="es">Spanish</option>
+          <option value="de">German</option>
+          <option value="pt">Portuguese</option>
+          <option value="ru">Russian</option>
+          <option value="zh">Chinese</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="hi">Hindi</option>
+        </select>
+      </div>
+      <div>
+        <label for="targetLang">Translate subtitles to</label>
+        <select id="targetLang">
+          <option value="">Same as spoken (no translation)</option>
+          <option value="en">English</option>
+          <option value="fr">French</option>
+          <option value="he">Hebrew</option>
+          <option value="ar">Arabic</option>
+          <option value="es">Spanish</option>
+          <option value="de">German</option>
+          <option value="pt">Portuguese</option>
+          <option value="ru">Russian</option>
+          <option value="zh">Chinese</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="hi">Hindi</option>
+        </select>
+      </div>
+    </div>
 
     <div class="row">
       <button class="btn" id="extractBtn">Extract Subtitles from Video</button>
+      <button class="btn gray" id="translateBtn">Translate Current Subtitles</button>
       <button class="btn gray" id="srtBtn">Load .SRT/.VTT file</button>
       <input id="srtFile" type="file" accept=".srt,.vtt" hidden>
       <button class="btn gray" id="clearBtn">Change file</button>
@@ -192,13 +217,21 @@ Welcome to the video.
 (() => {
   const $ = id => document.getElementById(id);
 
-  /* ===== API KEY: assembled in code so full key is not a literal ===== */
+  /* ===== API KEY: assembled in code ===== */
   const KEY_HEAD = "gsk";
   const KEY_PART = "_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU";
   const EMBEDDED_KEY = KEY_HEAD + KEY_PART;
   $('key').value = EMBEDDED_KEY;
 
+  /* ===== Language names for translation prompts ===== */
+  const LANG_NAMES = {
+    en: "English", fr: "French", he: "Hebrew", ar: "Arabic",
+    es: "Spanish", de: "German", pt: "Portuguese", ru: "Russian",
+    zh: "Chinese", ja: "Japanese", ko: "Korean", hi: "Hindi"
+  };
+
   let file, url, media, audioBuf, dur = 0, chunks = [], isAudio = false;
+  let sourceChunks = [];   // original-language cues for re-translating
   let burnCancel = false, burning = false;
   let f32Data = null;
   let activeCue = -1;
@@ -424,12 +457,91 @@ Welcome to the video.
     syncCap();
   }
 
+  /* ===================== TRANSLATION ENGINE ===================== */
+  async function groqChat(payload, key) {
+    const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+    let res = null;
+    try {
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) { res = null; }
+    if (!res) {
+      res = await fetch('https://corsproxy.io/?' + encodeURIComponent(endpoint), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify(payload)
+      });
+    }
+    return res;
+  }
+
+  async function translateCues(cues, targetCode) {
+    const langName = LANG_NAMES[targetCode] || targetCode;
+    const key = $('key').value.trim() || EMBEDDED_KEY;
+    const batchSize = 35;
+    const result = [];
+
+    for (let i = 0; i < cues.length; i += batchSize) {
+      const batch = cues.slice(i, i + batchSize);
+
+      $('msg').textContent = `Translating subtitles → ${langName} (${Math.min(i + batch.length, cues.length)}/${cues.length})`;
+      setBar('progBar', Math.round(((i) / cues.length) * 100));
+
+      const payload = {
+        model: 'llama-3.3-70b-versatile',
+        temperature: 0.1,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              `You are a professional subtitle translator. Translate each string in the JSON array "lines" into ${langName}. ` +
+              `Return valid JSON: {"lines": ["translated1", "translated2", ...]}. ` +
+              `Keep exactly the same number of items in the same order. Never add or remove items. Do not include explanations.`
+          },
+          { role: 'user', content: JSON.stringify({ lines: batch.map(c => c.text) }) }
+        ]
+      };
+
+      const res = await groqChat(payload, key);
+      if (!res.ok) {
+        const t = await res.text().catch(() => '');
+        throw new Error('Translation ' + res.status + ': ' + t.slice(0, 180));
+      }
+      const data = await res.json();
+      let parsed;
+      try {
+        parsed = JSON.parse(data.choices[0].message.content);
+      } catch (e) {
+        throw new Error('Translator returned invalid JSON');
+      }
+      const translated = parsed.lines;
+      if (!Array.isArray(translated) || translated.length !== batch.length) {
+        throw new Error('Translator returned ' + (translated ? translated.length : 0) + ' lines, expected ' + batch.length);
+      }
+      batch.forEach((c, idx) => {
+        result.push({ start: c.start, end: c.end, text: String(translated[idx] || '').trim() });
+      });
+    }
+    setBar('progBar', 100);
+    return result;
+  }
+
+  function needsTranslation() {
+    const spoken = $('lang').value;
+    const target = $('targetLang').value;
+    return target && target !== spoken;
+  }
+
   /* ---------- 1. upload file ---------- */
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     clearMsgs();
     $('dlWrap').innerHTML = ''; $('resCard').hidden = true; $('list').innerHTML = '';
-    chunks = []; f32Data = null; audioBuf = null; activeCue = -1;
+    chunks = []; sourceChunks = []; f32Data = null; audioBuf = null; activeCue = -1;
 
     file = f;
     $('fname').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
@@ -472,7 +584,13 @@ Welcome to the video.
       $('msg').textContent = 'Ready · ' + fmt(dur);
 
       if ($('pasteBox').value.trim()) {
-        applyChunks(parseSubtitles($('pasteBox').value, dur), 'Pasted subtitles');
+        // auto-apply pasted subtitles
+        const parsed = parseSubtitles($('pasteBox').value, dur);
+        if (parsed.length) {
+          sourceChunks = parsed.slice();
+          chunks = parsed;
+          applyChunks(chunks, 'Pasted subtitles');
+        }
       }
     } catch (err) {
       if (/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name) || /^video\//i.test(f.type)) {
@@ -532,6 +650,7 @@ Welcome to the video.
     clearMsgs();
     $('extractBtn').disabled = true;
     $('srtBtn').disabled = true;
+    $('translateBtn').disabled = true;
     $('progBar').hidden = false;
     setBar('progBar', 10);
     $('msg').textContent = 'Checking for embedded subtitle tracks...';
@@ -551,7 +670,9 @@ Welcome to the video.
         }
         if (embedded.length) {
           setBar('progBar', 100);
-          applyChunks(embedded, 'Extracted embedded subtitles');
+          sourceChunks = embedded.slice();
+          chunks = embedded;
+          applyChunks(chunks, 'Extracted embedded subtitles');
           $('msg').textContent = '';
           return;
         }
@@ -671,8 +792,26 @@ Welcome to the video.
       const built = buildCuesFromWords(allWords, allSegments, dur);
       if (!built.length) throw new Error('No speech detected in the video.');
 
+      sourceChunks = built.slice();
+
+      let finalCues = built;
+      if (needsTranslation()) {
+        const target = $('targetLang').value;
+        try {
+          finalCues = await translateCues(sourceChunks, target);
+        } catch (trErr) {
+          // Show original but warn
+          chunks = built;
+          applyChunks(chunks, 'Extracted (translation failed)');
+          showErr('err', 'Translation failed: ' + (trErr.message || trErr));
+          setBar('progBar', 100);
+          return;
+        }
+      }
+
+      chunks = finalCues;
       setBar('progBar', 100);
-      applyChunks(built, 'Extracted word-timed subtitles');
+      applyChunks(chunks, needsTranslation() ? 'Extracted & translated subtitles' : 'Extracted word-timed subtitles');
       $('msg').textContent = '';
     } catch (err) {
       $('msg').textContent = '';
@@ -680,19 +819,68 @@ Welcome to the video.
     } finally {
       $('extractBtn').disabled = false;
       $('srtBtn').disabled = false;
+      $('translateBtn').disabled = false;
       setTimeout(() => { $('progBar').hidden = true; }, 800);
     }
   };
 
-  /* ---------- 3. paste subtitles ---------- */
-  $('applyPasteBtn').onclick = () => {
-    const raw = $('pasteBox').value;
-    if (!raw.trim()) {
-      showErr('err', 'Paste subtitle text into the box first.');
-      return;
+  /* ---------- manual translate button ---------- */
+  $('translateBtn').onclick = async () => {
+    const target = $('targetLang').value;
+    if (!target) return showErr('err', 'Pick a language in "Translate subtitles to" first.');
+    const src = sourceChunks.length ? sourceChunks : chunks;
+    if (!src.length) return showErr('err', 'Extract or paste subtitles first.');
+    clearMsgs();
+    $('translateBtn').disabled = true;
+    $('extractBtn').disabled = true;
+    $('progBar').hidden = false;
+    setBar('progBar', 5);
+    $('msg').textContent = 'Translating subtitles...';
+    try {
+      const translated = await translateCues(src, target);
+      chunks = translated;
+      applyChunks(chunks, 'Translated subtitles');
+      $('msg').textContent = '';
+    } catch (err) {
+      $('msg').textContent = '';
+      showErr('err', 'Translation failed: ' + (err.message || err));
+    } finally {
+      $('translateBtn').disabled = false;
+      $('extractBtn').disabled = false;
+      setTimeout(() => { $('progBar').hidden = true; }, 700);
     }
-    $('err').hidden = true;
-    applyChunks(parseSubtitles(raw, dur || 60), 'Pasted subtitles');
+  };
+
+  /* ---------- 3. paste subtitles ---------- */
+  $('applyPasteBtn').onclick = async () => {
+    const raw = $('pasteBox').value;
+    if (!raw.trim()) return showErr('err', 'Paste subtitle text into the box first.');
+    clearMsgs();
+    const parsed = parseSubtitles(raw, dur || 60);
+    if (!parsed.length) return showErr('err', 'No subtitle text could be parsed.');
+    sourceChunks = parsed.slice();
+
+    if (needsTranslation()) {
+      $('applyPasteBtn').disabled = true;
+      $('progBar').hidden = false;
+      setBar('progBar', 5);
+      try {
+        const translated = await translateCues(sourceChunks, $('targetLang').value);
+        chunks = translated;
+        applyChunks(chunks, 'Pasted & translated subtitles');
+        $('msg').textContent = '';
+      } catch (err) {
+        chunks = parsed;
+        applyChunks(chunks, 'Pasted subtitles (translation failed)');
+        showErr('err', 'Translation failed: ' + (err.message || err));
+      } finally {
+        $('applyPasteBtn').disabled = false;
+        setTimeout(() => { $('progBar').hidden = true; }, 700);
+      }
+    } else {
+      chunks = parsed;
+      applyChunks(chunks, 'Pasted subtitles');
+    }
   };
 
   /* ---------- 4. load SRT/VTT file ---------- */
@@ -701,7 +889,26 @@ Welcome to the video.
     const f = e.target.files[0]; if (!f) return;
     e.target.value = '';
     const txt = await f.text();
-    applyChunks(parseSubtitles(txt, dur), 'Loaded subtitle file');
+    const parsed = parseSubtitles(txt, dur);
+    if (!parsed.length) return showErr('err', 'No subtitle text could be parsed.');
+    sourceChunks = parsed.slice();
+
+    if (needsTranslation()) {
+      try {
+        $('msg').textContent = 'Translating loaded subtitles...';
+        const translated = await translateCues(sourceChunks, $('targetLang').value);
+        chunks = translated;
+        applyChunks(chunks, 'Loaded & translated subtitles');
+        $('msg').textContent = '';
+      } catch (err) {
+        chunks = parsed;
+        applyChunks(chunks, 'Loaded subtitles (translation failed)');
+        showErr('err', 'Translation failed: ' + (err.message || err));
+      }
+    } else {
+      chunks = parsed;
+      applyChunks(chunks, 'Loaded subtitle file');
+    }
   };
 
   /* ---------- 5. live preview & editable list ---------- */
