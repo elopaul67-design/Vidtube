@@ -1,1560 +1,544 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Subtitle Studio — Automatic Subtitles & Video Download</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fast Subtitles & Video</title>
 <style>
-  *{box-sizing:border-box;}
-  [hidden]{display:none !important;}
-  :root{
-    --bg:#080b14; --panel:#111726; --panel-2:#161d2e; --line:#243049;
-    --text:#e8eefb; --muted:#8fa0bd; --accent:#6c8cff; --accent-2:#33d6c0;
-    --danger:#ff6b81; --ok:#19c37d; --radius:16px;
-  }
-  html,body{height:100%;}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{
-    margin:0; min-height:100vh; padding:18px 10px 90px; color:var(--text);
-    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
-    background:
-      radial-gradient(1200px 600px at 12% -12%, rgba(108,140,255,.20), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, rgba(51,214,192,.13), transparent 55%),
-      var(--bg);
+    margin:0;padding:16px;padding-bottom:80px;background:#0b1020;color:#e8eefb;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   }
-  .app{max-width:980px;margin:0 auto;}
-  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
-
-  .head{display:flex;gap:12px;align-items:center;margin-bottom:16px;}
-  .logo{
-    width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;
-    background:linear-gradient(135deg,var(--accent),var(--accent-2));
-    box-shadow:0 8px 26px rgba(108,140,255,.35);
-  }
-  .logo svg{width:22px;height:22px;}
-  .head h1{margin:0;font-size:19px;letter-spacing:-.2px;}
-  .head p{margin:2px 0 0;font-size:12px;color:var(--muted);}
-
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{font-size:12px;color:#8fa0bd;margin:0 0 14px}
   .card{
-    background:linear-gradient(180deg,var(--panel),var(--panel-2));
-    border:1px solid var(--line);border-radius:var(--radius);
-    padding:16px;margin-bottom:14px;box-shadow:0 18px 40px rgba(0,0,0,.35);
+    background:#141b2d;border:1px solid #24304a;border-radius:14px;
+    padding:14px;margin-bottom:12px;
   }
-  .hidden{display:none !important;}
-
   .drop{
-    display:block;border:1.5px dashed var(--line);border-radius:14px;
-    padding:28px 14px;text-align:center;cursor:pointer;
-    transition:.18s ease;background:rgba(255,255,255,.015);
+    display:block;border:1.5px dashed #2c3a5c;border-radius:12px;
+    padding:26px 12px;text-align:center;cursor:pointer;background:#0f1626;
   }
-  .drop:hover,.drop.drag{border-color:var(--accent);background:rgba(108,140,255,.09);}
-  .drop svg{width:34px;height:34px;stroke:var(--accent);opacity:.9;}
-  .drop h2{margin:10px 0 5px;font-size:15.5px;font-weight:600;}
-  .drop p{margin:0;font-size:12px;color:var(--muted);}
-  .drop .browse{
-    display:inline-block;margin-top:12px;padding:9px 16px;border-radius:10px;
-    background:rgba(108,140,255,.16);border:1px solid rgba(108,140,255,.4);
-    color:var(--text);font-size:13px;font-weight:600;
-  }
-
-  .file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
-  .badge{
-    font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
-    padding:4px 10px;border-radius:999px;
-    background:rgba(51,214,192,.14);color:var(--accent-2);
-    border:1px solid rgba(51,214,192,.28);
-  }
-  .badge.err{background:rgba(255,107,129,.14);color:var(--danger);border-color:rgba(255,107,129,.32);}
-  .fname{font-size:14px;font-weight:600;word-break:break-all;}
-  .fmeta{font-size:12px;color:var(--muted);}
-
-  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;}
-  @media (max-width:650px){ .controls{grid-template-columns:1fr;} }
-  label.field{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-weight:600;}
-  select, input[type="text"], input[type="password"]{
-    width:100%;padding:10px 12px;border-radius:11px;background:#0d1422;color:var(--text);
-    border:1px solid var(--line);font-size:13.5px;outline:none;
-  }
-  select{
-    appearance:none;
-    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238fa0bd' stroke-width='2'><path d='M1 4l5 5 5-5'/></svg>");
-    background-repeat:no-repeat;background-position:right 12px center;
-  }
-  select:focus, input:focus{border-color:var(--accent);}
-
-  .toggle{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none;padding-bottom:4px;}
-  .toggle input{display:none;}
-  .track{width:38px;height:22px;border-radius:999px;background:#1d2740;border:1px solid var(--line);position:relative;transition:.18s;flex:0 0 38px;}
-  .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#5a6b8c;transition:.18s;}
-  .toggle input:checked + .track{background:rgba(108,140,255,.28);border-color:var(--accent);}
-  .toggle input:checked + .track::after{left:18px;background:var(--accent);}
-
+  .drop:hover{border-color:#6c8cff;background:#131d34}
+  .drop b{display:block;font-size:15px;margin-bottom:4px}
+  .drop span{font-size:12px;color:#8fa0bd}
   .btn{
-    border:0;border-radius:12px;cursor:pointer;font-size:13.5px;font-weight:600;
-    padding:11px 16px;color:#fff;background:linear-gradient(135deg,var(--accent),#8f7dff);
-    box-shadow:0 8px 22px rgba(108,140,255,.32);transition:.16s ease;white-space:nowrap;
+    border:0;border-radius:10px;padding:11px 15px;font-size:13.5px;font-weight:600;
+    color:#fff;background:#6c8cff;cursor:pointer;
   }
-  .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none;}
-  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);box-shadow:none;font-weight:500;padding:8px 13px;font-size:12.5px;}
-  .btn.ghost:hover:not(:disabled){border-color:var(--accent);background:rgba(108,140,255,.1);}
-  .btn.burn{
-    background:linear-gradient(135deg,#19c37d,#0ea5a4);
-    box-shadow:0 8px 22px rgba(25,195,125,.30);
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.green{background:#19c37d}
+  .btn.gray{background:#25324d}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  input,select{
+    width:100%;padding:10px;border-radius:10px;border:1px solid #2a3752;
+    background:#0c1322;color:#e8eefb;font-size:13px;outline:none;margin-top:4px;
   }
-
-  .progress-wrap{margin-top:14px;}
-  .bar{height:7px;border-radius:999px;background:#0d1422;overflow:hidden;border:1px solid var(--line);}
-  .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .2s ease;}
-  .bar.indet > i{width:38%;border-radius:999px;animation:slide 1.15s ease-in-out infinite;}
-  @keyframes slide{0%{margin-left:-40%}100%{margin-left:102%}}
-  .status{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-top:8px;}
-
-  .stage{position:relative;border-radius:14px;overflow:hidden;background:#05080f;}
-  video{width:100%;display:block;max-height:420px;background:#000;}
-  audio{width:100%;display:block;padding:6px;}
-  .overlay{
-    position:absolute;left:0;right:0;bottom:14px;text-align:center;padding:0 14px;
-    font-size:18px;line-height:1.4;font-weight:600;color:#fff;
-    text-shadow:0 2px 12px rgba(0,0,0,.95);transition:opacity .15s;pointer-events:none;
+  label{font-size:11.5px;color:#8fa0bd;display:block;margin-top:8px}
+  .bar{height:7px;background:#0c1322;border:1px solid #2a3752;border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;background:#33d6c0;transition:width .2s}
+  .msg{font-size:12.5px;margin-top:8px;color:#8fa0bd}
+  .err{color:#ff6b81;background:#2a1420;border:1px solid #5c2434;padding:9px 11px;border-radius:9px;margin-top:10px;font-size:12.5px;word-break:break-word}
+  .stage{position:relative;border-radius:12px;overflow:hidden;background:#000}
+  video,audio{width:100%;display:block;max-height:380px}
+  .cap{
+    position:absolute;left:0;right:0;bottom:12px;text-align:center;
+    font-size:17px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000;padding:0 12px;
   }
-  .overlay span{display:inline-block;background:rgba(0,0,0,.65);padding:6px 12px;border-radius:9px;}
-  .overlay.empty{opacity:0;}
-  .stage.audio-mode .overlay{
-    position:static;padding:14px 16px 18px;font-size:16px;min-height:70px;
-    background:#0d1422;border-top:1px solid var(--line);text-shadow:none;
+  .cap span{background:rgba(0,0,0,.68);padding:4px 10px;border-radius:7px}
+  .cue{
+    display:flex;gap:10px;padding:8px;border-radius:8px;border-left:2px solid transparent;
+    cursor:pointer;font-size:13.5px;
   }
-  .stage.audio-mode .overlay span{background:transparent;padding:0;}
-
-  .result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
-  .result-head h3{margin:0;font-size:15px;}
-  .actions{display:flex;gap:8px;flex-wrap:wrap;}
-  .transcript{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;}
-  .cue{display:flex;gap:10px;padding:8px 10px;border-radius:10px;transition:.13s;border-left:2px solid transparent;}
-  .cue:hover{background:rgba(108,140,255,.09);border-left-color:var(--accent);}
-  .cue.active{background:rgba(108,140,255,.14);border-left-color:var(--accent);}
-  .cue .t{font-size:11px;color:var(--accent-2);font-variant-numeric:tabular-nums;flex:0 0 80px;padding-top:3px;font-weight:600;}
-  .cue .x{
-    font-size:14px;line-height:1.45;flex:1;outline:none;
-    background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 4px;
+  .cue:hover{background:#1b243b;border-left-color:#6c8cff}
+  .cue .t{color:#33d6c0;font-size:11px;min-width:54px;padding-top:2px;font-weight:600}
+  .cue .x{flex:1;outline:none}
+  .list{max-height:260px;overflow:auto;margin-top:8px}
+  canvas{width:100%;max-height:320px;background:#000;border-radius:12px;margin-top:10px;display:block}
+  a.dl{
+    display:inline-block;margin-top:8px;padding:10px 14px;border-radius:10px;
+    background:#1c4d3d;border:1px solid #2c7a61;color:#8df3ca;font-weight:600;font-size:13px;text-decoration:none;
   }
-  .cue .x:focus{border-color:var(--accent);background:#0d1422;}
-  .cue .del{
-    background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:14px;
-    padding:2px 6px;border-radius:6px;
-  }
-  .cue .del:hover{color:var(--danger);background:rgba(255,107,129,.1);}
-
-  .export-box{
-    margin-top:14px;padding:14px;border-radius:12px;
-    background:rgba(25,195,125,.07);border:1px solid rgba(25,195,125,.25);
-  }
-  .export-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
-  .preview-canvas{
-    width:100%;max-height:360px;border-radius:12px;background:#000;
-    margin-top:12px;display:block;border:1px solid var(--line);
-  }
-  .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5;}
-  .err{
-    color:var(--danger);font-size:12.5px;margin-top:12px;
-    background:rgba(255,107,129,.09);border:1px solid rgba(255,107,129,.25);
-    padding:10px 12px;border-radius:10px;line-height:1.5;word-break:break-word;
-  }
-  .download-link{
-    display:inline-block;margin-top:10px;padding:10px 16px;border-radius:10px;
-    background:rgba(25,195,125,.18);border:1px solid rgba(25,195,125,.45);
-    color:#7df3c4;font-size:13.5px;font-weight:600;text-decoration:none;
-  }
-  .api-box{
-    margin-top:12px;padding:13px;border-radius:12px;
-    background:rgba(108,140,255,.06);border:1px solid rgba(108,140,255,.22);
-  }
-  .api-box h4{margin:0 0 10px;font-size:13px;color:var(--accent-2);}
-  .api-row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;}
-  @media (max-width:720px){ .api-row{grid-template-columns:1fr;} }
-  footer{text-align:center;font-size:12px;color:#5b6a86;margin-top:24px;}
 </style>
 </head>
 <body>
-<div class="app">
-
-  <header class="head">
-    <div class="logo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2" y="4" width="20" height="16" rx="3"/>
-        <path d="M7 15h4M13 15h4M7 11h10"/>
-      </svg>
-    </div>
-    <div>
-      <h1>Subtitle Studio</h1>
-      <p>Upload video/audio → Automatic subtitles → Download video with subtitles included.</p>
-    </div>
-  </header>
+<div class="wrap">
+  <h1>Fast Subtitles</h1>
+  <p class="sub">Upload → Auto subtitles → Download video with subtitles</p>
 
   <!-- 1. UPLOAD -->
-  <section class="card">
-    <label class="drop" id="drop" for="fileInput">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 16V4m0 0L8 8m4-4l4 4"/>
-        <path d="M4 16v2a3 3 0 003 3h10a3 3 0 003-3v-2"/>
-      </svg>
-      <h2>Drop your video or audio here</h2>
-      <p>MP4, WebM, MOV, MKV · MP3, WAV, M4A, OGG</p>
-      <span class="browse">Browse files…</span>
+  <div class="card">
+    <label class="drop" for="file">
+      <b>Tap to choose video or audio</b>
+      <span>MP4, WebM, MOV, MKV, MP3, WAV, M4A</span>
     </label>
-    <input class="sr-only" type="file" id="fileInput"
-           accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.mp4,.m4v,.webm,.mov,.mkv,.avi,.3gp" />
-  </section>
+    <input id="file" type="file" accept="audio/*,video/*,.mp4,.mkv,.mov,.webm,.mp3,.wav,.m4a" hidden>
+  </div>
 
-  <!-- 2. STUDIO -->
-  <section class="card hidden" id="studio">
-    <div class="file-row">
-      <span class="badge" id="fileBadge">LOADING</span>
-      <span class="fname" id="fileName">—</span>
-      <span class="fmeta" id="fileMeta"></span>
+  <!-- 2. CONTROLS -->
+  <div class="card" id="studio" hidden>
+    <div id="fname" style="font-size:13.5px;font-weight:600;margin-bottom:8px"></div>
+
+    <label for="key">API Key (optional — free Groq key <code>gsk_...</code> makes it instant)</label>
+    <input id="key" type="password" placeholder="gsk_... from console.groq.com/keys" autocomplete="off">
+
+    <label for="lang">Language</label>
+    <select id="lang">
+      <option value="">Auto-detect</option>
+      <option value="en">English</option>
+      <option value="fr">French</option>
+      <option value="he">Hebrew</option>
+      <option value="ar">Arabic</option>
+      <option value="es">Spanish</option>
+      <option value="de">German</option>
+      <option value="pt">Portuguese</option>
+      <option value="ru">Russian</option>
+      <option value="zh">Chinese</option>
+      <option value="ja">Japanese</option>
+      <option value="ko">Korean</option>
+      <option value="hi">Hindi</option>
+    </select>
+
+    <div class="row">
+      <button class="btn" id="autoBtn">Auto Subtitles</button>
+      <button class="btn gray" id="srtBtn">Load .SRT/.VTT</button>
+      <input id="srtFile" type="file" accept=".srt,.vtt" hidden>
+      <button class="btn gray" id="clearBtn">Change file</button>
     </div>
 
-    <div class="controls">
-      <div>
-        <label class="field" for="lang">Subtitle language</label>
-        <select id="lang"></select>
-      </div>
-      <div>
-        <label class="field" for="engineMode">Automatic subtitle engine</label>
-        <select id="engineMode">
-          <option value="auto" selected>Auto — Free Cloud API → Local AI fallback (works out of the box)</option>
-          <option value="freeapi">Free Public Whisper API (no key)</option>
-          <option value="local">In-browser AI (Offline WASM)</option>
-          <option value="ownapi">Own API Key (Groq / OpenAI / Proxy)</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- OWN API CONFIG -->
-    <div class="api-box hidden" id="apiBox">
-      <h4>Your API settings</h4>
-      <div class="api-row">
-        <div>
-          <label class="field" for="providerSel">API Provider</label>
-          <select id="providerSel">
-            <option value="groq" selected>Groq Whisper API</option>
-            <option value="openai">OpenAI Whisper API</option>
-            <option value="custom">Custom / Proxy Endpoint</option>
-          </select>
-        </div>
-        <div>
-          <label class="field" for="apiKey">API Key</label>
-          <input type="password" id="apiKey" placeholder="gsk_... or sk-..." autocomplete="off" />
-        </div>
-        <div>
-          <label class="field" for="apiModel">Model</label>
-          <input type="text" id="apiModel" value="whisper-large-v3-turbo" />
-        </div>
-      </div>
-      <div style="margin-top:10px;">
-        <label class="field" for="apiEndpoint">Endpoint URL</label>
-        <input type="text" id="apiEndpoint" value="https://api.groq.com/openai/v1/audio/transcriptions" />
-      </div>
-    </div>
-
-    <!-- LOCAL AI OPTIONS -->
-    <div class="api-box hidden" id="localBox">
-      <h4>Offline WASM settings</h4>
-      <div class="api-row" style="margin-top:0;">
-        <div>
-          <label class="field" for="model">AI model</label>
-          <select id="model">
-            <option value="Xenova/whisper-tiny" selected>Fast — Whisper Tiny (~40 MB)</option>
-            <option value="Xenova/whisper-base">Balanced — Whisper Base (~75 MB)</option>
-          </select>
-        </div>
-        <div>
-          <label class="field" for="hostSel">Model server</label>
-          <select id="hostSel">
-            <option value="auto" selected>Auto (recommended)</option>
-            <option value="https://hf-mirror.com/">hf-mirror.com</option>
-            <option value="https://huggingface.co/">huggingface.co</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
-      <label class="toggle" title="Translate speech into English">
-        <input type="checkbox" id="translate" />
-        <span class="track"></span>
-        <span>Translate speech to English</span>
-      </label>
-      <label class="toggle" title="Remember API key in this browser">
-        <input type="checkbox" id="rememberKey" />
-        <span class="track"></span>
-        <span>Remember key</span>
-      </label>
-    </div>
-
-    <div style="margin-top:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
-      <button class="btn" id="go">Generate automatic subtitles</button>
-      <button class="btn ghost" id="loadSubBtn">Load .SRT / .VTT file</button>
-      <input class="sr-only" type="file" id="subFileInput" accept=".srt,.vtt,text/plain,text/vtt" />
-      <button class="btn ghost" id="addCueBtn">+ Add subtitle line</button>
-      <button class="btn ghost" id="reset">Change file</button>
-    </div>
-
-    <div class="progress-wrap hidden" id="progressWrap">
-      <div class="bar" id="bar"><i></i></div>
-      <div class="status">
-        <span id="statusText">Preparing…</span>
-        <span id="statusRight"></span>
-      </div>
-    </div>
-
-    <div class="err hidden" id="errBox"></div>
-  </section>
+    <div class="bar" id="progBar" hidden><i></i></div>
+    <div class="msg" id="msg"></div>
+    <div class="err" id="err" hidden></div>
+  </div>
 
   <!-- 3. PLAYER + BURN -->
-  <section class="card hidden" id="playerCard">
+  <div class="card" id="playerCard" hidden>
     <div class="stage" id="stage">
       <video id="video" controls playsinline hidden></video>
       <audio id="audio" controls hidden></audio>
-      <div class="overlay empty" id="overlay"><span></span></div>
+      <div class="cap" id="cap" hidden><span></span></div>
     </div>
 
-    <div class="export-box">
-      <div class="export-row">
-        <button class="btn burn" id="burnBtn">⬇ Download video with subtitles included</button>
-        <label class="toggle" style="padding-bottom:0;">
-          <input type="checkbox" id="hqChk" />
-          <span class="track"></span>
-          <span>High quality (720p; off = 480p mobile-safe)</span>
-        </label>
-      </div>
-      <p class="note">
-        Burns subtitles directly into the video picture and keeps original audio.
-        Rendering runs in real time (a 1-minute video takes ~1 minute). Keep the screen on.
-      </p>
-
-      <div class="progress-wrap hidden" id="burnProgressWrap">
-        <div class="bar" id="burnBar"><i></i></div>
-        <div class="status">
-          <span id="burnStatus">Rendering video with subtitles…</span>
-          <span id="burnRight">0%</span>
-        </div>
-        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button class="btn ghost" id="cancelBurnBtn">Cancel rendering</button>
-          <a id="burnFallbackLink" class="download-link hidden" download>Save rendered video</a>
-        </div>
-      </div>
-
-      <canvas id="previewCanvas" class="preview-canvas hidden"></canvas>
-      <div class="err hidden" id="burnErrBox"></div>
+    <div class="row">
+      <button class="btn green" id="burnBtn">⬇ Download Video + Subtitles</button>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;color:#8fa0bd;font-size:12px">
+        <input type="checkbox" id="hq" style="width:auto;margin:0"> 720p
+      </label>
+      <button class="btn gray" id="cancelBtn" hidden>Cancel</button>
     </div>
-  </section>
+
+    <div class="bar" id="burnBar" hidden><i></i></div>
+    <div class="msg" id="burnMsg"></div>
+    <canvas id="canvas" hidden></canvas>
+    <div id="dlWrap"></div>
+    <div class="err" id="burnErr" hidden></div>
+  </div>
 
   <!-- 4. TRANSCRIPT -->
-  <section class="card hidden" id="resultCard">
-    <div class="result-head">
-      <h3 id="resultTitle">Subtitles (editable)</h3>
-      <div class="actions">
-        <button class="btn ghost" id="dlSrt">Download .SRT</button>
-        <button class="btn ghost" id="dlVtt">Download .VTT</button>
-        <button class="btn ghost" id="dlTxt">Download .TXT</button>
-        <button class="btn ghost" id="copyBtn">Copy text</button>
-      </div>
+  <div class="card" id="resCard" hidden>
+    <div class="row" style="margin:0 0 8px">
+      <b style="font-size:14px">Subtitles</b>
+      <button class="btn gray" id="dlSrt" style="padding:7px 11px;font-size:12px">.SRT</button>
+      <button class="btn gray" id="dlVtt" style="padding:7px 11px;font-size:12px">.VTT</button>
     </div>
-    <div class="transcript" id="transcript"></div>
-    <p class="note">Click any subtitle text to edit it. Changes are used in preview and when burning into the video.</p>
-  </section>
-
-  <footer>Runs in your browser · Automatic subtitles use Free Cloud API with Local AI fallback</footer>
+    <div class="list" id="list"></div>
+  </div>
 </div>
 
 <script>
-(function () {
-  "use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  let file, url, media, audioBuf, dur = 0, chunks = [], isAudio = false;
+  let burnCancel = false, burning = false, active = -1;
 
-  const $ = (id) => document.getElementById(id);
-  const drop = $("drop"), fileInput = $("fileInput");
-  const studio = $("studio"), playerCard = $("playerCard"), resultCard = $("resultCard");
-  const fileName = $("fileName"), fileMeta = $("fileMeta"), fileBadge = $("fileBadge");
-  const langSel = $("lang"), engineMode = $("engineMode"), translateChk = $("translate");
-  const apiBox = $("apiBox"), localBox = $("localBox");
-  const providerSel = $("providerSel"), apiKey = $("apiKey"), apiModel = $("apiModel"), apiEndpoint = $("apiEndpoint"), rememberKey = $("rememberKey");
-  const modelSel = $("model"), hostSel = $("hostSel");
-  const goBtn = $("go"), resetBtn = $("reset"), loadSubBtn = $("loadSubBtn"), subFileInput = $("subFileInput");
-  const addCueBtn = $("addCueBtn");
-  const progressWrap = $("progressWrap"), bar = $("bar"), barFill = bar.querySelector("i");
-  const statusText = $("statusText"), statusRight = $("statusRight");
-  const errBox = $("errBox");
-  const stage = $("stage"), video = $("video"), audio = $("audio"), overlay = $("overlay");
-  const overlaySpan = overlay.querySelector("span");
-  const transcript = $("transcript"), resultTitle = $("resultTitle");
-  const burnBtn = $("burnBtn"), hqChk = $("hqChk");
-  const burnProgressWrap = $("burnProgressWrap"), burnBar = $("burnBar"), burnBarFill = burnBar.querySelector("i");
-  const burnStatus = $("burnStatus"), burnRight = $("burnRight"), cancelBurnBtn = $("cancelBurnBtn");
-  const burnFallbackLink = $("burnFallbackLink");
-  const previewCanvas = $("previewCanvas"), burnErrBox = $("burnErrBox");
-
-  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if (isMobile) modelSel.value = "Xenova/whisper-tiny";
-
-  const LANGUAGES = [
-    ["", "Auto-detect"],
-    ["en", "English"], ["es", "Spanish"], ["fr", "French"], ["de", "German"],
-    ["it", "Italian"], ["pt", "Portuguese"], ["nl", "Dutch"], ["ru", "Russian"],
-    ["uk", "Ukrainian"], ["pl", "Polish"], ["cs", "Czech"], ["sk", "Slovak"],
-    ["sv", "Swedish"], ["no", "Norwegian"], ["da", "Danish"], ["fi", "Finnish"],
-    ["hu", "Hungarian"], ["ro", "Romanian"], ["bg", "Bulgarian"], ["el", "Greek"],
-    ["tr", "Turkish"], ["ar", "Arabic"], ["he", "Hebrew"], ["fa", "Persian"],
-    ["hi", "Hindi"], ["bn", "Bengali"], ["ta", "Tamil"], ["te", "Telugu"],
-    ["mr", "Marathi"], ["ur", "Urdu"], ["th", "Thai"], ["vi", "Vietnamese"],
-    ["id", "Indonesian"], ["ms", "Malay"], ["tl", "Filipino"], ["zh", "Chinese"],
-    ["ja", "Japanese"], ["ko", "Korean"], ["my", "Burmese"], ["km", "Khmer"],
-    ["sw", "Swahili"], ["af", "Afrikaans"], ["ca", "Catalan"], ["hr", "Croatian"],
-    ["sr", "Serbian"], ["sl", "Slovenian"], ["lt", "Lithuanian"], ["lv", "Latvian"],
-    ["et", "Estonian"], ["ka", "Georgian"], ["hy", "Armenian"], ["az", "Azerbaijani"],
-    ["kk", "Kazakh"], ["uz", "Uzbek"], ["mn", "Mongolian"], ["ne", "Nepali"],
-    ["si", "Sinhala"], ["am", "Amharic"], ["yo", "Yoruba"], ["ha", "Hausa"]
-  ];
-  LANGUAGES.forEach(function (pair) {
-    const o = document.createElement("option");
-    o.value = pair[0]; o.textContent = pair[1];
-    langSel.appendChild(o);
-  });
-
-  try {
-    const saved = localStorage.getItem("substudio_api_key");
-    if (saved) { apiKey.value = saved; rememberKey.checked = true; }
-  } catch (e) {}
-
-  rememberKey.addEventListener("change", function () {
-    try {
-      if (rememberKey.checked) localStorage.setItem("substudio_api_key", apiKey.value.trim());
-      else localStorage.removeItem("substudio_api_key");
-    } catch (e) {}
-  });
-
-  function syncProviderDefaults() {
-    const p = providerSel.value;
-    if (p === "groq") {
-      if (!apiEndpoint.value || /openai\.com/.test(apiEndpoint.value)) {
-        apiEndpoint.value = "https://api.groq.com/openai/v1/audio/transcriptions";
-      }
-      if (!apiModel.value || apiModel.value === "whisper-1") {
-        apiModel.value = "whisper-large-v3-turbo";
-      }
-      apiKey.placeholder = "gsk_... (console.groq.com/keys)";
-    } else if (p === "openai") {
-      apiEndpoint.value = "https://api.openai.com/v1/audio/transcriptions";
-      apiModel.value = "whisper-1";
-      apiKey.placeholder = "sk-... (platform.openai.com/api-keys)";
-    } else {
-      apiKey.placeholder = "Optional or proxy key";
-      if (!apiEndpoint.value) apiEndpoint.value = "https://your-worker.workers.dev/transcribe";
+  // WAV 16k mono encoder
+  function toWav(f32) {
+    const buf = new ArrayBuffer(44 + f32.length * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0,'RIFF'); v.setUint32(4, 36 + f32.length*2, true); w(8,'WAVE'); w(12,'fmt ');
+    v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,16000,true); v.setUint32(28,32000,true); v.setUint16(32,2,true);
+    v.setUint16(34,16,true); w(36,'data'); v.setUint32(40, f32.length*2, true);
+    let o = 44;
+    for (let i = 0; i < f32.length; i++, o += 2) {
+      const s = Math.max(-1, Math.min(1, f32[i]));
+      v.setInt16(o, s < 0 ? s * 32768 : s * 32767, true);
     }
+    return new Blob([buf], { type: 'audio/wav' });
   }
-  providerSel.addEventListener("change", syncProviderDefaults);
-  syncProviderDefaults();
 
-  engineMode.addEventListener("change", function () {
-    const m = engineMode.value;
-    apiBox.classList.toggle("hidden", m !== "ownapi");
-    localBox.classList.toggle("hidden", m !== "local");
-  });
-
-  let file = null, audioData = null, duration = 0, chunks = [];
-  let objectUrl = null, mediaEl = null, isPlaying = false;
-  let transcriber = null, loadedModel = null, loadedHost = null, timerId = null, startTime = 0, activeCue = -1;
-  let isAudioOnly = false;
-  let burning = false, burnCancel = false;
-
-  function setStatus(text, right) {
-    statusText.textContent = text;
-    if (right !== undefined) statusRight.textContent = right;
-  }
-  function setProgress(pct) {
-    bar.classList.remove("indet");
-    barFill.style.width = Math.max(0, Math.min(100, pct)) + "%";
-  }
-  function setIndeterminate() {
-    bar.classList.add("indet");
-    barFill.style.width = "38%";
-  }
-  function showProgress() { progressWrap.classList.remove("hidden"); }
-  function hideProgress() { progressWrap.classList.add("hidden"); }
-  function showError(msg) { errBox.textContent = msg; errBox.classList.remove("hidden"); }
-  function clearError() { errBox.classList.add("hidden"); errBox.textContent = ""; }
-  function showBurnError(msg) { burnErrBox.textContent = msg; burnErrBox.classList.remove("hidden"); }
-  function clearBurnError() { burnErrBox.classList.add("hidden"); burnErrBox.textContent = ""; }
-
-  function fmtTime(sec, comma) {
+  function fmt(sec) {
     sec = Math.max(0, sec || 0);
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = Math.floor(sec % 60);
-    const ms = Math.round((sec - Math.floor(sec)) * 1000);
-    const p = (n, l) => String(n).padStart(l || 2, "0");
-    return p(h) + ":" + p(m) + ":" + p(s) + (comma ? "," : ".") + p(ms, 3);
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return m + ':' + String(s).padStart(2, '0');
   }
-  function fmtShort(sec) {
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return m + ":" + String(s).padStart(2, "0");
-  }
-  function hasVideoExt(name) { return /\.(mp4|m4v|webm|mov|mkv|avi|ogv|3gp)$/i.test(name); }
 
-  /* ===================== FILE PICKING ===================== */
-  drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("drag"); });
-  drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
-  drop.addEventListener("drop", function (e) {
-    e.preventDefault(); drop.classList.remove("drag");
-    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) handleFile(f);
-  });
-  fileInput.addEventListener("change", function (e) {
-    const f = e.target.files && e.target.files[0];
-    if (f) handleFile(f);
-    fileInput.value = "";
-  });
-  ["dragover", "drop"].forEach(function (evt) {
-    window.addEventListener(evt, function (e) { if (!drop.contains(e.target)) e.preventDefault(); });
-  });
-  drop.querySelector(".browse").addEventListener("click", function (e) {
-    e.preventDefault(); e.stopPropagation(); fileInput.click();
-  });
+  // 1. LOAD FILE
+  $('file').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $('err').hidden = true; $('burnErr').hidden = true;
+    $('dlWrap').innerHTML = ''; $('resCard').hidden = true; $('list').innerHTML = '';
+    chunks = []; active = -1;
 
-  resetBtn.addEventListener("click", function () {
-    if (burning) { burnCancel = true; }
-    studio.classList.add("hidden");
-    playerCard.classList.add("hidden");
-    resultCard.classList.add("hidden");
-    hideProgress(); clearError(); clearBurnError();
-    burnProgressWrap.classList.add("hidden");
-    previewCanvas.classList.add("hidden");
-    burnFallbackLink.classList.add("hidden");
-    if (mediaEl) { mediaEl.pause(); mediaEl.removeAttribute("src"); mediaEl.load(); }
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    file = null; audioData = null; chunks = []; objectUrl = null; mediaEl = null;
-    activeCue = -1; overlaySpan.textContent = ""; overlay.classList.add("empty");
-    transcript.innerHTML = "";
-  });
-
-  /* ===================== LOAD MEDIA ===================== */
-  async function handleFile(f) {
-    clearError(); hideProgress(); clearBurnError();
-    burnProgressWrap.classList.add("hidden");
-    previewCanvas.classList.add("hidden");
-    resultCard.classList.add("hidden");
-    overlaySpan.textContent = ""; overlay.classList.add("empty");
-    transcript.innerHTML = ""; activeCue = -1;
-
-    file = f; chunks = []; audioData = null; duration = 0;
-
-    fileName.textContent = f.name;
-    fileMeta.textContent = (f.size / 1048576).toFixed(1) + " MB" + (f.type ? " · " + f.type : "");
-    fileBadge.textContent = "LOADING";
-    fileBadge.className = "badge";
-    studio.classList.remove("hidden");
-    goBtn.disabled = true;
+    file = f;
+    $('fname').textContent = f.name + ' (' + (f.size/1048576).toFixed(1) + ' MB)';
+    $('studio').hidden = false;
+    $('msg').textContent = 'Decoding audio...';
+    $('autoBtn').disabled = true;
 
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) throw new Error("Web Audio API is not available in this browser.");
-
       const ctx = new Ctx();
-      const arrayBuffer = await f.arrayBuffer();
-      let decoded;
-      try {
-        decoded = await ctx.decodeAudioData(arrayBuffer);
-      } catch (decodeErr) {
-        if (ctx.close) ctx.close();
-        throw new Error('This browser cannot decode the audio in "' + f.name + '". Convert it to MP3/WAV/MP4 (H.264+AAC) and try again.');
+      const ab = await f.arrayBuffer();
+      const dec = await ctx.decodeAudioData(ab);
+      audioBuf = dec;
+      dur = dec.duration;
+
+      // resample to 16k mono
+      const off = new OfflineAudioContext(1, Math.ceil(dur * 16000), 16000);
+      const src = off.createBufferSource(); src.buffer = dec;
+      src.connect(off.destination); src.start(0);
+      const rendered = await off.startRendering();
+      window._f32 = rendered.getChannelData(0);
+      ctx.close();
+
+      // setup player
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(f);
+      isAudio = !/^video\//i.test(f.type) && !/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name);
+
+      if (isAudio) {
+        $('audio').src = url; $('audio').hidden = false;
+        $('video').hidden = true; $('video').removeAttribute('src');
+        media = $('audio');
+      } else {
+        $('video').src = url; $('video').hidden = false;
+        $('audio').hidden = true; $('audio').removeAttribute('src');
+        media = $('video');
       }
-
-      duration = decoded.duration;
-      audioData = await resampleTo16k(decoded);
-      if (ctx.close) ctx.close();
-      decoded = null;
-
-      fileMeta.textContent = (f.size / 1048576).toFixed(1) + " MB · " + fmtShort(duration);
-      fileBadge.textContent = "READY";
-      fileBadge.className = "badge";
-
-      setupPlayer(f);
-      playerCard.classList.remove("hidden");
-      goBtn.disabled = false;
+      media.ontimeupdate = syncCap;
+      media.onseeked = syncCap;
+      $('playerCard').hidden = false;
+      $('autoBtn').disabled = false;
+      $('msg').textContent = 'Ready · ' + fmt(dur);
     } catch (err) {
-      console.error(err);
-      fileBadge.textContent = "ERROR";
-      fileBadge.className = "badge err";
-      showError(err && err.message ? err.message : String(err));
+      $('msg').textContent = '';
+      showErr('err', 'Cannot decode audio. Convert to MP3/WAV/MP4 and try again.');
     }
-  }
+  };
 
-  async function resampleTo16k(audioBuffer) {
-    const targetRate = 16000;
-    const length = Math.max(1, Math.ceil(audioBuffer.duration * targetRate));
-    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!Offline) throw new Error("OfflineAudioContext is unavailable.");
-    const offline = new Offline(1, length, targetRate);
-    const src = offline.createBufferSource();
-    src.buffer = audioBuffer;
-    src.connect(offline.destination);
-    src.start(0);
-    const rendered = await offline.startRendering();
-    return rendered.getChannelData(0);
-  }
+  $('clearBtn').onclick = () => location.reload();
 
-  function setupPlayer(f) {
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    if (mediaEl) {
-      mediaEl.pause();
-      mediaEl.onplay = null; mediaEl.onpause = null;
-      mediaEl.removeAttribute("src");
-    }
+  // 2. AUTO SUBTITLES (Fast API)
+  $('autoBtn').onclick = async () => {
+    const f32 = window._f32; if (!f32) return;
+    $('err').hidden = true; $('resCard').hidden = true;
+    $('autoBtn').disabled = true; $('srtBtn').disabled = true;
+    $('progBar').hidden = false;
+    setBar(15);
+    $('msg').textContent = 'Transcribing...';
 
-    objectUrl = URL.createObjectURL(f);
-    const isVideo = /^video\//i.test(f.type) || hasVideoExt(f.name);
-    isAudioOnly = !isVideo;
+    const key = $('key').value.trim();
+    const lang = $('lang').value;
+    const wav = toWav(f32);
 
-    if (isVideo) {
-      video.src = objectUrl;
-      video.hidden = false;
-      audio.hidden = true;
-      audio.removeAttribute("src");
-      stage.classList.remove("audio-mode");
-      mediaEl = video;
-    } else {
-      audio.src = objectUrl;
-      audio.hidden = false;
-      video.hidden = true;
-      video.removeAttribute("src");
-      stage.classList.add("audio-mode");
-      mediaEl = audio;
-    }
+    try {
+      let data;
+      if (key) {
+        // Groq / OpenAI direct
+        let ep = /^gsk_/i.test(key)
+          ? 'https://api.groq.com/openai/v1/audio/transcriptions'
+          : 'https://api.openai.com/v1/audio/transcriptions';
+        const model = /^gsk_/i.test(key) ? 'whisper-large-v3-turbo' : 'whisper-1';
+        const form = new FormData();
+        form.append('file', wav, 'audio.wav');
+        form.append('model', model);
+        form.append('response_format', 'verbose_json');
+        if (lang) form.append('language', lang);
 
-    mediaEl.onplay = function () { isPlaying = true; rafLoop(); };
-    mediaEl.onpause = function () { isPlaying = false; syncSubtitle(); };
-    mediaEl.onseeked = syncSubtitle;
-    mediaEl.ontimeupdate = function () { if (!isPlaying) syncSubtitle(); };
-  }
-
-  /* ===================== WAV ENCODER ===================== */
-  function encodeWav16k(float32, sampleRate) {
-    const sr = sampleRate || 16000;
-    const buffer = new ArrayBuffer(44 + float32.length * 2);
-    const view = new DataView(buffer);
-    function writeStr(off, str) {
-      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
-    }
-    writeStr(0, "RIFF");
-    view.setUint32(4, 36 + float32.length * 2, true);
-    writeStr(8, "WAVE");
-    writeStr(12, "fmt ");
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, sr, true);
-    view.setUint32(28, sr * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, "data");
-    view.setUint32(40, float32.length * 2, true);
-    let offset = 44;
-    for (let i = 0; i < float32.length; i++, offset += 2) {
-      let s = Math.max(-1, Math.min(1, float32[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-    }
-    return new Blob([view], { type: "audio/wav" });
-  }
-
-  /* ===================== FREE PUBLIC API ===================== */
-  function splitPlainTextIntoCues(text, offset, totalDur) {
-    const parts = text.match(/[^.!?\n]+[.!?]*/g) || [text];
-    const sentences = parts.map(function (s) { return s.trim(); }).filter(Boolean);
-    if (!sentences.length) return [];
-    const per = Math.max(1.5, totalDur / sentences.length);
-    return sentences.map(function (s, i) {
-      return {
-        start: offset + i * per,
-        end: offset + Math.min(totalDur, (i + 1) * per),
-        text: s
-      };
-    });
-  }
-
-  function parseWhisperJson(data, chunkOffset, chunkDuration) {
-    if (!data) return [];
-    if (Array.isArray(data.chunks) && data.chunks.length) {
-      return data.chunks.map(function (c) {
-        const ts = c.timestamp || [];
-        const start = (c.start != null ? c.start : (ts[0] != null ? ts[0] : 0)) + chunkOffset;
-        const end = (c.end != null ? c.end : (ts[1] != null ? ts[1] : start + 3)) + chunkOffset;
-        return { start: start, end: end, text: (c.text || "").trim() };
-      }).filter(function (c) { return c.text; });
-    }
-    if (Array.isArray(data.segments) && data.segments.length) {
-      return data.segments.map(function (s) {
-        return {
-          start: (s.start || 0) + chunkOffset,
-          end: (s.end || (s.start || 0) + 2) + chunkOffset,
-          text: (s.text || "").trim()
-        };
-      }).filter(function (c) { return c.text; });
-    }
-    if (data.text) {
-      return splitPlainTextIntoCues(data.text, chunkOffset, chunkDuration);
-    }
-    return [];
-  }
-
-  async function transcribeWithFreeApi() {
-    const language = langSel.value || "";
-    const task = translateChk.checked ? "translate" : "transcribe";
-    const maxBytes = 18 * 1048576;
-    const samplesPerChunk = Math.floor((maxBytes - 44) / 2);
-    const totalSamples = audioData.length;
-
-    let offsetSamples = 0;
-    const allChunks = [];
-    let part = 1;
-    const totalParts = Math.max(1, Math.ceil(totalSamples / samplesPerChunk));
-
-    while (offsetSamples < totalSamples) {
-      const endSample = Math.min(totalSamples, offsetSamples + samplesPerChunk);
-      const slice = audioData.subarray(offsetSamples, endSample);
-      const chunkStart = offsetSamples / 16000;
-      const chunkDur = slice.length / 16000;
-
-      setIndeterminate();
-      setStatus(
-        totalParts > 1
-          ? "Free Cloud API — uploading part " + part + "/" + totalParts + "…"
-          : "Free Cloud API — uploading audio…",
-        "0s"
-      );
-
-      const wav = encodeWav16k(slice, 16000);
-      const form = new FormData();
-      form.append("file", wav, "audio.wav");
-      if (language) form.append("language", language);
-      form.append("task", task);
-      form.append("temperature", "0.0");
-      form.append("vad_filter", "true");
-
-      const t0 = Date.now();
-      const tick = setInterval(function () {
-        statusRight.textContent = Math.round((Date.now() - t0) / 1000) + "s";
-      }, 400);
-
-      let res;
-      try {
-        res = await fetch("https://whisper.lablab.ai/asr", {
-          method: "POST",
+        setBar(45);
+        const r = await fetch(ep, {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + key },
           body: form
         });
-      } catch (e) {
-        clearInterval(tick);
-        throw new Error("Free API network/CORS error: " + (e.message || e));
-      }
-      clearInterval(tick);
-
-      if (!res.ok) {
-        const txt = await res.text().catch(function () { return ""; });
-        throw new Error("Free API error " + res.status + ": " + txt.slice(0, 180));
-      }
-
-      const data = await res.json();
-      const parsed = parseWhisperJson(data, chunkStart, chunkDur);
-      parsed.forEach(function (c) { allChunks.push(c); });
-
-      offsetSamples = endSample;
-      part++;
-      setProgress(Math.round((offsetSamples / totalSamples) * 100));
-    }
-
-    if (!allChunks.length) throw new Error("Free API returned no speech.");
-    return allChunks;
-  }
-
-  /* ===================== OWN API (GROQ / OPENAI / CUSTOM) ===================== */
-  async function transcribeWithOwnApi() {
-    let endpoint = apiEndpoint.value.trim();
-    const provider = providerSel.value;
-    const key = apiKey.value.trim();
-    const model = apiModel.value.trim() || (provider === "groq" ? "whisper-large-v3-turbo" : "whisper-1");
-    const language = langSel.value || "";
-    const wantTranslate = translateChk.checked;
-
-    if (!endpoint) throw new Error("Please enter the API endpoint URL.");
-    if (provider !== "custom" && !key) {
-      throw new Error("Please enter your API key (or use Auto / Free API mode).");
-    }
-
-    if (provider !== "custom") {
-      if (wantTranslate) endpoint = endpoint.replace(/\/audio\/transcriptions\b/i, "/audio/translations");
-      else endpoint = endpoint.replace(/\/audio\/translations\b/i, "/audio/transcriptions");
-    }
-
-    const wavBlob = encodeWav16k(audioData, 16000);
-    const form = new FormData();
-    form.append("file", wavBlob, "audio.wav");
-    form.append("model", model);
-    form.append("response_format", "verbose_json");
-    if (language) form.append("language", language);
-
-    const headers = {};
-    if (key) headers["Authorization"] = "Bearer " + key;
-
-    setIndeterminate();
-    setStatus("Uploading audio to API…", "0s");
-    const t0 = Date.now();
-    const tick = setInterval(function () {
-      statusRight.textContent = Math.round((Date.now() - t0) / 1000) + "s";
-    }, 400);
-
-    let res;
-    try {
-      res = await fetch(endpoint, { method: "POST", headers: headers, body: form });
-    } catch (netErr) {
-      clearInterval(tick);
-      throw new Error(
-        "Network/CORS error contacting API. Use Free API mode or a proxy Worker. (" +
-        (netErr.message || netErr) + ")"
-      );
-    }
-    clearInterval(tick);
-
-    const respText = await res.text();
-    if (!res.ok) {
-      let detail = respText;
-      try {
-        const j = JSON.parse(respText);
-        detail = (j.error && (j.error.message || j.error)) || respText;
-      } catch (e) {}
-      throw new Error("API error " + res.status + ": " + detail);
-    }
-
-    let data = null;
-    try { data = JSON.parse(respText); } catch (e) {}
-    return parseWhisperJson(data, 0, duration);
-  }
-
-  /* ===================== LOCAL WASM ENGINE (FIXED) ===================== */
-  const SCRIPT_CDNS = [
-    "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://fastly.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://gcore.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://unpkg.com/@xenova/transformers@2.17.2/dist/transformers.min.js"
-  ];
-
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = true;
-      const timer = setTimeout(function () {
-        s.remove();
-        reject(new Error("Timeout loading " + src));
-      }, 15000);
-      s.onload = function () {
-        clearTimeout(timer);
-        if (window.transformers && typeof window.transformers.pipeline === "function") {
-          resolve(src);
-        } else {
-          reject(new Error("Loaded script without pipeline: " + src));
+        if (!r.ok) {
+          const txt = await r.text();
+          throw new Error('API ' + r.status + ': ' + txt.slice(0, 120));
         }
-      };
-      s.onerror = function () {
-        clearTimeout(timer);
-        reject(new Error("Network error loading " + src));
-      };
-      document.head.appendChild(s);
-    });
-  }
-
-  let enginePromise = null;
-  async function ensureEngine() {
-    if (window.transformers && typeof window.transformers.pipeline === "function") {
-      return window.transformers;
-    }
-    if (enginePromise) return enginePromise;
-    enginePromise = (async function () {
-      const errors = [];
-      for (let i = 0; i < SCRIPT_CDNS.length; i++) {
-        try {
-          await loadScript(SCRIPT_CDNS[i]);
-          return window.transformers;
-        } catch (e) {
-          errors.push(e.message || String(e));
-        }
-      }
-      enginePromise = null;
-      throw new Error("Could not load local WASM engine. " + errors.join(" | "));
-    })();
-    return enginePromise;
-  }
-
-  async function probeHost(base) {
-    const url = base.replace(/\/+$/, "") + "/Xenova/whisper-tiny/resolve/main/config.json";
-    const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, 4000);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
-      clearTimeout(timer);
-      return res.ok;
-    } catch (e) {
-      clearTimeout(timer);
-      return false;
-    }
-  }
-
-  async function chooseModelHost() {
-    if (hostSel.value && hostSel.value !== "auto") return hostSel.value;
-    if (await probeHost("https://hf-mirror.com/")) return "https://hf-mirror.com/";
-    return "https://huggingface.co/";
-  }
-
-  function configureEnv(T, host) {
-    T.env.allowLocalModels = false;
-    T.env.useBrowserCache = true;
-    T.env.remoteHost = host;
-    try {
-      if (T.env.backends && T.env.backends.onnx && T.env.backends.onnx.wasm) {
-        T.env.backends.onnx.wasm.numThreads = 1;
-      }
-    } catch (e) {}
-  }
-
-  const dlProgress = new Map();
-  function onModelProgress(p) {
-    if (p && p.status === "progress" && p.total) {
-      const key = p.file || ("file-" + dlProgress.size);
-      dlProgress.set(key, p.loaded / p.total);
-      let sum = 0, n = 0;
-      dlProgress.forEach(function (v) { sum += v; n++; });
-      const pct = Math.round((sum / Math.max(n, 1)) * 100);
-      setProgress(pct);
-      setStatus("Downloading local AI model… " + pct + "%", p.loaded ? ((p.loaded / 1048576).toFixed(1) + " MB") : "");
-    }
-  }
-
-  async function transcribeWithLocal() {
-    const T = await ensureEngine();
-    const host = await chooseModelHost();
-    configureEnv(T, host);
-    const modelId = modelSel.value;
-
-    if (!transcriber || loadedModel !== modelId || loadedHost !== host) {
-      transcriber = null;
-      setStatus("Preparing local AI model…", host.replace("https://", ""));
-      transcriber = await T.pipeline("automatic-speech-recognition", modelId, {
-        quantized: true,
-        progress_callback: onModelProgress
-      });
-      loadedModel = modelId;
-      loadedHost = host;
-    }
-
-    setIndeterminate();
-    setStatus("Transcribing in browser…", "0s");
-    startTime = Date.now();
-    timerId = setInterval(function () {
-      statusRight.textContent = Math.round((Date.now() - startTime) / 1000) + "s";
-    }, 500);
-
-    const output = await transcriber(audioData, {
-      language: langSel.value || null,
-      task: translateChk.checked ? "translate" : "transcribe",
-      return_timestamps: true,
-      chunk_length_s: 30,
-      stride_length_s: 5
-    });
-
-    clearInterval(timerId); timerId = null;
-    const raw = (output && output.chunks && output.chunks.length)
-      ? output.chunks
-      : [{ timestamp: [0, duration], text: (output && output.text) || "" }];
-    return raw;
-  }
-
-  /* ===================== GENERATE SUBTITLES ===================== */
-  goBtn.addEventListener("click", async function () {
-    if (!audioData) return;
-    clearError();
-    goBtn.disabled = true; resetBtn.disabled = true;
-    showProgress(); setIndeterminate();
-    setStatus("Preparing automatic subtitles…", "");
-    dlProgress.clear();
-
-    try {
-      let rawChunks = [];
-      const mode = engineMode.value;
-
-      if (mode === "freeapi") {
-        rawChunks = await transcribeWithFreeApi();
-      } else if (mode === "ownapi") {
-        rawChunks = await transcribeWithOwnApi();
-      } else if (mode === "local") {
-        rawChunks = await transcribeWithLocal();
+        data = await r.json();
       } else {
-        // AUTO: Free Cloud API first, then Local WASM fallback
-        try {
-          rawChunks = await transcribeWithFreeApi();
-        } catch (freeErr) {
-          console.warn("Free API failed, falling back to local WASM:", freeErr);
-          setStatus("Free API unavailable — switching to local AI…", "");
-          rawChunks = await transcribeWithLocal();
-        }
+        // Keyless free attempt (short timeout)
+        const form = new FormData();
+        form.append('file', wav, 'audio.wav');
+        if (lang) form.append('language', lang);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        const r = await fetch('https://whisper.lablab.ai/asr', { method: 'POST', body: form, signal: ctrl.signal });
+        clearTimeout(t);
+        if (!r.ok) throw new Error('Free API busy (' + r.status + ')');
+        data = await r.json();
       }
 
-      chunks = normalizeChunks(rawChunks, duration);
-      if (!chunks.length) {
-        showError("No speech was detected. Try another language or check the audio.");
-        setStatus("Done — nothing detected", "");
-        return;
+      setBar(85);
+      // parse segments/chunks/text
+      if (Array.isArray(data.segments) && data.segments.length) {
+        chunks = data.segments.map(s => ({ start: s.start || 0, end: s.end || (s.start||0)+2, text: (s.text||'').trim() })).filter(c => c.text);
+      } else if (Array.isArray(data.chunks) && data.chunks.length) {
+        chunks = data.chunks.map(c => {
+          const ts = c.timestamp || [];
+          return { start: ts[0] || 0, end: ts[1] || ((ts[0]||0)+2), text: (c.text||'').trim() };
+        }).filter(c => c.text);
+      } else if (data.text) {
+        const txt = data.text.trim();
+        const parts = txt.match(/[^.!?\n]+[.!?]*/g) || [txt];
+        const per = Math.max(1.5, dur / parts.length);
+        chunks = parts.map((s, i) => ({ start: i*per, end: Math.min(dur, (i+1)*per), text: s.trim() }));
       }
 
-      setProgress(100);
-      setStatus("Automatic subtitles ready ✓", chunks.length + " lines");
-      renderTranscript();
-      resultCard.classList.remove("hidden");
-      syncSubtitle();
+      if (!chunks.length) throw new Error('No speech detected');
+
+      setBar(100);
+      $('msg').textContent = 'Subtitles ready (' + chunks.length + ' lines)';
+      renderList(); $('resCard').hidden = false; syncCap();
     } catch (err) {
-      console.error(err);
-      if (timerId) { clearInterval(timerId); timerId = null; }
-      showError(err && err.message ? err.message : String(err));
-      setStatus("Failed", "");
+      $('msg').textContent = '';
+      const needKey = !key;
+      showErr('err', err.message + (needKey
+        ? ' — Paste a free Groq key (gsk_...) from console.groq.com/keys, or load an .SRT file.'
+        : ''));
     } finally {
-      goBtn.disabled = false; resetBtn.disabled = false;
+      $('autoBtn').disabled = false; $('srtBtn').disabled = false;
+      setTimeout(() => { $('progBar').hidden = true; }, 800);
     }
-  });
+  };
 
-  function normalizeChunks(raw, total) {
-    const out = [];
-    raw.forEach(function (c) {
-      const ts = c.timestamp || [];
-      let start = (c.start != null ? c.start : ts[0]);
-      let end = (c.end != null ? c.end : ts[1]);
-      const text = (c.text || "").trim();
-      if (!text) return;
-      if (start == null) start = out.length ? out[out.length - 1].end : 0;
-      if (end == null) end = total || start + 3;
-      if (end <= start) end = start + 0.6;
-      out.push({ start: start, end: end, text: text });
+  function setBar(p) { $('progBar').querySelector('i').style.width = p + '%'; }
+  function showErr(id, text) { $(id).textContent = text; $(id).hidden = false; }
+
+  // 3. LOAD SRT / VTT
+  $('srtBtn').onclick = () => $('srtFile').click();
+  $('srtFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    e.target.value = '';
+    const txt = await f.text();
+    const tc = s => { const p = s.trim().replace(',','.').split(':').map(Number); return p.length===3 ? p[0]*3600+p[1]*60+p[2] : p[0]*60+p[1]; };
+    chunks = [];
+    txt.replace(/\r/g,'').split(/\n\s*\n/).forEach(b => {
+      const lines = b.split('\n').filter(Boolean);
+      const ti = lines.findIndex(l => l.includes('-->'));
+      if (ti < 0) return;
+      const [a, bb] = lines[ti].split('-->');
+      const text = lines.slice(ti+1).join(' ').replace(/<[^>]+>/g,'').trim();
+      if (text) chunks.push({ start: tc(a), end: tc(bb.trim().split(/\s+/)[0]), text });
     });
-    for (let i = 0; i < out.length - 1; i++) {
-      if (out[i].end > out[i + 1].start) {
-        out[i].end = Math.max(out[i].start + 0.15, out[i + 1].start);
-      }
-    }
-    if (out.length && total) {
-      const last = out[out.length - 1];
-      if (last.end > total) last.end = total;
-    }
-    return out;
-  }
+    if (!chunks.length) return showErr('err', 'No subtitle cues found.');
+    $('err').hidden = true;
+    $('msg').textContent = 'Loaded ' + chunks.length + ' lines';
+    renderList(); $('resCard').hidden = false; syncCap();
+  };
 
-  /* ===================== SRT / VTT LOAD ===================== */
-  loadSubBtn.addEventListener("click", function () { subFileInput.click(); });
-  subFileInput.addEventListener("change", async function (e) {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    subFileInput.value = "";
-    clearError();
-    try {
-      const text = await f.text();
-      const parsed = /\.vtt$/i.test(f.name) || /^\s*WEBVTT/i.test(text)
-        ? parseVTT(text) : parseSRT(text);
-      if (!parsed.length) throw new Error("No subtitle cues found in the file.");
-      chunks = normalizeChunks(parsed, duration);
-      renderTranscript();
-      resultCard.classList.remove("hidden");
-      setStatus("Subtitles loaded ✓", chunks.length + " lines");
-      syncSubtitle();
-    } catch (err) {
-      showError("Could not read subtitle file: " + (err && err.message ? err.message : err));
-    }
-  });
-
-  function tcToSec(s) {
-    s = s.trim().replace(",", ".");
-    const parts = s.split(":").map(Number);
-    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-    if (parts.length === 2) return parts[0] * 60 + parts[1];
-    return Number(s) || 0;
-  }
-  function parseSRT(text) {
-    const out = [];
-    text.replace(/\r/g, "").split(/\n\s*\n/).forEach(function (block) {
-      const lines = block.split("\n").filter(Boolean);
-      if (!lines.length) return;
-      let idx = 0;
-      if (/^\d+$/.test(lines[0].trim())) idx = 1;
-      const timeLine = lines[idx];
-      if (!timeLine || timeLine.indexOf("-->") === -1) return;
-      const parts = timeLine.split("-->");
-      const start = tcToSec(parts[0]);
-      const end = tcToSec(parts[1].trim().split(/\s+/)[0]);
-      const txt = lines.slice(idx + 1).join(" ").trim();
-      if (txt) out.push({ start: start, end: end, text: txt });
-    });
-    return out;
-  }
-  function parseVTT(text) {
-    const out = [];
-    const blocks = text.replace(/\r/g, "").split(/\n\s*\n/);
-    blocks.forEach(function (block) {
-      const lines = block.split("\n").filter(Boolean);
-      const tlIdx = lines.findIndex(function (l) { return l.indexOf("-->") !== -1; });
-      if (tlIdx === -1) return;
-      const parts = lines[tlIdx].split("-->");
-      const start = tcToSec(parts[0]);
-      const end = tcToSec(parts[1].trim().split(/\s+/)[0]);
-      const txt = lines.slice(tlIdx + 1).join(" ").replace(/<[^>]+>/g, "").trim();
-      if (txt) out.push({ start: start, end: end, text: txt });
-    });
-    return out;
-  }
-
-  addCueBtn.addEventListener("click", function () {
-    if (!file) return;
-    const start = chunks.length ? chunks[chunks.length - 1].end + 0.2 : 0;
-    const end = Math.min(duration || start + 3, start + 3);
-    chunks.push({ start: start, end: end, text: "New subtitle line" });
-    chunks = normalizeChunks(chunks, duration);
-    renderTranscript();
-    resultCard.classList.remove("hidden");
-  });
-
-  /* ===================== TRANSCRIPT UI ===================== */
-  function renderTranscript() {
-    transcript.innerHTML = "";
-    resultTitle.textContent = "Subtitles — " + chunks.length + " lines";
-    chunks.forEach(function (c, i) {
-      const row = document.createElement("div");
-      row.className = "cue";
-      row.dataset.index = i;
-
-      const t = document.createElement("div");
-      t.className = "t";
-      t.textContent = fmtShort(c.start);
-
-      const x = document.createElement("div");
-      x.className = "x";
-      x.contentEditable = "true";
-      x.spellcheck = false;
-      x.textContent = c.text;
-      x.addEventListener("input", function () { chunks[i].text = x.textContent.trim(); });
-      x.addEventListener("focus", function () {
-        if (mediaEl) {
-          mediaEl.currentTime = c.start + 0.01;
-          syncSubtitle();
-        }
-      });
-
-      const del = document.createElement("button");
-      del.className = "del";
-      del.title = "Delete line";
-      del.textContent = "✕";
-      del.addEventListener("click", function (e) {
-        e.stopPropagation();
-        chunks.splice(i, 1);
-        renderTranscript();
-        syncSubtitle();
-      });
-
-      row.appendChild(t); row.appendChild(x); row.appendChild(del);
-      transcript.appendChild(row);
-    });
-  }
-
-  function highlightCue(index) {
-    if (index === activeCue) return;
-    const prev = transcript.querySelector(".cue.active");
-    if (prev) prev.classList.remove("active");
-    activeCue = index;
-    if (index >= 0) {
-      const el = transcript.querySelector('.cue[data-index="' + index + '"]');
-      if (el) el.classList.add("active");
-    }
-  }
-
-  function syncSubtitle() {
-    if (!mediaEl || !chunks.length) return;
-    const t = mediaEl.currentTime;
+  // 4. SUBTITLE PREVIEW & LIST
+  function syncCap() {
+    if (!media) return;
+    const t = media.currentTime;
     let found = -1;
     for (let i = 0; i < chunks.length; i++) {
-      const c = chunks[i];
-      if (t >= c.start - 0.05 && t <= c.end + 0.05) { found = i; break; }
+      if (t >= chunks[i].start - 0.05 && t <= chunks[i].end + 0.05) { found = i; break; }
     }
+    const cap = $('cap');
     if (found >= 0) {
-      overlaySpan.textContent = chunks[found].text;
-      overlay.classList.remove("empty");
-    } else {
-      overlaySpan.textContent = "";
-      overlay.classList.add("empty");
-    }
-    highlightCue(found);
+      cap.hidden = false; cap.querySelector('span').textContent = chunks[found].text;
+    } else cap.hidden = true;
+    document.querySelectorAll('.cue').forEach((el, i) => el.style.background = i === found ? '#1b243b' : '');
   }
 
-  function rafLoop() {
-    if (!isPlaying) return;
-    syncSubtitle();
-    requestAnimationFrame(rafLoop);
-  }
-
-  /* ===================== BURN SUBTITLES INTO VIDEO ===================== */
-  function wrapText(ctx, text, maxWidth) {
-    const words = text.split(/\s+/);
-    const lines = [];
-    let line = "";
-    for (let i = 0; i < words.length; i++) {
-      const test = line ? line + " " + words[i] : words[i];
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = words[i];
-      } else {
-        line = test;
-      }
-    }
-    if (line) lines.push(line);
-    return lines;
-  }
-
-  function drawSubtitleOnCanvas(ctx, canvasW, canvasH, text) {
-    if (!text) return;
-    const fontSize = Math.max(20, Math.round(canvasH * 0.052));
-    ctx.font = "700 " + fontSize + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    const maxWidth = canvasW * 0.86;
-    const lines = wrapText(ctx, text, maxWidth);
-    const lineHeight = Math.round(fontSize * 1.3);
-    const totalH = lines.length * lineHeight;
-    const padding = Math.round(fontSize * 0.55);
-    const yBottom = canvasH - Math.round(canvasH * 0.07);
-    const boxTop = yBottom - totalH - padding;
-    const boxH = totalH + padding * 2;
-
-    let widest = 0;
-    lines.forEach(function (l) {
-      const w = ctx.measureText(l).width;
-      if (w > widest) widest = w;
+  function renderList() {
+    const list = $('list'); list.innerHTML = '';
+    chunks.forEach((c, i) => {
+      const row = document.createElement('div');
+      row.className = 'cue';
+      row.innerHTML = `<div class="t">${fmt(c.start)}</div><div class="x" contenteditable="true">${c.text}</div>`;
+      row.onclick = e => { if (e.target.classList.contains('x')) return; if (media) { media.currentTime = c.start + 0.01; syncCap(); } };
+      row.querySelector('.x').oninput = e => { chunks[i].text = e.target.textContent.trim(); };
+      list.appendChild(row);
     });
-    const boxW = Math.min(canvasW * 0.94, widest + padding * 2);
-    const boxX = (canvasW - boxW) / 2;
-
-    const r = Math.round(fontSize * 0.35);
-    ctx.fillStyle = "rgba(0,0,0,0.72)";
-    ctx.beginPath();
-    ctx.moveTo(boxX + r, boxTop);
-    ctx.lineTo(boxX + boxW - r, boxTop);
-    ctx.quadraticCurveTo(boxX + boxW, boxTop, boxX + boxW, boxTop + r);
-    ctx.lineTo(boxX + boxW, boxTop + boxH - r);
-    ctx.quadraticCurveTo(boxX + boxW, boxTop + boxH, boxX + boxW - r, boxTop + boxH);
-    ctx.lineTo(boxX + r, boxTop + boxH);
-    ctx.quadraticCurveTo(boxX, boxTop + boxH, boxX, boxTop + boxH - r);
-    ctx.lineTo(boxX, boxTop + r);
-    ctx.quadraticCurveTo(boxX, boxTop, boxX + r, boxTop);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.shadowColor = "rgba(0,0,0,0.9)";
-    ctx.shadowBlur = 6;
-    lines.forEach(function (l, idx) {
-      const y = boxTop + padding + lineHeight * idx + lineHeight / 2;
-      ctx.fillText(l, canvasW / 2, y);
-    });
-    ctx.shadowBlur = 0;
   }
 
-  function activeTextAt(t) {
-    for (let i = 0; i < chunks.length; i++) {
-      if (t >= chunks[i].start && t <= chunks[i].end) return chunks[i].text;
-    }
-    return "";
-  }
-
-  burnBtn.addEventListener("click", burnAndDownload);
-  cancelBurnBtn.addEventListener("click", function () { burnCancel = true; });
-
-  async function burnAndDownload() {
-    if (!file || burning) return;
-    clearBurnError();
-    burnFallbackLink.classList.add("hidden");
-
-    if (!chunks.length) {
-      showBurnError("Generate or add at least one subtitle line first.");
+  // 5. FAST BURN VIDEO WITH SUBTITLES
+  $('cancelBtn').onclick = () => { burnCancel = true; };
+  $('burnBtn').onclick = async () => {
+    if (burning || !file || !audioBuf || !chunks.length) {
+      if (!chunks.length) showErr('burnErr', 'Generate or load subtitles first.');
       return;
     }
-    if (!("MediaRecorder" in window)) {
-      showBurnError("This browser does not support MediaRecorder video export.");
-      return;
-    }
+    burning = true; burnCancel = false;
+    $('burnErr').hidden = true; $('dlWrap').innerHTML = '';
+    $('burnBar').hidden = false; $('cancelBtn').hidden = false;
+    $('burnMsg').textContent = 'Starting render...';
+    $('canvas').hidden = false;
+    $('burnBtn').disabled = true;
+    $('burnBar').querySelector('i').style.width = '0%';
 
-    burning = true;
-    burnCancel = false;
-    burnBtn.disabled = true;
-    burnProgressWrap.classList.remove("hidden");
-    previewCanvas.classList.remove("hidden");
-    burnBarFill.style.width = "0%";
-    burnStatus.textContent = "Preparing video renderer…";
-    burnRight.textContent = "0%";
+    let wake;
+    try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 
-    let expVideo = null;
-    let audioCtx = null;
-    let recorder = null;
-    let rafId = null;
-
+    let expV, actx, srcNode, rec, raf;
     try {
-      const hq = hqChk.checked;
-      const maxW = hq ? 1280 : (isMobile ? 854 : 960);
-      const maxH = hq ? 720 : (isMobile ? 480 : 540);
+      const hq = $('hq').checked;
+      const maxW = hq ? 1280 : 640, maxH = hq ? 720 : 360;
 
-      expVideo = document.createElement("video");
-      expVideo.playsInline = true;
-      expVideo.preload = "auto";
-      expVideo.src = objectUrl;
-      expVideo.style.position = "fixed";
-      expVideo.style.right = "0";
-      expVideo.style.bottom = "0";
-      expVideo.style.width = "2px";
-      expVideo.style.height = "2px";
-      expVideo.style.opacity = "0.01";
-      expVideo.style.pointerEvents = "none";
-      expVideo.style.zIndex = "-1";
-      document.body.appendChild(expVideo);
-
-      await new Promise(function (resolve, reject) {
-        expVideo.onloadedmetadata = resolve;
-        expVideo.onerror = function () { reject(new Error("Could not load video for export.")); };
-      });
-
-      let vw = expVideo.videoWidth || 16;
-      let vh = expVideo.videoHeight || 9;
-      let outW, outH;
-      if (isAudioOnly || !vw || !vh) {
-        outW = Math.min(maxW, 1280);
-        outH = Math.min(maxH, 720);
+      let ow, oh, vw = 0, vh = 0;
+      if (!isAudio) {
+        expV = document.createElement('video');
+        expV.src = url; expV.playsInline = true; expV.muted = true; expV.preload = 'auto';
+        expV.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;right:0;bottom:0;z-index:-1';
+        document.body.appendChild(expV);
+        await new Promise((res, rej) => { expV.onloadedmetadata = res; expV.onerror = rej; });
+        vw = expV.videoWidth || 16; vh = expV.videoHeight || 9;
+        const sc = Math.min(1, maxW / vw, maxH / vh);
+        ow = Math.round(vw * sc / 2) * 2; oh = Math.round(vh * sc / 2) * 2;
       } else {
-        const scale = Math.min(1, maxW / vw, maxH / vh);
-        outW = Math.max(2, Math.round((vw * scale) / 2) * 2);
-        outH = Math.max(2, Math.round((vh * scale) / 2) * 2);
+        ow = Math.min(maxW, 640); oh = Math.min(maxH, 360);
       }
 
-      const canvas = previewCanvas;
-      canvas.width = outW;
-      canvas.height = outH;
-      const ctx = canvas.getContext("2d");
+      const cvs = $('canvas'); cvs.width = ow; cvs.height = oh;
+      const ctx = cvs.getContext('2d');
 
-      const videoStream = canvas.captureStream(30);
-      const tracks = [];
-      videoStream.getVideoTracks().forEach(function (t) { tracks.push(t); });
+      const vStream = cvs.captureStream(24);
+      const tracks = [...vStream.getVideoTracks()];
 
-      try {
-        const ACtx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new ACtx();
-        if (audioCtx.resume) await audioCtx.resume().catch(function () {});
-        const srcNode = audioCtx.createMediaElementSource(expVideo);
-        const dest = audioCtx.createMediaStreamDestination();
-        const silentGain = audioCtx.createGain();
-        silentGain.gain.value = 0;
-        srcNode.connect(dest);
-        srcNode.connect(silentGain);
-        silentGain.connect(audioCtx.destination);
-        dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
-      } catch (audioErr) {
-        try {
-          if (expVideo.captureStream) {
-            expVideo.captureStream().getAudioTracks().forEach(function (t) { tracks.push(t); });
-          }
-        } catch (e2) {}
-      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC();
+      await actx.resume().catch(()=>{});
+      const dest = actx.createMediaStreamDestination();
+      srcNode = actx.createBufferSource();
+      srcNode.buffer = audioBuf;
+      srcNode.connect(dest);
+      tracks.push(...dest.stream.getAudioTracks());
 
-      const outStream = new MediaStream(tracks);
-      const mimeCandidates = [
-        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-        "video/mp4",
-        "video/webm;codecs=vp8,opus",
-        "video/webm;codecs=vp9,opus",
-        "video/webm"
-      ];
-      let chosenMime = "";
-      for (let i = 0; i < mimeCandidates.length; i++) {
-        if (MediaRecorder.isTypeSupported(mimeCandidates[i])) {
-          chosenMime = mimeCandidates[i];
-          break;
-        }
-      }
-      if (!chosenMime) throw new Error("No supported MediaRecorder format in this browser.");
-
-      const recordedChunks = [];
-      recorder = new MediaRecorder(outStream, {
-        mimeType: chosenMime,
-        videoBitsPerSecond: hq ? 3500000 : 1800000
+      const mimes = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
+      const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      const outChunks = [];
+      rec = new MediaRecorder(new MediaStream(tracks), {
+        mimeType: mime, videoBitsPerSecond: hq ? 2800000 : 1200000, audioBitsPerSecond: 96000
       });
-      recorder.ondataavailable = function (ev) {
-        if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
-      };
-      const stoppedPromise = new Promise(function (resolve) {
-        recorder.onstop = function () { resolve(); };
-      });
+      rec.ondataavailable = e => { if (e.data?.size) outChunks.push(e.data); };
+      const doneRec = new Promise(res => rec.onstop = res);
 
-      recorder.start(1000);
+      rec.start(500);
+      const t0 = actx.currentTime;
+      srcNode.start(0);
+      let audioDone = false;
+      srcNode.onended = () => audioDone = true;
+      if (expV) expV.play().catch(()=>{});
 
-      expVideo.muted = false;
-      expVideo.volume = 1;
-      expVideo.currentTime = 0;
-      await expVideo.play().catch(function (e) {
-        throw new Error("Browser blocked playback for rendering: " + (e && e.message ? e.message : e));
-      });
-
-      const totalDur = Math.max(expVideo.duration || duration || 1, 0.1);
-
-      const drawFrame = function () {
+      const total = Math.max(audioBuf.duration, 0.5);
+      const draw = () => {
         if (burnCancel) return;
+        const t = Math.min(total, Math.max(0, actx.currentTime - t0));
 
-        if (isAudioOnly || !vw || !vh) {
-          const grad = ctx.createLinearGradient(0, 0, outW, outH);
-          grad.addColorStop(0, "#0b1220");
-          grad.addColorStop(1, "#1b2540");
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, outW, outH);
-          ctx.fillStyle = "#8fa0bd";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.font = "600 " + Math.round(outH * 0.05) + "px system-ui, sans-serif";
-          ctx.fillText(file ? file.name : "Audio", outW / 2, outH * 0.28);
+        if (expV && expV.readyState >= 2) {
+          ctx.drawImage(expV, 0, 0, ow, oh);
         } else {
-          ctx.drawImage(expVideo, 0, 0, outW, outH);
+          ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, ow, oh);
+          ctx.fillStyle = '#8fa0bd'; ctx.textAlign = 'center';
+          ctx.font = '600 18px system-ui'; ctx.fillText(file.name, ow/2, oh*0.3);
         }
 
-        const text = activeTextAt(expVideo.currentTime);
-        drawSubtitleOnCanvas(ctx, outW, outH, text);
-
-        const pct = Math.min(100, Math.round((expVideo.currentTime / totalDur) * 100));
-        burnBarFill.style.width = pct + "%";
-        burnStatus.textContent = "Rendering video with subtitles… " + fmtShort(expVideo.currentTime) + " / " + fmtShort(totalDur);
-        burnRight.textContent = pct + "%";
-
-        if (expVideo.ended || burnCancel) return;
-        rafId = requestAnimationFrame(drawFrame);
-      };
-
-      expVideo.onended = function () {
-        if (recorder && recorder.state !== "inactive") recorder.stop();
-      };
-
-      rafId = requestAnimationFrame(drawFrame);
-
-      await new Promise(function (resolve) {
-        const check = setInterval(function () {
-          if (burnCancel) {
-            clearInterval(check);
-            try { expVideo.pause(); } catch (e) {}
-            if (recorder && recorder.state !== "inactive") recorder.stop();
-            resolve();
-          } else if (expVideo.ended) {
-            clearInterval(check);
-            resolve();
+        // active subtitle
+        let text = '';
+        for (const c of chunks) if (t >= c.start && t <= c.end) { text = c.text; break; }
+        if (text) {
+          const fs = Math.max(16, Math.round(oh * 0.055));
+          ctx.font = `700 ${fs}px system-ui,sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const words = text.split(/\s+/), lines = [];
+          let line = '';
+          for (const w of words) {
+            const test = line ? line + ' ' + w : w;
+            if (ctx.measureText(test).width > ow * 0.86 && line) { lines.push(line); line = w; }
+            else line = test;
           }
-        }, 250);
+          if (line) lines.push(line);
+          const lh = Math.round(fs * 1.3), pad = Math.round(fs * 0.45);
+          const bh = lines.length * lh + pad * 2;
+          const by = oh - Math.round(oh * 0.06) - bh;
+          let maxW = 0; lines.forEach(l => maxW = Math.max(maxW, ctx.measureText(l).width));
+          const bw = Math.min(ow * 0.94, maxW + pad * 2), bx = (ow - bw) / 2;
+
+          ctx.fillStyle = 'rgba(0,0,0,.72)';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = '#fff';
+          lines.forEach((l, i) => ctx.fillText(l, ow/2, by + pad + lh*i + lh/2));
+        }
+
+        const pct = Math.min(100, Math.round((t / total) * 100));
+        $('burnBar').querySelector('i').style.width = pct + '%';
+        $('burnMsg').textContent = `Rendering ${fmt(t)} / ${fmt(total)} (${pct}%)`;
+
+        if (t >= total || (audioDone && (!expV || expV.ended))) return;
+        raf = requestAnimationFrame(draw);
+      };
+      raf = requestAnimationFrame(draw);
+
+      await new Promise(res => {
+        const t = setInterval(() => {
+          if (burnCancel || (audioDone && (!expV || expV.ended))) { clearInterval(t); res(); }
+        }, 200);
       });
+      cancelAnimationFrame(raf);
+      try { srcNode.stop(); } catch {}
+      if (rec.state !== 'inactive') rec.stop();
+      await doneRec;
 
-      if (rafId) cancelAnimationFrame(rafId);
-      await stoppedPromise;
+      if (burnCancel) { $('burnMsg').textContent = 'Cancelled.'; return; }
 
-      if (burnCancel) {
-        burnStatus.textContent = "Rendering cancelled.";
-        return;
-      }
+      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(outChunks, { type: mime || 'video/webm' });
+      const dlUrl = URL.createObjectURL(blob);
+      const name = file.name.replace(/\.[^.]+$/, '') + '-sub.' + ext;
 
-      const outMime = chosenMime.split(";")[0];
-      const ext = outMime.indexOf("mp4") !== -1 ? "mp4" : "webm";
-      const blob = new Blob(recordedChunks, { type: outMime });
-      if (!blob.size) throw new Error("Recorded video is empty. Try lower quality or shorter file.");
+      const a = document.createElement('a');
+      a.href = dlUrl; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
 
-      const url = URL.createObjectURL(blob);
-      const fname = baseName() + "-subtitled." + ext;
+      const link = document.createElement('a');
+      link.className = 'dl'; link.href = dlUrl; link.download = name;
+      link.textContent = `Save ${name} (${(blob.size/1048576).toFixed(1)} MB)`;
+      $('dlWrap').appendChild(link);
 
-      burnFallbackLink.href = url;
-      burnFallbackLink.download = fname;
-      burnFallbackLink.textContent = "Save rendered video (. " + ext + ", " + (blob.size / 1048576).toFixed(1) + " MB)";
-      burnFallbackLink.classList.remove("hidden");
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fname;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-
-      burnBarFill.style.width = "100%";
-      burnRight.textContent = "100%";
-      burnStatus.textContent = "Rendered ✓ (" + (blob.size / 1048576).toFixed(1) + " MB ." + ext + ")";
-    } catch (err) {
-      console.error(err);
-      showBurnError("Could not burn subtitles into video: " + (err && err.message ? err.message : err));
-      burnStatus.textContent = "Rendering failed.";
-    } finally {
-      if (rafId) cancelAnimationFrame(rafId);
-      try { if (recorder && recorder.state !== "inactive") recorder.stop(); } catch (e) {}
-      try { if (expVideo) { expVideo.pause(); expVideo.removeAttribute("src"); expVideo.load(); expVideo.remove(); } } catch (e) {}
-      try { if (audioCtx && audioCtx.close) audioCtx.close(); } catch (e) {}
-      burning = false;
-      burnBtn.disabled = false;
-    }
-  }
-
-  /* ===================== EXPORT TEXT SUBTITLES ===================== */
-  function toSRT(list) {
-    return list.map(function (c, i) {
-      return (i + 1) + "\n" + fmtTime(c.start, true) + " --> " + fmtTime(c.end, true) + "\n" + c.text + "\n";
-    }).join("\n");
-  }
-  function toVTT(list) {
-    const body = list.map(function (c) {
-      return fmtTime(c.start, false) + " --> " + fmtTime(c.end, false) + "\n" + c.text + "\n";
-    }).join("\n");
-    return "WEBVTT\n\n" + body;
-  }
-  function toTXT(list) { return list.map(function (c) { return c.text; }).join("\n"); }
-  function baseName() { return (file ? file.name : "subtitles").replace(/\.[^.]+$/, ""); }
-
-  function download(filename, content, mime) {
-    const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-  }
-
-  $("dlSrt").addEventListener("click", function () {
-    if (!chunks.length) return;
-    download(baseName() + ".srt", toSRT(chunks), "application/x-subrip;charset=utf-8");
-  });
-  $("dlVtt").addEventListener("click", function () {
-    if (!chunks.length) return;
-    download(baseName() + ".vtt", toVTT(chunks), "text/vtt;charset=utf-8");
-  });
-  $("dlTxt").addEventListener("click", function () {
-    if (!chunks.length) return;
-    download(baseName() + ".txt", toTXT(chunks), "text/plain;charset=utf-8");
-  });
-  $("copyBtn").addEventListener("click", async function () {
-    if (!chunks.length) return;
-    try {
-      await navigator.clipboard.writeText(toTXT(chunks));
-      const btn = $("copyBtn"), old = btn.textContent;
-      btn.textContent = "Copied ✓";
-      setTimeout(function () { btn.textContent = old; }, 1400);
+      $('burnMsg').textContent = 'Done ✓ ' + (blob.size/1048576).toFixed(1) + ' MB';
     } catch (e) {
-      showError("Clipboard access was blocked by the browser.");
+      showErr('burnErr', 'Render failed: ' + e.message);
+    } finally {
+      try { if (raf) cancelAnimationFrame(raf); } catch {}
+      try { if (srcNode) srcNode.stop(); } catch {}
+      try { if (rec && rec.state !== 'inactive') rec.stop(); } catch {}
+      try { if (expV) { expV.pause(); expV.remove(); } } catch {}
+      try { if (actx) actx.close(); } catch {}
+      try { wake?.release(); } catch {}
+      burning = false; $('burnBtn').disabled = false; $('cancelBtn').hidden = true;
     }
-  });
+  };
 
+  // 6. DOWNLOAD SRT / VTT
+  function save(name, text) {
+    const u = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    const a = document.createElement('a'); a.href = u; a.download = name;
+    a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+  }
+  const ts = (s, c) => {
+    const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = Math.floor(s%60), ms = Math.round((s%1)*1000);
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}${c?',':'.'}${String(ms).padStart(3,'0')}`;
+  };
+  $('dlSrt').onclick = () => save((file?.name||'sub').replace(/\.[^.]+$/,'')+'.srt',
+    chunks.map((c,i)=>`${i+1}\n${ts(c.start,1)} --> ${ts(c.end,1)}\n${c.text}\n`).join('\n'));
+  $('dlVtt').onclick = () => save((file?.name||'sub').replace(/\.[^.]+$/,'')+'.vtt',
+    'WEBVTT\n\n'+chunks.map(c=>`${ts(c.start,0)} --> ${ts(c.end,0)}\n${c.text}\n`).join('\n'));
 })();
 </script>
 </body>
