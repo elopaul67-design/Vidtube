@@ -3,84 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Instant Video Subtitles</title>
+<title>Video Subtitle Extractor & Burner</title>
 <style>
   *{box-sizing:border-box}
   [hidden]{display:none!important}
-  body{margin:0;padding:16px;padding-bottom:90px;background:#0b1020;color:#e8eefb;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  .wrap{max-width:780px;margin:0 auto}
-  h1{font-size:20px;margin:0 0 4px}
-  .sub{font-size:12.5px;color:#8fa0bd;margin:0 0 14px}
-  .card{background:#141b2d;border:1px solid #24304a;border-radius:14px;padding:14px;margin-bottom:12px}
-  .drop{display:block;border:1.5px dashed #2c3a5c;border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer;background:#0f1626;transition:.15s}
-  .drop:hover,.drop.drag{border-color:#6c8cff;background:#131d34}
-  .drop b{display:block;font-size:15.5px;margin-bottom:4px}
+  body{
+    margin:0;padding:16px;padding-bottom:90px;background:#0b1020;color:#e8eefb;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{font-size:12px;color:#8fa0bd;margin:0 0 14px}
+  .card{
+    background:#141b2d;border:1px solid #24304a;border-radius:14px;
+    padding:14px;margin-bottom:12px;
+  }
+  .drop{
+    display:block;border:1.5px dashed #2c3a5c;border-radius:12px;
+    padding:26px 12px;text-align:center;cursor:pointer;background:#0f1626;
+  }
+  .drop:hover{border-color:#6c8cff;background:#131d34}
+  .drop b{display:block;font-size:15px;margin-bottom:4px}
   .drop span{font-size:12px;color:#8fa0bd}
-  .btn{border:0;border-radius:10px;padding:11px 15px;font-size:13.5px;font-weight:600;color:#fff;background:#6c8cff;cursor:pointer;transition:.15s}
-  .btn:hover:not(:disabled){filter:brightness(1.1)}
+  .btn{
+    border:0;border-radius:10px;padding:11px 15px;font-size:13.5px;font-weight:600;
+    color:#fff;background:#6c8cff;cursor:pointer;
+  }
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.green{background:#19c37d}
   .btn.gray{background:#25324d}
   .btn.small{padding:7px 11px;font-size:12px}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-  input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #2a3752;background:#0c1322;color:#e8eefb;font-size:13px;outline:none;margin-top:4px;font-family:inherit}
-  input:focus,select:focus,textarea:focus{border-color:#6c8cff}
-  textarea{min-height:110px;resize:vertical;line-height:1.45}
+  input,select,textarea{
+    width:100%;padding:10px;border-radius:10px;border:1px solid #2a3752;
+    background:#0c1322;color:#e8eefb;font-size:13px;outline:none;margin-top:4px;
+    font-family:inherit;
+  }
+  textarea{min-height:110px;resize:vertical;line-height:1.4}
   label{font-size:11.5px;color:#8fa0bd;display:block;margin-top:8px}
-  .step-title{font-size:13.5px;font-weight:700;color:#33d6c0;margin:14px 0 6px;padding-top:12px;border-top:1px solid #24304a}
+  .step-title{
+    font-size:13px;font-weight:700;color:#33d6c0;margin:14px 0 6px;
+    padding-top:12px;border-top:1px solid #24304a;
+  }
   .step-title:first-child{border-top:0;padding-top:0;margin-top:0}
   .bar{height:7px;background:#0c1322;border:1px solid #2a3752;border-radius:99px;overflow:hidden;margin-top:10px}
-  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c8cff,#33d6c0);transition:width .2s}
+  .bar i{display:block;height:100%;width:0;background:#33d6c0;transition:width .2s}
   .msg{font-size:12.5px;margin-top:8px;color:#8fa0bd}
   .err{color:#ff6b81;background:#2a1420;border:1px solid #5c2434;padding:9px 11px;border-radius:9px;margin-top:10px;font-size:12.5px;word-break:break-word}
   .ok{color:#8df3ca;background:#122a22;border:1px solid #215844;padding:9px 11px;border-radius:9px;margin-top:10px;font-size:12.5px}
   .stage{position:relative;border-radius:12px;overflow:hidden;background:#000}
   video,audio{width:100%;display:block;max-height:380px}
-  .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:17px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000;padding:0 12px;pointer-events:none}
-  .cap span{background:rgba(0,0,0,.72);padding:4px 10px;border-radius:7px}
-  .cue{display:flex;gap:10px;padding:7px 8px;border-radius:8px;border-left:2px solid transparent;cursor:pointer;font-size:13.5px;align-items:flex-start}
+  .cap{
+    position:absolute;left:0;right:0;bottom:12px;text-align:center;
+    font-size:17px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000;padding:0 12px;
+    pointer-events:none;
+  }
+  .cap span{background:rgba(0,0,0,.68);padding:4px 10px;border-radius:7px}
+  .cue{
+    display:flex;gap:10px;padding:8px;border-radius:8px;border-left:2px solid transparent;
+    cursor:pointer;font-size:13.5px;
+  }
   .cue:hover{background:#1b243b;border-left-color:#6c8cff}
   .cue.active{background:#1e2942;border-left-color:#33d6c0}
-  .cue .t{color:#33d6c0;font-size:11px;min-width:70px;padding-top:2px;font-weight:600;font-variant-numeric:tabular-nums}
+  .cue .t{color:#33d6c0;font-size:11px;min-width:54px;padding-top:2px;font-weight:600;font-variant-numeric:tabular-nums}
   .cue .x{flex:1;outline:none;border:1px solid transparent;border-radius:5px;padding:1px 4px}
   .cue .x:focus{border-color:#6c8cff;background:#0c1322}
-  .list{max-height:280px;overflow:auto;margin-top:8px}
+  .list{max-height:260px;overflow:auto;margin-top:8px}
   canvas{width:100%;max-height:320px;background:#000;border-radius:12px;margin-top:10px;display:block}
-  a.dl{display:inline-block;margin-top:8px;padding:10px 14px;border-radius:10px;background:#1c4d3d;border:1px solid #2c7a61;color:#8df3ca;font-weight:600;font-size:13px;text-decoration:none}
-  .key-row{display:flex;gap:8px;align-items:center;font-size:11.5px;color:#8fa0bd;margin-top:6px;flex-wrap:wrap}
-  .badge{font-size:10.5px;background:#18233a;border:1px solid #2b3b5c;padding:2px 7px;border-radius:99px;color:#33d6c0}
-  details{margin-top:8px}
-  summary{cursor:pointer;font-size:12px;color:#8fa0bd}
+  a.dl{
+    display:inline-block;margin-top:8px;padding:10px 14px;border-radius:10px;
+    background:#1c4d3d;border:1px solid #2c7a61;color:#8df3ca;font-weight:600;font-size:13px;text-decoration:none;
+  }
+  .remember{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:#8fa0bd;cursor:pointer}
+  .remember input{width:auto;margin:0}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Instant Video Subtitles</h1>
-  <p class="sub">Upload video → extract word-timed subtitles → paste subtitles → download video with exact subtitles burned in.</p>
+  <h1>Video Subtitle Extractor</h1>
+  <p class="sub">Upload video → Extract subtitles → Or paste subtitles → Download video with subtitles</p>
 
+  <!-- 1. UPLOAD -->
   <div class="card">
-    <label class="drop" id="drop" for="file">
+    <label class="drop" for="file">
       <b>Tap to choose video or audio</b>
       <span>MP4, WebM, MOV, MKV, MP3, WAV, M4A</span>
     </label>
     <input id="file" type="file" accept="audio/*,video/*,.mp4,.mkv,.mov,.webm,.mp3,.wav,.m4a" hidden>
   </div>
 
+  <!-- 2. STUDIO -->
   <div class="card" id="studio" hidden>
-    <div id="fname" style="font-size:13.5px;font-weight:600;margin-bottom:8px"></div>
+    <div id="fname" style="font-size:13.5px;font-weight:600;margin-bottom:10px"></div>
 
-    <details id="settingsBox">
-      <summary>API settings (saved in this browser — never stored in GitHub)</summary>
-      <label for="proxyUrl">Cloudflare Worker Proxy URL (recommended — hides API key)</label>
-      <input id="proxyUrl" type="url" placeholder="https://your-worker.workers.dev/">
+    <div class="step-title">Step 1 — Extract subtitles from the uploaded video</div>
 
-      <label for="key">Or Groq API Key (gsk_... — saved locally in this browser only)</label>
-      <input id="key" type="password" placeholder="gsk_... from console.groq.com/keys" autocomplete="off">
-      <div class="key-row">
-        <span class="badge">Word-accurate timestamps</span>
-        <span>Model: whisper-large-v3-turbo</span>
-      </div>
-    </details>
+    <label for="key">API Key — paste your Groq key (<code>gsk_...</code>) once; it stays in this browser</label>
+    <input id="key" type="password" placeholder="gsk_... from console.groq.com/keys" autocomplete="off">
+    <label class="remember">
+      <input type="checkbox" id="rememberKey" checked> Remember key in this browser (localStorage)
+    </label>
 
     <label for="lang">Spoken language</label>
     <select id="lang">
@@ -101,7 +123,7 @@
 
     <div class="row">
       <button class="btn" id="extractBtn">Extract Subtitles from Video</button>
-      <button class="btn gray" id="srtBtn">Load .SRT/.VTT</button>
+      <button class="btn gray" id="srtBtn">Load .SRT/.VTT file</button>
       <input id="srtFile" type="file" accept=".srt,.vtt" hidden>
       <button class="btn gray" id="clearBtn">Change file</button>
     </div>
@@ -111,9 +133,10 @@
     <div class="err" id="err" hidden></div>
     <div class="ok" id="ok" hidden></div>
 
-    <div class="step-title">Or paste subtitles (replaces extracted subtitles)</div>
+    <div class="step-title">Step 2 — Or paste subtitles (replaces extracted subtitles)</div>
+
     <label for="pasteBox">Paste .SRT, .VTT, or plain text lines</label>
-    <textarea id="pasteBox" placeholder="Paste subtitles here:
+    <textarea id="pasteBox" placeholder="Paste subtitles here after extraction, or directly:
 
 1
 00:00:00,500 --> 00:00:03,000
@@ -123,12 +146,14 @@ Hello everyone!
 00:00:03,200 --> 00:00:06,000
 Welcome to the video.
 
-— OR paste plain text lines and timings are distributed automatically —"></textarea>
+— OR paste plain text lines and timings will be distributed automatically —"></textarea>
+
     <div class="row">
       <button class="btn gray" id="applyPasteBtn">Apply Pasted Subtitles</button>
     </div>
   </div>
 
+  <!-- 3. PLAYER + BURN -->
   <div class="card" id="playerCard" hidden>
     <div class="stage" id="stage">
       <video id="video" controls playsinline hidden></video>
@@ -151,6 +176,7 @@ Welcome to the video.
     <div class="err" id="burnErr" hidden></div>
   </div>
 
+  <!-- 4. TRANSCRIPT -->
   <div class="card" id="resCard" hidden>
     <div class="row" style="margin:0 0 8px">
       <b style="font-size:14px" id="resTitle">Subtitles</b>
@@ -163,23 +189,35 @@ Welcome to the video.
 
 <script>
 (() => {
-  "use strict";
   const $ = id => document.getElementById(id);
   let file, url, media, audioBuf, dur = 0, chunks = [], isAudio = false;
-  let burnCancel = false, burning = false, f32Data = null, activeCue = -1;
+  let burnCancel = false, burning = false;
+  let f32Data = null;
+  let activeCue = -1;
 
-  // Restore settings saved in this browser
+  /* ---------- restore saved API key (browser only, never in GitHub) ---------- */
   try {
-    $('key').value = localStorage.getItem('sub_key') || '';
-    $('proxyUrl').value = localStorage.getItem('sub_proxy') || '';
+    const saved = localStorage.getItem('sub_api_key') || '';
+    if (saved) {
+      $('key').value = saved;
+      $('rememberKey').checked = true;
+    }
   } catch (e) {}
-  $('key').addEventListener('change', () => {
-    try { localStorage.setItem('sub_key', $('key').value.trim()); } catch (e) {}
-  });
-  $('proxyUrl').addEventListener('change', () => {
-    try { localStorage.setItem('sub_proxy', $('proxyUrl').value.trim()); } catch (e) {}
-  });
 
+  function saveKeyIfNeeded() {
+    try {
+      if ($('rememberKey').checked) {
+        localStorage.setItem('sub_api_key', $('key').value.trim());
+      } else {
+        localStorage.removeItem('sub_api_key');
+      }
+    } catch (e) {}
+  }
+  $('key').addEventListener('input', saveKeyIfNeeded);
+  $('key').addEventListener('change', saveKeyIfNeeded);
+  $('rememberKey').addEventListener('change', saveKeyIfNeeded);
+
+  /* ---------- helpers ---------- */
   function fmt(sec) {
     sec = Math.max(0, sec || 0);
     const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
@@ -187,21 +225,26 @@ Welcome to the video.
   }
   function tcToSec(s) {
     const p = s.trim().replace(',', '.').split(':').map(Number);
-    if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
-    if (p.length === 2) return p[0] * 60 + p[1];
+    if (p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
+    if (p.length === 2) return p[0]*60 + p[1];
     return Number(s) || 0;
   }
   function setBar(id, p) { $(id).querySelector('i').style.width = Math.max(0, Math.min(100, p)) + '%'; }
   function showErr(id, text) { $(id).textContent = text; $(id).hidden = false; }
   function clearMsgs() { $('err').hidden = true; $('ok').hidden = true; $('burnErr').hidden = true; }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
 
   function toWav(f32) {
     const buf = new ArrayBuffer(44 + f32.length * 2), v = new DataView(buf);
     const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-    w(0, 'RIFF'); v.setUint32(4, 36 + f32.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
-    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true);
-    v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, f32.length * 2, true);
+    w(0,'RIFF'); v.setUint32(4, 36 + f32.length*2, true); w(8,'WAVE'); w(12,'fmt ');
+    v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,16000,true); v.setUint32(28,32000,true); v.setUint16(32,2,true);
+    v.setUint16(34,16,true); w(36,'data'); v.setUint32(40, f32.length*2, true);
     let o = 44;
     for (let i = 0; i < f32.length; i++, o += 2) {
       const s = Math.max(-1, Math.min(1, f32[i]));
@@ -210,12 +253,13 @@ Welcome to the video.
     return new Blob([buf], { type: 'audio/wav' });
   }
 
-  function normalizeCues(list, total) {
+  /* ---------- normalize cues so they never overlap and stay in sync ---------- */
+  function normalizeCues(list, totalDuration) {
     const out = [];
     list.forEach(c => {
       let start = Number(c.start) || 0;
-      let end = Number(c.end) || (start + 2);
-      const text = (c.text || '').trim();
+      let end = Number(c.end) || (start + 1.5);
+      const text = (c.text || '').replace(/\s+/g, ' ').trim();
       if (!text) return;
       if (end <= start) end = start + 0.35;
       out.push({ start, end, text });
@@ -226,19 +270,21 @@ Welcome to the video.
         out[i - 1].end = Math.max(out[i - 1].start + 0.12, out[i].start - 0.02);
       }
     }
-    if (total && total > 0) {
+    if (totalDuration && totalDuration > 0) {
       out.forEach(c => {
-        if (c.start > total) c.start = Math.max(0, total - 0.35);
-        if (c.end > total) c.end = total;
-        if (c.end <= c.start) c.end = Math.min(total, c.start + 0.25);
+        if (c.start > totalDuration) c.start = Math.max(0, totalDuration - 0.35);
+        if (c.end > totalDuration) c.end = totalDuration;
+        if (c.end <= c.start) c.end = Math.min(totalDuration, c.start + 0.25);
       });
     }
     return out.filter(c => c.end > c.start && c.text);
   }
 
+  /* ---------- subtitle parser (SRT / VTT / plain text) ---------- */
   function parseSubtitles(raw, totalDuration) {
     const text = (raw || '').replace(/\r/g, '').trim();
     if (!text) return [];
+
     if (text.includes('-->')) {
       const out = [];
       text.split(/\n\s*\n/).forEach(block => {
@@ -249,115 +295,168 @@ Welcome to the video.
         const start = tcToSec(parts[0]);
         const end = tcToSec(parts[1].trim().split(/\s+/)[0]);
         const txt = lines.slice(ti + 1).join(' ').replace(/<[^>]+>/g, '').trim();
-        if (txt) out.push({ start, end, text: txt });
+        if (txt) out.push({ start, end: Math.max(end, start + 0.35), text: txt });
       });
       if (out.length) return normalizeCues(out, totalDuration);
     }
+
+    // Plain text: split by lines or sentences and distribute proportionally to length
     let parts = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
     if (parts.length <= 1) {
       parts = (text.match(/[^.!?\n]+[.!?]*/g) || [text]).map(s => s.trim()).filter(Boolean);
     }
     if (!parts.length) return [];
+
     const total = Math.max(1, totalDuration || parts.length * 2.5);
     const weights = parts.map(p => Math.max(8, p.length));
     const sumW = weights.reduce((a, b) => a + b, 0);
-    let cur = 0;
-    return parts.map((p, i) => {
+    let cursor = 0;
+    const out = parts.map((p, i) => {
       const d = (weights[i] / sumW) * total;
-      const start = cur, end = Math.min(total, cur + Math.max(0.6, d));
-      cur = end;
+      const start = cursor;
+      const end = Math.min(total, cursor + Math.max(0.6, d));
+      cursor = end;
       return { start, end, text: p };
     });
+    return normalizeCues(out, total);
   }
 
-  // Build tight cues from Groq word timestamps
+  /* ---------- build short cues from Groq word timestamps ---------- */
   function buildCuesFromWords(words, segments, totalDuration) {
     if (Array.isArray(words) && words.length) {
       const cleaned = words.map(w => {
         const text = (w.word != null ? w.word : (w.text || '')).trim();
-        let st = Number(w.start), en = Number(w.end);
+        let st = Number(w.start);
+        let en = Number(w.end);
         if (!isFinite(st)) st = 0;
         if (!isFinite(en) || en <= st) en = st + 0.12;
         return { text, start: st, end: en };
       }).filter(w => w.text);
+
       cleaned.sort((a, b) => a.start - b.start);
 
-      const cues = [];
-      let group = [], gStart = 0, gEnd = 0, gChars = 0;
-      const flush = () => {
-        if (!group.length) return;
-        let text = '';
-        group.forEach((w, idx) => {
-          if (idx === 0) text = w.text;
-          else if (/^[,.;:!?%)\]}]/.test(w.text)) text += w.text;
-          else text += ' ' + w.text;
-        });
-        cues.push({ start: gStart, end: gEnd, text: text.trim() });
-        group = []; gChars = 0;
-      };
-      for (let i = 0; i < cleaned.length; i++) {
-        const w = cleaned[i];
-        const gap = group.length ? (w.start - gEnd) : 0;
-        const wouldDur = group.length ? (w.end - gStart) : (w.end - w.start);
-        const wouldChars = gChars + w.text.length + 1;
-        const prevEndsSentence = group.length && /[.!?…]$/.test(group[group.length - 1].text);
-        if (group.length && (gap > 0.42 || wouldDur > 2.3 || wouldChars > 40 || group.length >= 7 || prevEndsSentence)) {
-          flush();
+      if (cleaned.length) {
+        const cues = [];
+        let group = [], gStart = 0, gEnd = 0, gChars = 0;
+
+        const flush = () => {
+          if (!group.length) return;
+          let text = '';
+          group.forEach((w, idx) => {
+            if (idx === 0) text = w.text;
+            else if (/^[,.;:!?%)\]}]/.test(w.text)) text += w.text;
+            else text += ' ' + w.text;
+          });
+          cues.push({ start: gStart, end: gEnd, text: text.trim() });
+          group = []; gChars = 0;
+        };
+
+        for (let i = 0; i < cleaned.length; i++) {
+          const w = cleaned[i];
+          const gapBefore = group.length ? (w.start - gEnd) : 0;
+          const wouldDur = group.length ? (w.end - gStart) : (w.end - w.start);
+          const wouldChars = gChars + w.text.length + 1;
+          const prevText = group.length ? group[group.length - 1].text : '';
+          const sentenceBreak = /[.!?…:]$/.test(prevText);
+
+          if (group.length && (
+              gapBefore > 0.42 ||
+              wouldDur > 2.4 ||
+              wouldChars > 42 ||
+              group.length >= 7 ||
+              sentenceBreak
+          )) {
+            flush();
+          }
+
+          if (!group.length) {
+            gStart = w.start;
+            gEnd = w.end;
+            gChars = w.text.length;
+          } else {
+            gEnd = Math.max(gEnd, w.end);
+            gChars += w.text.length + 1;
+          }
+          group.push(w);
         }
-        if (!group.length) { gStart = w.start; gEnd = w.end; gChars = w.text.length; }
-        else { gEnd = Math.max(gEnd, w.end); gChars += w.text.length + 1; }
-        group.push(w);
+        flush();
+
+        if (cues.length) return normalizeCues(cues, totalDuration);
       }
-      flush();
-      if (cues.length) return normalizeCues(cues, totalDuration);
     }
 
+    // Fallback: split long segments proportionally
     if (Array.isArray(segments) && segments.length) {
       const out = [];
       segments.forEach(s => {
-        const st = Number(s.start) || 0, en = Number(s.end) || st + 2;
+        let st = Number(s.start) || 0;
+        let en = Number(s.end) || (st + 2);
         const txt = (s.text || '').trim();
         if (!txt) return;
-        out.push({ start: st, end: en, text: txt });
+        if (en - st <= 3.0) {
+          out.push({ start: st, end: en, text: txt });
+          return;
+        }
+        const parts = (txt.match(/[^.!?]+[.!?]*/g) || [txt]).map(x => x.trim()).filter(Boolean);
+        if (parts.length <= 1) {
+          const ws = txt.split(/\s+/);
+          const per = Math.ceil(ws.length / Math.max(1, Math.ceil((en - st) / 2.2)));
+          for (let i = 0; i < ws.length; i += per) {
+            const sub = ws.slice(i, i + per).join(' ');
+            const a = st + (i / ws.length) * (en - st);
+            const b = st + (Math.min(ws.length, i + per) / ws.length) * (en - st);
+            out.push({ start: a, end: b, text: sub });
+          }
+        } else {
+          const totalLen = parts.reduce((a, p) => a + p.length, 0) || 1;
+          let cur = st;
+          parts.forEach(p => {
+            const d = (p.length / totalLen) * (en - st);
+            out.push({ start: cur, end: Math.min(en, cur + d), text: p });
+            cur += d;
+          });
+        }
       });
       return normalizeCues(out, totalDuration);
     }
     return [];
   }
 
-  function applyChunks(list, label) {
-    chunks = normalizeCues(list, dur);
-    if (!chunks.length) return showErr('err', 'No subtitle text could be parsed.');
+  function applyChunks(newChunks, label) {
+    chunks = normalizeCues(newChunks, dur);
+    if (!chunks.length) {
+      showErr('err', 'No subtitle text could be parsed.');
+      return;
+    }
     activeCue = -1;
     $('err').hidden = true;
     $('ok').hidden = false;
     $('ok').textContent = (label || 'Subtitles') + ' ready — ' + chunks.length + ' lines';
-    renderList(); $('resCard').hidden = false; syncCap();
+    renderList();
+    $('resCard').hidden = false;
+    syncCap();
   }
 
-  // File upload
-  $('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('drag'); });
-  $('drop').addEventListener('dragleave', () => $('drop').classList.remove('drag'));
-  $('drop').addEventListener('drop', e => {
-    e.preventDefault(); $('drop').classList.remove('drag');
-    const f = e.dataTransfer?.files?.[0]; if (f) loadMediaFile(f);
-  });
-  $('file').onchange = e => { const f = e.target.files?.[0]; if (f) loadMediaFile(f); e.target.value = ''; };
-
-  async function loadMediaFile(f) {
+  /* ---------- 1. upload file ---------- */
+  $('file').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
     clearMsgs();
     $('dlWrap').innerHTML = ''; $('resCard').hidden = true; $('list').innerHTML = '';
-    $('burnBar').hidden = true; $('burnMsg').textContent = ''; $('canvas').hidden = true;
-    chunks = []; f32Data = null; audioBuf = null; activeCue = -1; file = f;
+    chunks = []; f32Data = null; audioBuf = null; activeCue = -1;
+
+    file = f;
     $('fname').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
-    $('studio').hidden = false; $('msg').textContent = 'Decoding audio...'; $('extractBtn').disabled = true;
+    $('studio').hidden = false;
+    $('msg').textContent = 'Decoding audio...';
+    $('extractBtn').disabled = true;
 
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       const ctx = new Ctx();
       const ab = await f.arrayBuffer();
       const dec = await ctx.decodeAudioData(ab);
-      audioBuf = dec; dur = dec.duration;
+      audioBuf = dec;
+      dur = dec.duration;
 
       const off = new OfflineAudioContext(1, Math.ceil(dur * 16000), 16000);
       const src = off.createBufferSource(); src.buffer = dec;
@@ -369,53 +468,90 @@ Welcome to the video.
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(f);
       isAudio = !/^video\//i.test(f.type) && !/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name);
+
       if (isAudio) {
-        $('audio').src = url; $('audio').hidden = false; $('video').hidden = true; $('video').removeAttribute('src'); media = $('audio');
+        $('audio').src = url; $('audio').hidden = false;
+        $('video').hidden = true; $('video').removeAttribute('src');
+        media = $('audio');
       } else {
-        $('video').src = url; $('video').hidden = false; $('audio').hidden = true; $('audio').removeAttribute('src'); media = $('video');
+        $('video').src = url; $('video').hidden = false;
+        $('audio').hidden = true; $('audio').removeAttribute('src');
+        media = $('video');
       }
-      media.ontimeupdate = syncCap; media.onseeked = syncCap;
-      $('playerCard').hidden = false; $('extractBtn').disabled = false;
+      media.ontimeupdate = syncCap;
+      media.onseeked = syncCap;
+      $('playerCard').hidden = false;
+      $('extractBtn').disabled = false;
       $('msg').textContent = 'Ready · ' + fmt(dur);
-      if ($('pasteBox').value.trim()) applyChunks(parseSubtitles($('pasteBox').value, dur), 'Pasted subtitles');
+
+      if ($('pasteBox').value.trim()) {
+        applyChunks(parseSubtitles($('pasteBox').value, dur), 'Pasted subtitles');
+      }
     } catch (err) {
+      if (/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name) || /^video\//i.test(f.type)) {
+        try {
+          const v = document.createElement('video');
+          v.src = URL.createObjectURL(f);
+          v.preload = 'metadata';
+          await new Promise((res, rej) => {
+            v.onloadedmetadata = res;
+            v.onerror = rej;
+          });
+          const vdur = v.duration || 30;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ac = new AC();
+          audioBuf = ac.createBuffer(1, Math.ceil(vdur * 16000), 16000);
+          dur = vdur;
+          f32Data = new Float32Array(0);
+          ac.close();
+          if (url) URL.revokeObjectURL(url);
+          url = URL.createObjectURL(f);
+          $('video').src = url; $('video').hidden = false;
+          $('audio').hidden = true;
+          media = $('video');
+          media.ontimeupdate = syncCap;
+          media.onseeked = syncCap;
+          $('playerCard').hidden = false;
+          $('extractBtn').disabled = false;
+          $('msg').textContent = 'Video loaded (audio track not decodable) · ' + fmt(dur) + ' — paste subtitles below.';
+          return;
+        } catch (e2) {}
+      }
       $('msg').textContent = '';
-      showErr('err', 'Cannot decode audio from this file. Convert to MP4 (H.264+AAC) or MP3/WAV and try again.');
+      showErr('err', 'Cannot decode this file. Convert to MP4 (H.264+AAC) or MP3/WAV and try again.');
     }
-  }
+  };
 
   $('clearBtn').onclick = () => location.reload();
 
-  async function callWhisper(form) {
-    const proxy = $('proxyUrl').value.trim();
-    const key = $('key').value.trim();
-    let res;
-    if (proxy) {
-      res = await fetch(proxy, { method: 'POST', body: form });
-    } else if (key) {
-      res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + key },
-        body: form
-      });
-    } else {
-      throw new Error('Add a Groq API key or Cloudflare Worker Proxy URL in API settings first.');
+  /* ---------- API call with optional CORS proxy fallback ---------- */
+  async function callWhisper(endpoint, form, key) {
+    const headers = key ? { Authorization: 'Bearer ' + key } : {};
+    let res = null;
+    try {
+      res = await fetch(endpoint, { method: 'POST', headers, body: form });
+    } catch (e) {
+      res = null;
     }
-    if (!res.ok) {
-      const t = await res.text().catch(() => '');
-      throw new Error('API error ' + res.status + ': ' + t.slice(0, 220));
+    if (!res) {
+      const proxy = 'https://corsproxy.io/?' + encodeURIComponent(endpoint);
+      res = await fetch(proxy, { method: 'POST', headers, body: form });
     }
-    return res.json();
+    return res;
   }
 
-  // Extract subtitles (embedded tracks → Groq word-timed)
+  /* ---------- 2. extract subtitles from uploaded video ---------- */
   $('extractBtn').onclick = async () => {
     if (!file) return;
-    clearMsgs(); $('extractBtn').disabled = true; $('srtBtn').disabled = true;
-    $('progBar').hidden = false; setBar('progBar', 8);
-    $('msg').textContent = 'Checking embedded subtitle tracks...';
+    clearMsgs();
+    $('extractBtn').disabled = true;
+    $('srtBtn').disabled = true;
+    $('progBar').hidden = false;
+    setBar('progBar', 10);
+    $('msg').textContent = 'Checking for embedded subtitle tracks...';
 
     try {
+      // A) embedded text tracks
       if (media && media.textTracks && media.textTracks.length > 0) {
         const embedded = [];
         for (let i = 0; i < media.textTracks.length; i++) {
@@ -423,7 +559,8 @@ Welcome to the video.
           try { tt.mode = 'hidden'; } catch (e) {}
           const cues = tt.cues || [];
           for (let j = 0; j < cues.length; j++) {
-            const c = cues[j], txt = (c.text || '').trim();
+            const c = cues[j];
+            const txt = (c.text || '').trim();
             if (txt) embedded.push({ start: c.startTime || 0, end: c.endTime || (c.startTime || 0) + 2, text: txt });
           }
         }
@@ -435,54 +572,108 @@ Welcome to the video.
         }
       }
 
-      if (!f32Data || !f32Data.length) throw new Error('No decodable audio track found.');
+      if (!f32Data || !f32Data.length) {
+        throw new Error('No audio track available to extract speech. Paste subtitles in Step 2 instead.');
+      }
 
+      const key = $('key').value.trim();
       const lang = $('lang').value;
-      const maxSamples = Math.floor((8 * 1048576 - 44) / 2); // ~4 min at 16k mono
+
+      // ~4 min per chunk at 16k mono 16-bit
+      const maxSamples = Math.floor((8 * 1048576 - 44) / 2);
       const totalSamples = f32Data.length;
-      let offset = 0, part = 1;
+      let offset = 0;
+      const allWords = [];
+      const allSegments = [];
+      let part = 1;
       const totalParts = Math.max(1, Math.ceil(totalSamples / maxSamples));
-      const allWords = [], allSegments = [];
 
       while (offset < totalSamples) {
         const end = Math.min(totalSamples, offset + maxSamples);
         const slice = f32Data.subarray(offset, end);
-        const chunkStart = offset / 16000, chunkDur = slice.length / 16000;
+        const chunkStart = offset / 16000;
+        const chunkDur = slice.length / 16000;
         const wav = toWav(slice);
 
-        $('msg').textContent = totalParts > 1
-          ? `Extracting word-timed subtitles — part ${part}/${totalParts}...`
-          : 'Extracting word-timed subtitles via Groq Whisper...';
+        let data = null;
+        let lastErr = null;
 
-        let data = null, lastErr = null;
-        const attempts = [
-          { word: true, seg: true },
-          { word: false, seg: true },
-          { word: false, seg: false }
-        ];
-        for (const a of attempts) {
+        if (key) {
+          const isGroq = /^gsk_/i.test(key);
+          const ep = isGroq
+            ? 'https://api.groq.com/openai/v1/audio/transcriptions'
+            : 'https://api.openai.com/v1/audio/transcriptions';
+          const model = isGroq ? 'whisper-large-v3-turbo' : 'whisper-1';
+
+          // Try word + segment timestamps first
+          const attempts = [
+            { word: true,  seg: true  },
+            { word: false, seg: true  },
+            { word: false, seg: false }
+          ];
+
+          for (const a of attempts) {
+            const form = new FormData();
+            form.append('file', wav, 'audio.wav');
+            form.append('model', model);
+            form.append('response_format', 'verbose_json');
+            form.append('temperature', '0');
+            if (lang) form.append('language', lang);
+            if (a.word) form.append('timestamp_granularities[]', 'word');
+            if (a.seg)  form.append('timestamp_granularities[]', 'segment');
+
+            $('msg').textContent = totalParts > 1
+              ? `Extracting word-timed subtitles — part ${part}/${totalParts}...`
+              : 'Extracting word-timed subtitles via Groq Whisper...';
+
+            try {
+              const r = await callWhisper(ep, form, key);
+              if (!r.ok) {
+                const t = await r.text().catch(() => '');
+                if (r.status === 400 && /timestamp_granularities|word/i.test(t)) {
+                  lastErr = new Error(t.slice(0, 160));
+                  continue;
+                }
+                throw new Error('API ' + r.status + ': ' + t.slice(0, 180));
+              }
+              data = await r.json();
+              break;
+            } catch (e) {
+              lastErr = e;
+            }
+          }
+
+          if (!data) throw lastErr || new Error('Cloud API failed');
+        } else {
+          // Keyless free fallback
           const form = new FormData();
           form.append('file', wav, 'audio.wav');
-          form.append('model', 'whisper-large-v3-turbo');
-          form.append('response_format', 'verbose_json');
-          form.append('temperature', '0');
           if (lang) form.append('language', lang);
-          if (a.word) form.append('timestamp_granularities[]', 'word');
-          if (a.seg) form.append('timestamp_granularities[]', 'segment');
+
+          $('msg').textContent = totalParts > 1
+            ? `Extracting part ${part}/${totalParts} via free API...`
+            : 'Extracting subtitles via free API...';
+
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 15000);
+          let r;
           try {
-            data = await callWhisper(form);
-            break;
+            r = await fetch('https://whisper.lablab.ai/asr', {
+              method: 'POST', body: form, signal: ctrl.signal
+            });
           } catch (e) {
-            lastErr = e;
-            if (!/400|timestamp_granularities|word/i.test(e.message || '')) throw e;
+            clearTimeout(t);
+            throw new Error('No API key and free API unreachable. Paste your Groq key above.');
           }
+          clearTimeout(t);
+          if (!r.ok) throw new Error('Free API busy (' + r.status + '). Paste your Groq key above.');
+          data = await r.json();
         }
-        if (!data) throw lastErr || new Error('Groq API failed');
 
         if (Array.isArray(data.words)) {
           data.words.forEach(w => {
             allWords.push({
-              word: w.word,
+              word: w.word != null ? w.word : (w.text || ''),
               start: (Number(w.start) || 0) + chunkStart,
               end: (Number(w.end) || 0) + chunkStart
             });
@@ -496,43 +687,73 @@ Welcome to the video.
               text: (s.text || '').trim()
             });
           });
-        } else if (data.text) {
-          parseSubtitles(data.text, chunkDur).forEach(c => {
-            allSegments.push({ start: c.start + chunkStart, end: c.end + chunkStart, text: c.text });
+        } else if (Array.isArray(data.chunks) && data.chunks.length) {
+          data.chunks.forEach(c => {
+            const ts = c.timestamp || [];
+            allSegments.push({
+              start: (ts[0] != null ? ts[0] : 0) + chunkStart,
+              end: (ts[1] != null ? ts[1] : (ts[0] || 0) + 2) + chunkStart,
+              text: (c.text || '').trim()
+            });
+          });
+        } else if (data.text && data.text.trim()) {
+          parseSubtitles(data.text.trim(), chunkDur).forEach(c => {
+            allSegments.push({
+              start: c.start + chunkStart,
+              end: c.end + chunkStart,
+              text: c.text
+            });
           });
         }
-        offset = end; part++;
+
+        offset = end;
+        part++;
         setBar('progBar', Math.round((offset / totalSamples) * 90));
       }
 
       const built = buildCuesFromWords(allWords, allSegments, dur);
-      if (!built.length) throw new Error('No speech detected.');
+      if (!built.length) throw new Error('No speech detected in the video.');
+
       setBar('progBar', 100);
       applyChunks(built, 'Extracted word-timed subtitles');
       $('msg').textContent = '';
     } catch (err) {
       $('msg').textContent = '';
-      showErr('err', 'Extraction failed: ' + (err.message || err));
+      const noKey = !$('key').value.trim();
+      showErr('err',
+        'Extraction failed: ' + err.message +
+        (noKey
+          ? ' — Paste your Groq API key (gsk_...) in the box above; it will be remembered in this browser.'
+          : '')
+      );
     } finally {
-      $('extractBtn').disabled = false; $('srtBtn').disabled = false;
-      setTimeout(() => { $('progBar').hidden = true; }, 700);
+      $('extractBtn').disabled = false;
+      $('srtBtn').disabled = false;
+      setTimeout(() => { $('progBar').hidden = true; }, 800);
     }
   };
 
+  /* ---------- 3. paste subtitles ---------- */
   $('applyPasteBtn').onclick = () => {
     const raw = $('pasteBox').value;
-    if (!raw.trim()) return showErr('err', 'Paste subtitle text into the box first.');
+    if (!raw.trim()) {
+      showErr('err', 'Paste subtitle text into the box first.');
+      return;
+    }
     $('err').hidden = true;
     applyChunks(parseSubtitles(raw, dur || 60), 'Pasted subtitles');
   };
 
+  /* ---------- 4. load SRT/VTT file ---------- */
   $('srtBtn').onclick = () => $('srtFile').click();
   $('srtFile').onchange = async e => {
-    const f = e.target.files?.[0]; if (!f) return; e.target.value = '';
+    const f = e.target.files[0]; if (!f) return;
+    e.target.value = '';
     const txt = await f.text();
     applyChunks(parseSubtitles(txt, dur), 'Loaded subtitle file');
   };
 
+  /* ---------- 5. live preview & editable list ---------- */
   function syncCap() {
     if (!media) return;
     const t = media.currentTime;
@@ -541,16 +762,17 @@ Welcome to the video.
       if (t >= chunks[i].start && t <= chunks[i].end) { found = i; break; }
     }
     const cap = $('cap');
-    if (found >= 0) { cap.hidden = false; cap.querySelector('span').textContent = chunks[found].text; }
-    else cap.hidden = true;
+    if (found >= 0) {
+      cap.hidden = false;
+      cap.querySelector('span').textContent = chunks[found].text;
+    } else cap.hidden = true;
+
     if (found !== activeCue) {
       activeCue = found;
-      document.querySelectorAll('.cue').forEach((el, i) => el.classList.toggle('active', i === found));
+      document.querySelectorAll('.cue').forEach((el, i) => {
+        el.classList.toggle('active', i === found);
+      });
     }
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
   function renderList() {
@@ -558,29 +780,39 @@ Welcome to the video.
     $('resTitle').textContent = 'Subtitles (' + chunks.length + ' lines)';
     chunks.forEach((c, i) => {
       const row = document.createElement('div');
-      row.className = 'cue'; row.dataset.index = i;
+      row.className = 'cue';
+      row.dataset.index = i;
       row.innerHTML = `<div class="t">${fmt(c.start)}</div><div class="x" contenteditable="true">${escapeHtml(c.text)}</div>`;
       row.onclick = e => {
         if (e.target.classList.contains('x')) return;
-        if (media) { media.currentTime = c.start + 0.01; syncCap(); media.play().catch(() => {}); }
+        if (media) {
+          media.currentTime = c.start + 0.01;
+          syncCap();
+          media.play().catch(() => {});
+        }
       };
-      row.querySelector('.x').oninput = e => { chunks[i].text = e.target.textContent.trim(); };
+      row.querySelector('.x').oninput = e => {
+        chunks[i].text = e.target.textContent.trim();
+      };
       list.appendChild(row);
     });
   }
 
-  // Burn subtitles into video — frame-accurate sync
+  /* ---------- 6. burn subtitles into video & download (frame-accurate) ---------- */
   $('cancelBtn').onclick = () => { burnCancel = true; };
+
   $('burnBtn').onclick = async () => {
-    if (burning || !file || !chunks.length) {
+    if (burning || !file || !audioBuf || !chunks.length) {
       if (!chunks.length) showErr('burnErr', 'Extract or paste subtitles first.');
       return;
     }
     burning = true; burnCancel = false;
     $('burnErr').hidden = true; $('dlWrap').innerHTML = '';
     $('burnBar').hidden = false; $('cancelBtn').hidden = false;
-    $('burnMsg').textContent = 'Starting render...'; $('canvas').hidden = false;
-    $('burnBtn').disabled = true; setBar('burnBar', 0);
+    $('burnMsg').textContent = 'Starting render...';
+    $('canvas').hidden = false;
+    $('burnBtn').disabled = true;
+    setBar('burnBar', 0);
 
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
@@ -589,23 +821,28 @@ Welcome to the video.
     try {
       const hq = $('hq').checked;
       const maxW = hq ? 1280 : 640, maxH = hq ? 720 : 360;
-      let ow, oh, vw = 0, vh = 0;
 
+      let ow, oh, vw = 0, vh = 0;
       if (!isAudio) {
         expV = document.createElement('video');
-        expV.src = url; expV.playsInline = true; expV.muted = true; expV.preload = 'auto';
+        expV.src = url;
+        expV.playsInline = true;
+        expV.muted = true;
+        expV.preload = 'auto';
         expV.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;right:0;bottom:0;z-index:-1;pointer-events:none';
         document.body.appendChild(expV);
         await new Promise((res, rej) => {
           expV.onloadedmetadata = res;
           expV.onerror = () => rej(new Error('Video load failed for export'));
         });
-        vw = expV.videoWidth || 16; vh = expV.videoHeight || 9;
+        vw = expV.videoWidth || 16;
+        vh = expV.videoHeight || 9;
         const sc = Math.min(1, maxW / vw, maxH / vh);
         ow = Math.max(2, Math.round((vw * sc) / 2) * 2);
         oh = Math.max(2, Math.round((vh * sc) / 2) * 2);
       } else {
-        ow = Math.min(maxW, 640); oh = Math.min(maxH, 360);
+        ow = Math.min(maxW, 640);
+        oh = Math.min(maxH, 360);
       }
 
       const cvs = $('canvas'); cvs.width = ow; cvs.height = oh;
@@ -619,24 +856,27 @@ Welcome to the video.
       await actx.resume().catch(() => {});
       const dest = actx.createMediaStreamDestination();
       srcNode = actx.createBufferSource();
-      if (audioBuf) srcNode.buffer = audioBuf;
-      else {
-        const fb = actx.createBuffer(1, Math.ceil(Math.max(1, dur) * 16000), 16000);
-        srcNode.buffer = fb;
-      }
+      srcNode.buffer = audioBuf;
       srcNode.connect(dest);
       tracks.push(...dest.stream.getAudioTracks());
 
-      const mimes = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
+      const mimes = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm',
+        'video/mp4'
+      ];
       const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
       const outChunks = [];
       rec = new MediaRecorder(new MediaStream(tracks), {
-        mimeType: mime, videoBitsPerSecond: hq ? 3000000 : 1300000, audioBitsPerSecond: 128000
+        mimeType: mime,
+        videoBitsPerSecond: hq ? 3000000 : 1300000,
+        audioBitsPerSecond: 128000
       });
       rec.ondataavailable = e => { if (e.data?.size) outChunks.push(e.data); };
-      const doneRec = new Promise(res => { rec.onstop = res; });
+      const doneRec = new Promise(res => rec.onstop = res);
 
-      const total = Math.max((audioBuf && audioBuf.duration) || dur || 1, 0.5);
+      const total = Math.max(audioBuf.duration, 0.5);
       rec.start(500);
 
       const t0 = actx.currentTime;
@@ -644,34 +884,40 @@ Welcome to the video.
       let audioDone = false;
       srcNode.onended = () => { audioDone = true; };
 
-      if (expV) { expV.currentTime = 0; await expV.play().catch(() => {}); }
+      if (expV) {
+        expV.currentTime = 0;
+        await expV.play().catch(() => {});
+      }
 
-      function drawAtTime(t, useVideoFrame) {
-        if (burnCancel) return;
+      function drawAt(t) {
         t = Math.max(0, Math.min(total, t));
 
         if (expV && expV.readyState >= 2) {
           ctx.drawImage(expV, 0, 0, ow, oh);
         } else {
           const grad = ctx.createLinearGradient(0, 0, ow, oh);
-          grad.addColorStop(0, '#0b1220'); grad.addColorStop(1, '#1b2540');
-          ctx.fillStyle = grad; ctx.fillRect(0, 0, ow, oh);
-          ctx.fillStyle = '#8fa0bd'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `600 ${Math.round(oh * 0.055)}px system-ui,sans-serif`;
+          grad.addColorStop(0, '#0b1220');
+          grad.addColorStop(1, '#1b2540');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, ow, oh);
+          ctx.fillStyle = '#8fa0bd';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '600 ' + Math.round(oh * 0.055) + 'px system-ui';
           ctx.fillText(file ? file.name : 'Audio', ow / 2, oh * 0.28);
         }
 
-        // Exact active cue at frame time t
         let text = '';
         for (let i = 0; i < chunks.length; i++) {
-          const c = chunks[i];
-          if (t >= c.start && t <= c.end) { text = c.text; break; }
+          if (t >= chunks[i].start && t <= chunks[i].end) { text = chunks[i].text; break; }
         }
 
         if (text) {
           const fs = Math.max(16, Math.round(oh * 0.055));
-          ctx.font = `700 ${fs}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `700 ${fs}px system-ui,sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
           const words = text.split(/\s+/), lines = [];
           let line = '';
           for (const w of words) {
@@ -680,33 +926,41 @@ Welcome to the video.
             else line = test;
           }
           if (line) lines.push(line);
-          const lh = Math.round(fs * 1.3), pad = Math.round(fs * 0.45);
+
+          const lh = Math.round(fs * 1.3);
+          const pad = Math.round(fs * 0.45);
           const bh = lines.length * lh + pad * 2;
           const by = oh - Math.round(oh * 0.06) - bh;
-          let maxW = 0; lines.forEach(l => maxW = Math.max(maxW, ctx.measureText(l).width));
-          const bw = Math.min(ow * 0.94, maxW + pad * 2), bx = (ow - bw) / 2;
 
-          ctx.fillStyle = 'rgba(0,0,0,0.74)';
+          let maxW = 0;
+          lines.forEach(l => { maxW = Math.max(maxW, ctx.measureText(l).width); });
+          const bw = Math.min(ow * 0.94, maxW + pad * 2);
+          const bx = (ow - bw) / 2;
+
+          ctx.fillStyle = 'rgba(0,0,0,0.72)';
           ctx.fillRect(bx, by, bw, bh);
-          ctx.fillStyle = '#ffffff';
-          ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 5;
+          ctx.fillStyle = '#fff';
+          ctx.shadowColor = 'rgba(0,0,0,0.9)';
+          ctx.shadowBlur = 5;
           lines.forEach((l, i) => ctx.fillText(l, ow / 2, by + pad + lh * i + lh / 2));
           ctx.shadowBlur = 0;
         }
 
         const pct = Math.min(100, Math.round((t / total) * 100));
         setBar('burnBar', pct);
-        $('burnMsg').textContent = `Rendering frame-exact subtitles… ${fmt(t)} / ${fmt(total)} (${pct}%)`;
+        $('burnMsg').textContent = `Rendering ${fmt(t)} / ${fmt(total)} (${pct}%)`;
       }
 
-      // Prefer frame-accurate requestVideoFrameCallback when available
+      // Frame-accurate drawing using requestVideoFrameCallback when supported
       let lastDraw = 0;
       if (expV && 'requestVideoFrameCallback' in expV) {
         const onFrame = (now, meta) => {
           if (burnCancel) return;
-          const vt = meta && typeof meta.mediaTime === 'number' ? meta.mediaTime : expV.currentTime;
-          drawAtTime(vt, true);
-          if (!expV.ended && !audioDone) vfcId = expV.requestVideoFrameCallback(onFrame);
+          const vt = (meta && typeof meta.mediaTime === 'number') ? meta.mediaTime : expV.currentTime;
+          drawAt(vt);
+          if (!expV.ended && !audioDone) {
+            vfcId = expV.requestVideoFrameCallback(onFrame);
+          }
         };
         vfcId = expV.requestVideoFrameCallback(onFrame);
       }
@@ -716,41 +970,45 @@ Welcome to the video.
         const now = performance.now();
         if (now - lastDraw > 33) {
           lastDraw = now;
-          if (!(expV && 'requestVideoFrameCallback' in expV)) {
-            const t = expV ? expV.currentTime : Math.max(0, actx.currentTime - t0);
-            drawAtTime(t, false);
-          } else if (!expV || expV.readyState < 2) {
-            drawAtTime(Math.max(0, actx.currentTime - t0), false);
+          if (!expV || !('requestVideoFrameCallback' in expV) || expV.readyState < 2) {
+            const t = expV && expV.readyState >= 2
+              ? expV.currentTime
+              : Math.max(0, actx.currentTime - t0);
+            drawAt(t);
           }
         }
         if (!audioDone || (expV && !expV.ended)) raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
 
+      // Wait for finish
       await new Promise(res => {
         const int = setInterval(() => {
-          if (burnCancel || (audioDone && (!expV || expV.ended))) { clearInterval(int); res(); }
+          if (burnCancel || (audioDone && (!expV || expV.ended))) {
+            clearInterval(int);
+            res();
+          }
         }, 150);
       });
 
-      // Allow final subtitle frame to render briefly
-      await new Promise(r => setTimeout(r, 180));
+      // Let final frame render briefly
+      await new Promise(r => setTimeout(r, 160));
       if (raf) cancelAnimationFrame(raf);
       if (vfcId && expV && expV.cancelVideoFrameCallback) {
-        try { expV.cancelVideoFrameCallback(vfcId); } catch (e) {}
+        try { expV.cancelVideoFrameCallback(vfcId); } catch {}
       }
-      try { srcNode.stop(); } catch (e) {}
+      try { srcNode.stop(); } catch {}
       if (rec.state !== 'inactive') rec.stop();
       await doneRec;
 
-      if (burnCancel) { $('burnMsg').textContent = 'Rendering cancelled.'; return; }
+      if (burnCancel) { $('burnMsg').textContent = 'Cancelled.'; return; }
 
       const ext = mime.includes('mp4') ? 'mp4' : 'webm';
       const blob = new Blob(outChunks, { type: mime || 'video/webm' });
       if (!blob.size) throw new Error('Recorded video is empty. Try 480p or a shorter clip.');
 
       const dlUrl = URL.createObjectURL(blob);
-      const name = (file.name || 'video').replace(/\.[^.]+$/, '') + '-subtitled.' + ext;
+      const name = file.name.replace(/\.[^.]+$/, '') + '-sub.' + ext;
 
       const a = document.createElement('a');
       a.href = dlUrl; a.download = name;
@@ -764,39 +1022,42 @@ Welcome to the video.
       setBar('burnBar', 100);
       $('burnMsg').textContent = 'Done ✓ ' + (blob.size / 1048576).toFixed(1) + ' MB';
     } catch (e) {
-      showErr('burnErr', 'Render failed: ' + (e.message || e));
+      showErr('burnErr', 'Render failed: ' + (e && e.message ? e.message : e));
     } finally {
-      try { if (raf) cancelAnimationFrame(raf); } catch (e) {}
-      try { if (vfcId && expV && expV.cancelVideoFrameCallback) expV.cancelVideoFrameCallback(vfcId); } catch (e) {}
-      try { if (srcNode) srcNode.stop(); } catch (e) {}
-      try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
-      try { if (expV) { expV.pause(); expV.removeAttribute('src'); expV.load(); expV.remove(); } } catch (e) {}
-      try { if (actx) actx.close(); } catch (e) {}
-      try { wake?.release(); } catch (e) {}
-      burning = false; $('burnBtn').disabled = false; $('cancelBtn').hidden = true;
+      try { if (raf) cancelAnimationFrame(raf); } catch {}
+      try { if (vfcId && expV && expV.cancelVideoFrameCallback) expV.cancelVideoFrameCallback(vfcId); } catch {}
+      try { if (srcNode) srcNode.stop(); } catch {}
+      try { if (rec && rec.state !== 'inactive') rec.stop(); } catch {}
+      try { if (expV) { expV.pause(); expV.removeAttribute('src'); expV.load(); expV.remove(); } } catch {}
+      try { if (actx) actx.close(); } catch {}
+      try { wake?.release(); } catch {}
+      burning = false;
+      $('burnBtn').disabled = false;
+      $('cancelBtn').hidden = true;
     }
   };
 
+  /* ---------- 7. download SRT/VTT ---------- */
   function save(name, text) {
     const u = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     const a = document.createElement('a'); a.href = u; a.download = name;
-    a.click(); setTimeout(() => URL.revokeObjectURL(u), 1200);
+    a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
   }
-  const ts = (s, comma) => {
+  const ts = (s, c) => {
     s = Math.max(0, s || 0);
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
     const sec = Math.floor(s % 60), ms = Math.round((s - Math.floor(s)) * 1000);
-    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}${comma ? ',' : '.'}${String(ms).padStart(3,'0')}`;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}${c ? ',' : '.'}${String(ms).padStart(3,'0')}`;
   };
   $('dlSrt').onclick = () => {
     if (!chunks.length) return;
-    const name = (file?.name || 'sub').replace(/\.[^.]+$/, '') + '.srt';
-    save(name, chunks.map((c, i) => `${i + 1}\n${ts(c.start, true)} --> ${ts(c.end, true)}\n${c.text}\n`).join('\n'));
+    save((file?.name || 'sub').replace(/\.[^.]+$/, '') + '.srt',
+      chunks.map((c, i) => `${i + 1}\n${ts(c.start, true)} --> ${ts(c.end, true)}\n${c.text}\n`).join('\n'));
   };
   $('dlVtt').onclick = () => {
     if (!chunks.length) return;
-    const name = (file?.name || 'sub').replace(/\.[^.]+$/, '') + '.vtt';
-    save(name, 'WEBVTT\n\n' + chunks.map(c => `${ts(c.start, false)} --> ${ts(c.end, false)}\n${c.text}\n`).join('\n'));
+    save((file?.name || 'sub').replace(/\.[^.]+$/, '') + '.vtt',
+      'WEBVTT\n\n' + chunks.map(c => `${ts(c.start, false)} --> ${ts(c.end, false)}\n${c.text}\n`).join('\n'));
   };
 })();
 </script>
