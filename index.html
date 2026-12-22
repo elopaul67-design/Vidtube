@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Subtitle Studio — Automatic Subtitles & Burned Video</title>
+<title>Subtitle Studio — API Automatic Subtitles & Burned Video</title>
 <style>
   *{box-sizing:border-box;}
   [hidden]{display:none !important;}
@@ -14,7 +14,7 @@
   }
   html,body{height:100%;}
   body{
-    margin:0; min-height:100vh; padding:20px 12px 90px; color:var(--text);
+    margin:0; min-height:100vh; padding:18px 10px 90px; color:var(--text);
     font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
     background:
       radial-gradient(1200px 600px at 12% -12%, rgba(108,140,255,.20), transparent 60%),
@@ -24,15 +24,15 @@
   .app{max-width:980px;margin:0 auto;}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 
-  .head{display:flex;gap:14px;align-items:center;margin-bottom:18px;}
+  .head{display:flex;gap:12px;align-items:center;margin-bottom:16px;}
   .logo{
-    width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:grid;place-items:center;
+    width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;
     background:linear-gradient(135deg,var(--accent),var(--accent-2));
     box-shadow:0 8px 26px rgba(108,140,255,.35);
   }
   .logo svg{width:22px;height:22px;}
   .head h1{margin:0;font-size:19px;letter-spacing:-.2px;}
-  .head p{margin:2px 0 0;font-size:12.5px;color:var(--muted);}
+  .head p{margin:2px 0 0;font-size:12px;color:var(--muted);}
 
   .card{
     background:linear-gradient(180deg,var(--panel),var(--panel-2));
@@ -43,22 +43,22 @@
 
   .drop{
     display:block;border:1.5px dashed var(--line);border-radius:14px;
-    padding:30px 16px;text-align:center;cursor:pointer;
+    padding:28px 14px;text-align:center;cursor:pointer;
     transition:.18s ease;background:rgba(255,255,255,.015);
   }
   .drop:hover,.drop.drag{border-color:var(--accent);background:rgba(108,140,255,.09);}
-  .drop svg{width:36px;height:36px;stroke:var(--accent);opacity:.9;}
-  .drop h2{margin:10px 0 6px;font-size:16px;font-weight:600;}
-  .drop p{margin:0;font-size:12.5px;color:var(--muted);}
+  .drop svg{width:34px;height:34px;stroke:var(--accent);opacity:.9;}
+  .drop h2{margin:10px 0 5px;font-size:15.5px;font-weight:600;}
+  .drop p{margin:0;font-size:12px;color:var(--muted);}
   .drop .browse{
-    display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;
+    display:inline-block;margin-top:12px;padding:9px 16px;border-radius:10px;
     background:rgba(108,140,255,.16);border:1px solid rgba(108,140,255,.4);
-    color:var(--text);font-size:13.5px;font-weight:600;
+    color:var(--text);font-size:13px;font-weight:600;
   }
 
   .file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
   .badge{
-    font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
+    font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
     padding:4px 10px;border-radius:999px;
     background:rgba(51,214,192,.14);color:var(--accent-2);
     border:1px solid rgba(51,214,192,.28);
@@ -67,18 +67,24 @@
   .fname{font-size:14px;font-weight:600;word-break:break-all;}
   .fmeta{font-size:12px;color:var(--muted);}
 
-  .controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;}
-  @media (max-width:720px){ .controls{grid-template-columns:1fr;} }
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;}
+  @media (max-width:650px){ .controls{grid-template-columns:1fr;} }
+  .controls-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;margin-top:10px;}
+  @media (max-width:720px){ .controls-3{grid-template-columns:1fr;} }
+
   label.field{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-weight:600;}
+  select, input[type="text"], input[type="password"]{
+    width:100%;padding:10px 12px;border-radius:11px;background:#0d1422;color:var(--text);
+    border:1px solid var(--line);font-size:13.5px;outline:none;
+  }
   select{
-    width:100%;padding:11px 12px;border-radius:11px;background:#0d1422;color:var(--text);
-    border:1px solid var(--line);font-size:13.5px;outline:none;appearance:none;
+    appearance:none;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238fa0bd' stroke-width='2'><path d='M1 4l5 5 5-5'/></svg>");
     background-repeat:no-repeat;background-position:right 12px center;
   }
-  select:focus{border-color:var(--accent);}
+  select:focus, input:focus{border-color:var(--accent);}
 
-  .toggle{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none;padding-bottom:10px;}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none;padding-bottom:4px;}
   .toggle input{display:none;}
   .track{width:38px;height:22px;border-radius:999px;background:#1d2740;border:1px solid var(--line);position:relative;transition:.18s;flex:0 0 38px;}
   .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#5a6b8c;transition:.18s;}
@@ -86,12 +92,12 @@
   .toggle input:checked + .track::after{left:18px;background:var(--accent);}
 
   .btn{
-    border:0;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600;
-    padding:12px 18px;color:#fff;background:linear-gradient(135deg,var(--accent),#8f7dff);
+    border:0;border-radius:12px;cursor:pointer;font-size:13.5px;font-weight:600;
+    padding:11px 16px;color:#fff;background:linear-gradient(135deg,var(--accent),#8f7dff);
     box-shadow:0 8px 22px rgba(108,140,255,.32);transition:.16s ease;white-space:nowrap;
   }
   .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none;}
-  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);box-shadow:none;font-weight:500;padding:9px 14px;font-size:13px;}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);box-shadow:none;font-weight:500;padding:8px 13px;font-size:12.5px;}
   .btn.ghost:hover:not(:disabled){border-color:var(--accent);background:rgba(108,140,255,.1);}
   .btn.burn{
     background:linear-gradient(135deg,#19c37d,#0ea5a4);
@@ -125,10 +131,10 @@
   .result-head h3{margin:0;font-size:15px;}
   .actions{display:flex;gap:8px;flex-wrap:wrap;}
   .transcript{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;}
-  .cue{display:flex;gap:12px;padding:8px 10px;border-radius:10px;transition:.13s;border-left:2px solid transparent;}
+  .cue{display:flex;gap:10px;padding:8px 10px;border-radius:10px;transition:.13s;border-left:2px solid transparent;}
   .cue:hover{background:rgba(108,140,255,.09);border-left-color:var(--accent);}
   .cue.active{background:rgba(108,140,255,.14);border-left-color:var(--accent);}
-  .cue .t{font-size:11px;color:var(--accent-2);font-variant-numeric:tabular-nums;flex:0 0 84px;padding-top:3px;font-weight:600;}
+  .cue .t{font-size:11px;color:var(--accent-2);font-variant-numeric:tabular-nums;flex:0 0 80px;padding-top:3px;font-weight:600;}
   .cue .x{
     font-size:14px;line-height:1.45;flex:1;outline:none;
     background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 4px;
@@ -160,6 +166,13 @@
     background:rgba(25,195,125,.18);border:1px solid rgba(25,195,125,.45);
     color:#7df3c4;font-size:13.5px;font-weight:600;text-decoration:none;
   }
+  .api-box{
+    margin-top:12px;padding:13px;border-radius:12px;
+    background:rgba(108,140,255,.06);border:1px solid rgba(108,140,255,.22);
+  }
+  .api-box h4{margin:0 0 10px;font-size:13px;color:var(--accent-2);}
+  .api-row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;}
+  @media (max-width:720px){ .api-row{grid-template-columns:1fr;} }
   footer{text-align:center;font-size:12px;color:#5b6a86;margin-top:24px;}
 </style>
 </head>
@@ -175,7 +188,7 @@
     </div>
     <div>
       <h1>Subtitle Studio</h1>
-      <p>Upload video/audio → Automatic subtitles → Download video with subtitles burned in.</p>
+      <p>Upload video/audio → API automatic subtitles → Download video with subtitles burned in.</p>
     </div>
   </header>
 
@@ -208,31 +221,76 @@
         <select id="lang"></select>
       </div>
       <div>
-        <label class="field" for="model">AI model (automatic subtitles)</label>
-        <select id="model">
-          <option value="Xenova/whisper-tiny" selected>Fast — Whisper Tiny (~40 MB)</option>
-          <option value="Xenova/whisper-base">Balanced — Whisper Base (~75 MB)</option>
-        </select>
-      </div>
-      <div>
-        <label class="field" for="hostSel">Model server</label>
-        <select id="hostSel">
-          <option value="auto" selected>Auto (recommended)</option>
-          <option value="https://hf-mirror.com/">hf-mirror.com (faster in some regions)</option>
-          <option value="https://huggingface.co/">huggingface.co</option>
+        <label class="field" for="engineMode">Subtitle engine</label>
+        <select id="engineMode">
+          <option value="api" selected>Cloud Speech API (fast, recommended for mobile)</option>
+          <option value="local">In-browser AI (Offline WASM)</option>
         </select>
       </div>
     </div>
 
-    <div style="margin-top:12px;">
-      <label class="toggle" title="Translate speech into English">
-        <input type="checkbox" id="translate" />
-        <span class="track"></span>
-        <span>Translate speech to English</span>
-      </label>
+    <!-- API CONFIG -->
+    <div class="api-box" id="apiBox">
+      <h4>Speech API settings</h4>
+      <div class="api-row">
+        <div>
+          <label class="field" for="providerSel">API Provider</label>
+          <select id="providerSel">
+            <option value="groq" selected>Groq Whisper API (fast + free tier)</option>
+            <option value="openai">OpenAI Whisper API</option>
+            <option value="custom">Custom / Proxy Endpoint</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="apiKey">API Key</label>
+          <input type="password" id="apiKey" placeholder="gsk_... or sk-..." autocomplete="off" />
+        </div>
+        <div>
+          <label class="field" for="apiModel">Model</label>
+          <input type="text" id="apiModel" value="whisper-large-v3-turbo" />
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label class="field" for="apiEndpoint">Endpoint URL (auto-filled; change for proxy/custom)</label>
+        <input type="text" id="apiEndpoint" value="https://api.groq.com/openai/v1/audio/transcriptions" />
+      </div>
+      <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+        <label class="toggle" title="Translate speech into English">
+          <input type="checkbox" id="translate" />
+          <span class="track"></span>
+          <span>Translate speech to English</span>
+        </label>
+        <label class="toggle" title="Remember API key in this browser">
+          <input type="checkbox" id="rememberKey" />
+          <span class="track"></span>
+          <span>Remember key in browser</span>
+        </label>
+      </div>
     </div>
 
-    <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <!-- LOCAL AI OPTIONS -->
+    <div class="api-box hidden" id="localBox">
+      <h4>Offline WASM settings</h4>
+      <div class="controls-3" style="margin-top:0;">
+        <div>
+          <label class="field" for="model">AI model</label>
+          <select id="model">
+            <option value="Xenova/whisper-tiny" selected>Fast — Whisper Tiny (~40 MB)</option>
+            <option value="Xenova/whisper-base">Balanced — Whisper Base (~75 MB)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="hostSel">Model server</label>
+          <select id="hostSel">
+            <option value="auto" selected>Auto (recommended)</option>
+            <option value="https://hf-mirror.com/">hf-mirror.com</option>
+            <option value="https://huggingface.co/">huggingface.co</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
       <button class="btn" id="go">Generate automatic subtitles</button>
       <button class="btn ghost" id="loadSubBtn">Load .SRT / .VTT file</button>
       <input class="sr-only" type="file" id="subFileInput" accept=".srt,.vtt,text/plain,text/vtt" />
@@ -270,7 +328,7 @@
       </div>
       <p class="note">
         Burns the current subtitles directly into the video frames and keeps the original audio.
-        Rendering happens in real time (1 min video ≈ 1 min render). Output: <code>.webm</code>.
+        Rendering happens in real time (1 min video ≈ 1 min render). Output: <code>.webm</code> (or <code>.mp4</code> if supported).
       </p>
 
       <div class="progress-wrap hidden" id="burnProgressWrap">
@@ -305,7 +363,7 @@
     <p class="note">Click a subtitle text to edit it. Edits are used for preview and burning into the video.</p>
   </section>
 
-  <footer>Runs in your browser · Audio is never uploaded to a server</footer>
+  <footer>Runs in your browser · Media is only sent to the API provider you configure</footer>
 </div>
 
 <script>
@@ -316,7 +374,10 @@
   const drop = $("drop"), fileInput = $("fileInput");
   const studio = $("studio"), playerCard = $("playerCard"), resultCard = $("resultCard");
   const fileName = $("fileName"), fileMeta = $("fileMeta"), fileBadge = $("fileBadge");
-  const langSel = $("lang"), modelSel = $("model"), hostSel = $("hostSel"), translateChk = $("translate");
+  const langSel = $("lang"), engineMode = $("engineMode"), translateChk = $("translate");
+  const apiBox = $("apiBox"), localBox = $("localBox");
+  const providerSel = $("providerSel"), apiKey = $("apiKey"), apiModel = $("apiModel"), apiEndpoint = $("apiEndpoint"), rememberKey = $("rememberKey");
+  const modelSel = $("model"), hostSel = $("hostSel");
   const goBtn = $("go"), resetBtn = $("reset"), loadSubBtn = $("loadSubBtn"), subFileInput = $("subFileInput");
   const addCueBtn = $("addCueBtn");
   const progressWrap = $("progressWrap"), bar = $("bar"), barFill = bar.querySelector("i");
@@ -356,6 +417,56 @@
     const o = document.createElement("option");
     o.value = pair[0]; o.textContent = pair[1];
     langSel.appendChild(o);
+  });
+
+  // Load saved key
+  try {
+    const saved = localStorage.getItem("substudio_api_key");
+    if (saved) {
+      apiKey.value = saved;
+      rememberKey.checked = true;
+    }
+  } catch (e) {}
+
+  rememberKey.addEventListener("change", function () {
+    try {
+      if (rememberKey.checked) localStorage.setItem("substudio_api_key", apiKey.value.trim());
+      else localStorage.removeItem("substudio_api_key");
+    } catch (e) {}
+  });
+
+  function syncProviderDefaults() {
+    const p = providerSel.value;
+    if (p === "groq") {
+      if (!apiEndpoint.value || /openai\.com/.test(apiEndpoint.value)) {
+        apiEndpoint.value = "https://api.groq.com/openai/v1/audio/transcriptions";
+      }
+      if (!apiModel.value || apiModel.value === "whisper-1") {
+        apiModel.value = "whisper-large-v3-turbo";
+      }
+      if (!apiKey.placeholder || apiKey.placeholder.indexOf("sk-") === 0) {
+        apiKey.placeholder = "gsk_... (console.groq.com/keys)";
+      }
+    } else if (p === "openai") {
+      apiEndpoint.value = "https://api.openai.com/v1/audio/transcriptions";
+      apiModel.value = "whisper-1";
+      apiKey.placeholder = "sk-... (platform.openai.com/api-keys)";
+    } else {
+      apiKey.placeholder = "Optional or proxy key";
+      if (!apiEndpoint.value) apiEndpoint.value = "https://your-worker.workers.dev/transcribe";
+    }
+  }
+  providerSel.addEventListener("change", syncProviderDefaults);
+  syncProviderDefaults();
+
+  engineMode.addEventListener("change", function () {
+    if (engineMode.value === "api") {
+      apiBox.classList.remove("hidden");
+      localBox.classList.add("hidden");
+    } else {
+      apiBox.classList.add("hidden");
+      localBox.classList.remove("hidden");
+    }
   });
 
   let file = null, audioData = null, duration = 0, chunks = [];
@@ -535,6 +646,199 @@
     mediaEl.ontimeupdate = function () { if (!isPlaying) syncSubtitle(); };
   }
 
+  /* ===================== WAV ENCODER FOR API ===================== */
+  function encodeWav16k(float32, sampleRate) {
+    const sr = sampleRate || 16000;
+    const buffer = new ArrayBuffer(44 + float32.length * 2);
+    const view = new DataView(buffer);
+    function writeStr(off, str) {
+      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    }
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + float32.length * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, float32.length * 2, true);
+    let offset = 44;
+    for (let i = 0; i < float32.length; i++, offset += 2) {
+      let s = Math.max(-1, Math.min(1, float32[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([view], { type: "audio/wav" });
+  }
+
+  function parseApiResponse(respText, chunkOffset, chunkDuration) {
+    let data = null;
+    try { data = JSON.parse(respText); } catch (e) {}
+
+    if (data) {
+      // Whisper verbose_json segments
+      if (Array.isArray(data.segments) && data.segments.length) {
+        return data.segments.map(function (s) {
+          return {
+            start: (s.start || 0) + chunkOffset,
+            end: (s.end || s.start + 2) + chunkOffset,
+            text: (s.text || "").trim()
+          };
+        }).filter(function (c) { return c.text; });
+      }
+      // Whisper.cpp / custom chunks
+      if (Array.isArray(data.chunks) && data.chunks.length) {
+        return data.chunks.map(function (c) {
+          const ts = c.timestamp || [];
+          return {
+            start: (ts[0] != null ? ts[0] : 0) + chunkOffset,
+            end: (ts[1] != null ? ts[1] : (ts[0] || 0) + 3) + chunkOffset,
+            text: (c.text || "").trim()
+          };
+        }).filter(function (c) { return c.text; });
+      }
+      // Plain text fallback -> evenly distribute sentences
+      if (data.text) {
+        return splitPlainTextIntoCues(data.text, chunkOffset, chunkDuration || 10);
+      }
+    }
+
+    // SRT / VTT text fallback
+    if (/-->/.test(respText)) {
+      const parsed = /^\s*WEBVTT/i.test(respText) ? parseVTT(respText) : parseSRT(respText);
+      return parsed.map(function (c) {
+        return { start: c.start + chunkOffset, end: c.end + chunkOffset, text: c.text };
+      });
+    }
+
+    if (respText && respText.trim()) {
+      return splitPlainTextIntoCues(respText.trim(), chunkOffset, chunkDuration || 10);
+    }
+    return [];
+  }
+
+  function splitPlainTextIntoCues(text, offset, totalDur) {
+    const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
+    const sentences = parts.map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!sentences.length) return [];
+    const per = Math.max(1.5, totalDur / sentences.length);
+    return sentences.map(function (s, i) {
+      const start = offset + i * per;
+      const end = offset + Math.min(totalDur, (i + 1) * per);
+      return { start: start, end: end, text: s };
+    });
+  }
+
+  async function transcribeWithApi() {
+    let endpoint = apiEndpoint.value.trim();
+    const provider = providerSel.value;
+    const key = apiKey.value.trim();
+    const model = apiModel.value.trim() || (provider === "groq" ? "whisper-large-v3-turbo" : "whisper-1");
+    const language = langSel.value || "";
+    const wantTranslate = translateChk.checked;
+
+    if (!endpoint) throw new Error("Please enter the API endpoint URL.");
+    if (provider !== "custom" && !key) {
+      throw new Error("Please enter your API key (or switch Provider to Custom / Proxy Endpoint).");
+    }
+
+    // Switch transcriptions <-> translations endpoint if OpenAI/Groq
+    if (provider !== "custom") {
+      if (wantTranslate) endpoint = endpoint.replace(/\/audio\/transcriptions\b/i, "/audio/translations");
+      else endpoint = endpoint.replace(/\/audio\/translations\b/i, "/audio/transcriptions");
+    }
+
+    setStatus("Encoding audio to 16 kHz WAV…", "");
+    const wavBlob = encodeWav16k(audioData, 16000);
+    const wavMB = wavBlob.size / 1048576;
+
+    // Chunk if > 20 MB (~10.5 min of 16k mono wav)
+    const maxBytes = 20 * 1048576;
+    const bytesPerSample = 2;
+    const samplesPerChunk = Math.floor((maxBytes - 44) / bytesPerSample);
+    const totalSamples = audioData.length;
+
+    const allChunks = [];
+    let offsetSamples = 0;
+    let partIndex = 1;
+    const totalParts = Math.max(1, Math.ceil(totalSamples / samplesPerChunk));
+
+    while (offsetSamples < totalSamples) {
+      const endSample = Math.min(totalSamples, offsetSamples + samplesPerChunk);
+      const slice = audioData.subarray(offsetSamples, endSample);
+      const chunkStartSec = offsetSamples / 16000;
+      const chunkDurSec = slice.length / 16000;
+
+      setIndeterminate();
+      setStatus(
+        totalParts > 1
+          ? "Uploading & transcribing part " + partIndex + " / " + totalParts + "…"
+          : "Uploading audio to API (" + wavMB.toFixed(1) + " MB)…",
+        "0s"
+      );
+
+      const partWav = (totalParts === 1) ? wavBlob : encodeWav16k(slice, 16000);
+      const form = new FormData();
+      form.append("file", partWav, "audio_" + partIndex + ".wav");
+      form.append("model", model);
+      form.append("response_format", "verbose_json");
+      if (language) form.append("language", language);
+      if (wantTranslate && provider === "custom") form.append("task", "translate");
+
+      const headers = {};
+      if (key) headers["Authorization"] = "Bearer " + key;
+
+      const t0 = Date.now();
+      const tick = setInterval(function () {
+        statusRight.textContent = Math.round((Date.now() - t0) / 1000) + "s";
+      }, 400);
+
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: headers,
+          body: form
+        });
+      } catch (netErr) {
+        clearInterval(tick);
+        throw new Error(
+          "Network/CORS error contacting the API (" + endpoint + "). " +
+          "If you selected Groq or a third-party host that blocks browser CORS, use a small proxy endpoint (Cloudflare Worker / Netlify Function) and set Provider = Custom. Details: " +
+          (netErr && netErr.message ? netErr.message : netErr)
+        );
+      }
+      clearInterval(tick);
+
+      const respText = await res.text();
+      if (!res.ok) {
+        let detail = respText;
+        try {
+          const j = JSON.parse(respText);
+          detail = (j.error && (j.error.message || j.error)) || respText;
+        } catch (e) {}
+        if (res.status === 401) throw new Error("API 401 Unauthorized: Invalid API key. " + detail);
+        if (res.status === 429) throw new Error("API 429 Rate limit / quota exceeded. Wait a moment or check billing. " + detail);
+        if (res.status === 413) throw new Error("API 413 File too large. " + detail);
+        throw new Error("API error " + res.status + ": " + detail);
+      }
+
+      const parsed = parseApiResponse(respText, chunkStartSec, chunkDurSec);
+      parsed.forEach(function (c) { allChunks.push(c); });
+
+      offsetSamples = endSample;
+      partIndex++;
+      const pct = Math.round((offsetSamples / totalSamples) * 100);
+      setProgress(pct);
+    }
+
+    return allChunks;
+  }
+
   /* ===================== LOAD SRT / VTT ===================== */
   loadSubBtn.addEventListener("click", function () { subFileInput.click(); });
   subFileInput.addEventListener("change", async function (e) {
@@ -607,108 +911,57 @@
     resultCard.classList.remove("hidden");
   });
 
-  /* ===================== ENGINE + MIRROR LOADING ===================== */
+  /* ===================== LOCAL WASM ENGINE FALLBACK ===================== */
   const SCRIPT_CDNS = [
     "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
     "https://fastly.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
     "https://gcore.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://cdn.jsdmirror.com/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://unpkg.com/@xenova/transformers@2.17.2/dist/transformers.min.js",
-    "https://esm.sh/@xenova/transformers@2.17.2"
+    "https://unpkg.com/@xenova/transformers@2.17.2/dist/transformers.min.js"
   ];
-
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       const s = document.createElement("script");
-      s.src = src;
-      s.async = true;
-      const timer = setTimeout(function () {
-        s.remove();
-        reject(new Error("Timeout loading " + src));
-      }, 15000);
+      s.src = src; s.async = true;
+      const timer = setTimeout(function () { s.remove(); reject(new Error("Timeout " + src)); }, 15000);
       s.onload = function () {
         clearTimeout(timer);
-        if (window.transformers && typeof window.transformers.pipeline === "function") {
-          resolve(src);
-        } else {
-          reject(new Error("Script loaded but did not initialize engine: " + src));
-        }
+        if (window.transformers && typeof window.transformers.pipeline === "function") resolve(src);
+        else reject(new Error("Script loaded but engine missing"));
       };
-      s.onerror = function () {
-        clearTimeout(timer);
-        reject(new Error("Network error loading " + src));
-      };
+      s.onerror = function () { clearTimeout(timer); reject(new Error("Failed " + src)); };
       document.head.appendChild(s);
     });
   }
-
-  async function loadEsm(src) {
-    const mod = await import(/* webpackIgnore: true */ src);
-    const T = mod && (mod.default || mod);
-    if (T && typeof T.pipeline === "function") {
-      window.transformers = T;
-      return T;
-    }
-    throw new Error("ESM module missing pipeline: " + src);
-  }
-
   let enginePromise = null;
   async function ensureEngine() {
-    if (window.transformers && typeof window.transformers.pipeline === "function") {
-      return window.transformers;
-    }
+    if (window.transformers && window.transformers.pipeline) return window.transformers;
     if (enginePromise) return enginePromise;
-
     enginePromise = (async function () {
       const errors = [];
       for (let i = 0; i < SCRIPT_CDNS.length; i++) {
-        const src = SCRIPT_CDNS[i];
-        try {
-          if (/esm\.sh/i.test(src)) {
-            return await loadEsm(src);
-          }
-          await loadScript(src);
-          return window.transformers;
-        } catch (e) {
-          errors.push(e.message || String(e));
-        }
+        try { await loadScript(SCRIPT_CDNS[i]); return window.transformers; }
+        catch (e) { errors.push(e.message); }
       }
       enginePromise = null;
-      throw new Error(
-        "Could not load the speech engine. Tried all CDN mirrors. Details: " + errors.join(" | ")
-      );
+      throw new Error("Could not load local WASM engine. " + errors.join(" | "));
     })();
-
     return enginePromise;
   }
-
   async function probeHost(base) {
     const url = base.replace(/\/+$/, "") + "/Xenova/whisper-tiny/resolve/main/config.json";
     const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, 5000);
+    const timer = setTimeout(function () { ctrl.abort(); }, 4500);
     try {
-      const res = await fetch(url, { method: "GET", signal: ctrl.signal, cache: "no-store" });
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
       clearTimeout(timer);
-      if (!res.ok) return false;
-      const txt = await res.text();
-      return txt.indexOf("\"model_type\"") !== -1 || txt.indexOf("\"architectures\"") !== -1 || txt.indexOf("\"n_mels\"") !== -1;
-    } catch (e) {
-      clearTimeout(timer);
-      return false;
-    }
+      return res.ok;
+    } catch (e) { clearTimeout(timer); return false; }
   }
-
   async function chooseModelHost() {
     if (hostSel.value && hostSel.value !== "auto") return hostSel.value;
-    const candidates = ["https://hf-mirror.com/", "https://huggingface.co/"];
-    for (let i = 0; i < candidates.length; i++) {
-      setStatus("Checking model server…", candidates[i].replace("https://", ""));
-      const ok = await probeHost(candidates[i]);
-      if (ok) return candidates[i];
-    }
-    return "https://hf-mirror.com/";
+    if (await probeHost("https://hf-mirror.com/")) return "https://hf-mirror.com/";
+    return "https://huggingface.co/";
   }
-
   function configureEnv(T, host) {
     T.env.allowLocalModels = false;
     T.env.useBrowserCache = true;
@@ -719,8 +972,6 @@
       }
     } catch (e) {}
   }
-
-  /* ===================== TRANSCRIBE ===================== */
   const dlProgress = new Map();
   function onModelProgress(p) {
     if (p && p.status === "progress" && p.total) {
@@ -729,99 +980,95 @@
       let sum = 0, n = 0;
       dlProgress.forEach(function (v) { sum += v; n++; });
       const pct = Math.round((sum / Math.max(n, 1)) * 100);
-      const mbLoaded = (p.loaded || 0) / 1048576;
-      const mbTotal = (p.total || 0) / 1048576;
       setProgress(pct);
-      setStatus(
-        "Downloading AI model… " + pct + "%",
-        mbTotal > 0 ? (mbLoaded.toFixed(1) + " / " + mbTotal.toFixed(1) + " MB") : ""
-      );
-    } else if (p && p.status === "ready") {
-      setProgress(100);
-    } else if (p && p.status === "initiate") {
-      setStatus("Starting model download…", "");
+      setStatus("Downloading AI model… " + pct + "%", p.loaded ? ((p.loaded / 1048576).toFixed(1) + " MB") : "");
     }
   }
+  async function transcribeWithLocal() {
+    const T = await ensureEngine();
+    const host = await chooseModelHost();
+    configureEnv(T, host);
+    const modelId = modelSel.value;
 
-  goBtn.addEventListener("click", run);
+    if (!transcriber || loadedModel !== modelId || loadedHost !== host) {
+      transcriber = null;
+      setStatus("Preparing local AI model…", host.replace("https://", ""));
+      transcriber = await T.pipeline("automatic-speech-recognition", modelId, {
+        quantized: true,
+        progress_callback: onModelProgress
+      });
+      loadedModel = modelId;
+      loadedHost = host;
+    }
 
-  async function run() {
+    setIndeterminate();
+    setStatus("Transcribing in browser…", "0s");
+    startTime = Date.now();
+    timerId = setInterval(function () {
+      statusRight.textContent = Math.round((Date.now() - startTime) / 1000) + "s";
+    }, 500);
+
+    const output = await transcriber(audioData, {
+      language: langSel.value || null,
+      task: translateChk.checked ? "translate" : "transcribe",
+      return_timestamps: true,
+      chunk_length_s: 30,
+      stride_length_s: 5
+    });
+
+    clearInterval(timerId); timerId = null;
+    const raw = (output && output.chunks && output.chunks.length)
+      ? output.chunks
+      : [{ timestamp: [0, duration], text: (output && output.text) || "" }];
+    return raw;
+  }
+
+  /* ===================== GENERATE SUBTITLES ===================== */
+  goBtn.addEventListener("click", async function () {
     if (!audioData) return;
     clearError();
     goBtn.disabled = true; resetBtn.disabled = true;
     showProgress(); setIndeterminate();
-    setStatus("Loading automatic subtitle engine…", "");
+    setStatus("Preparing automatic subtitles…", "");
     dlProgress.clear();
 
-    const modelId = modelSel.value;
-
     try {
-      const T = await ensureEngine();
-
-      const host = await chooseModelHost();
-      configureEnv(T, host);
-
-      if (!transcriber || loadedModel !== modelId || loadedHost !== host) {
-        transcriber = null;
-        setStatus("Preparing AI model…", host.replace("https://", ""));
-        transcriber = await T.pipeline("automatic-speech-recognition", modelId, {
-          quantized: true,
-          progress_callback: onModelProgress
-        });
-        loadedModel = modelId;
-        loadedHost = host;
+      let rawChunks;
+      if (engineMode.value === "api") {
+        rawChunks = await transcribeWithApi();
+      } else {
+        rawChunks = await transcribeWithLocal();
       }
 
-      setIndeterminate();
-      setStatus("Generating automatic subtitles…", "0s");
-      startTime = Date.now();
-      timerId = setInterval(function () {
-        statusRight.textContent = Math.round((Date.now() - startTime) / 1000) + "s";
-      }, 500);
-
-      const language = langSel.value || null;
-      const output = await transcriber(audioData, {
-        language: language,
-        task: translateChk.checked ? "translate" : "transcribe",
-        return_timestamps: true,
-        chunk_length_s: 30,
-        stride_length_s: 5
-      });
-
-      clearInterval(timerId); timerId = null;
-
-      const raw = (output && output.chunks && output.chunks.length)
-        ? output.chunks
-        : [{ timestamp: [0, duration], text: (output && output.text) || "" }];
-
-      chunks = normalizeChunks(raw, duration);
+      chunks = normalizeChunks(rawChunks, duration);
 
       if (!chunks.length) {
-        showError("No speech detected. Try another language, or load a .SRT / .VTT file.");
+        showError("No speech was detected. Try another language or check the audio.");
         setStatus("Done — nothing detected", "");
         return;
       }
 
       setProgress(100);
-      setStatus("Automatic subtitles ready ✓", chunks.length + " lines");
+      setStatus("Subtitles ready ✓", chunks.length + " lines");
       renderTranscript();
       resultCard.classList.remove("hidden");
       syncSubtitle();
     } catch (err) {
       console.error(err);
       if (timerId) { clearInterval(timerId); timerId = null; }
-      showError("Automatic subtitle failed: " + (err && err.message ? err.message : err));
+      showError(err && err.message ? err.message : String(err));
       setStatus("Failed", "");
     } finally {
       goBtn.disabled = false; resetBtn.disabled = false;
     }
-  }
+  });
 
   function normalizeChunks(raw, total) {
     const out = [];
     raw.forEach(function (c) {
       const ts = c.timestamp || [];
-      let start = ts[0], end = ts[1];
+      let start = (c.start != null ? c.start : ts[0]);
+      let end = (c.end != null ? c.end : ts[1]);
       const text = (c.text || "").trim();
       if (!text) return;
       if (start == null) start = out.length ? out[out.length - 1].end : 0;
@@ -859,9 +1106,7 @@
       x.contentEditable = "true";
       x.spellcheck = false;
       x.textContent = c.text;
-      x.addEventListener("input", function () {
-        chunks[i].text = x.textContent.trim();
-      });
+      x.addEventListener("input", function () { chunks[i].text = x.textContent.trim(); });
       x.addEventListener("focus", function () {
         if (mediaEl) {
           mediaEl.currentTime = c.start + 0.01;
@@ -880,9 +1125,7 @@
         syncSubtitle();
       });
 
-      row.appendChild(t);
-      row.appendChild(x);
-      row.appendChild(del);
+      row.appendChild(t); row.appendChild(x); row.appendChild(del);
       transcript.appendChild(row);
     });
   }
