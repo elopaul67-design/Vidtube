@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Subtitle Studio — Burn & Download Subtitled Video</title>
+<title>Subtitle Studio — Automatic Subtitles & Burned Video</title>
 <style>
   *{box-sizing:border-box;}
   [hidden]{display:none !important;}
@@ -14,7 +14,7 @@
   }
   html,body{height:100%;}
   body{
-    margin:0; min-height:100vh; padding:22px 12px 90px; color:var(--text);
+    margin:0; min-height:100vh; padding:20px 12px 90px; color:var(--text);
     font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
     background:
       radial-gradient(1200px 600px at 12% -12%, rgba(108,140,255,.20), transparent 60%),
@@ -24,34 +24,34 @@
   .app{max-width:980px;margin:0 auto;}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 
-  .head{display:flex;gap:14px;align-items:center;margin-bottom:20px;}
+  .head{display:flex;gap:14px;align-items:center;margin-bottom:18px;}
   .logo{
-    width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:grid;place-items:center;
+    width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:grid;place-items:center;
     background:linear-gradient(135deg,var(--accent),var(--accent-2));
     box-shadow:0 8px 26px rgba(108,140,255,.35);
   }
-  .logo svg{width:24px;height:24px;}
-  .head h1{margin:0;font-size:20px;letter-spacing:-.2px;}
-  .head p{margin:2px 0 0;font-size:13px;color:var(--muted);}
+  .logo svg{width:22px;height:22px;}
+  .head h1{margin:0;font-size:19px;letter-spacing:-.2px;}
+  .head p{margin:2px 0 0;font-size:12.5px;color:var(--muted);}
 
   .card{
     background:linear-gradient(180deg,var(--panel),var(--panel-2));
     border:1px solid var(--line);border-radius:var(--radius);
-    padding:18px;margin-bottom:16px;box-shadow:0 18px 40px rgba(0,0,0,.35);
+    padding:16px;margin-bottom:14px;box-shadow:0 18px 40px rgba(0,0,0,.35);
   }
   .hidden{display:none !important;}
 
   .drop{
     display:block;border:1.5px dashed var(--line);border-radius:14px;
-    padding:32px 16px;text-align:center;cursor:pointer;
+    padding:30px 16px;text-align:center;cursor:pointer;
     transition:.18s ease;background:rgba(255,255,255,.015);
   }
   .drop:hover,.drop.drag{border-color:var(--accent);background:rgba(108,140,255,.09);}
   .drop svg{width:36px;height:36px;stroke:var(--accent);opacity:.9;}
   .drop h2{margin:10px 0 6px;font-size:16px;font-weight:600;}
-  .drop p{margin:0;font-size:13px;color:var(--muted);}
+  .drop p{margin:0;font-size:12.5px;color:var(--muted);}
   .drop .browse{
-    display:inline-block;margin-top:14px;padding:10px 18px;border-radius:10px;
+    display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;
     background:rgba(108,140,255,.16);border:1px solid rgba(108,140,255,.4);
     color:var(--text);font-size:13.5px;font-weight:600;
   }
@@ -67,20 +67,20 @@
   .fname{font-size:14px;font-weight:600;word-break:break-all;}
   .fmeta{font-size:12px;color:var(--muted);}
 
-  .controls{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;}
-  @media (max-width:700px){ .controls{grid-template-columns:1fr;} }
-  label.field{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;}
+  @media (max-width:720px){ .controls{grid-template-columns:1fr;} }
+  label.field{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-weight:600;}
   select{
     width:100%;padding:11px 12px;border-radius:11px;background:#0d1422;color:var(--text);
-    border:1px solid var(--line);font-size:14px;outline:none;appearance:none;
+    border:1px solid var(--line);font-size:13.5px;outline:none;appearance:none;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238fa0bd' stroke-width='2'><path d='M1 4l5 5 5-5'/></svg>");
     background-repeat:no-repeat;background-position:right 12px center;
   }
   select:focus{border-color:var(--accent);}
 
-  .toggle{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none;padding-bottom:10px;}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none;padding-bottom:10px;}
   .toggle input{display:none;}
-  .track{width:38px;height:22px;border-radius:999px;background:#1d2740;border:1px solid var(--line);position:relative;transition:.18s;}
+  .track{width:38px;height:22px;border-radius:999px;background:#1d2740;border:1px solid var(--line);position:relative;transition:.18s;flex:0 0 38px;}
   .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#5a6b8c;transition:.18s;}
   .toggle input:checked + .track{background:rgba(108,140,255,.28);border-color:var(--accent);}
   .toggle input:checked + .track::after{left:18px;background:var(--accent);}
@@ -98,7 +98,7 @@
     box-shadow:0 8px 22px rgba(25,195,125,.30);
   }
 
-  .progress-wrap{margin-top:16px;}
+  .progress-wrap{margin-top:14px;}
   .bar{height:7px;border-radius:999px;background:#0d1422;overflow:hidden;border:1px solid var(--line);}
   .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .2s ease;}
   .bar.indet > i{width:38%;border-radius:999px;animation:slide 1.15s ease-in-out infinite;}
@@ -151,16 +151,16 @@
   }
   .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5;}
   .err{
-    color:var(--danger);font-size:13px;margin-top:12px;
+    color:var(--danger);font-size:12.5px;margin-top:12px;
     background:rgba(255,107,129,.09);border:1px solid rgba(255,107,129,.25);
-    padding:10px 12px;border-radius:10px;line-height:1.5;
+    padding:10px 12px;border-radius:10px;line-height:1.5;word-break:break-word;
   }
-  .banner{
-    font-size:13px;margin-bottom:14px;padding:10px 13px;border-radius:11px;
-    background:rgba(255,180,60,.10);border:1px solid rgba(255,180,60,.3);
-    color:#ffce7a;line-height:1.5;
+  .download-link{
+    display:inline-block;margin-top:10px;padding:10px 16px;border-radius:10px;
+    background:rgba(25,195,125,.18);border:1px solid rgba(25,195,125,.45);
+    color:#7df3c4;font-size:13.5px;font-weight:600;text-decoration:none;
   }
-  footer{text-align:center;font-size:12px;color:#5b6a86;margin-top:26px;}
+  footer{text-align:center;font-size:12px;color:#5b6a86;margin-top:24px;}
 </style>
 </head>
 <body>
@@ -175,12 +175,11 @@
     </div>
     <div>
       <h1>Subtitle Studio</h1>
-      <p>Upload video/audio → generate or load subtitles → download the video with subtitles burned in.</p>
+      <p>Upload video/audio → Automatic subtitles → Download video with subtitles burned in.</p>
     </div>
   </header>
 
-  <div id="engineBanner" class="banner hidden"></div>
-
+  <!-- 1. UPLOAD -->
   <section class="card">
     <label class="drop" id="drop" for="fileInput">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -195,6 +194,7 @@
            accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.mp4,.m4v,.webm,.mov,.mkv,.avi,.3gp" />
   </section>
 
+  <!-- 2. STUDIO -->
   <section class="card hidden" id="studio">
     <div class="file-row">
       <span class="badge" id="fileBadge">LOADING</span>
@@ -208,21 +208,32 @@
         <select id="lang"></select>
       </div>
       <div>
-        <label class="field" for="model">AI model (for auto-subtitles)</label>
+        <label class="field" for="model">AI model (automatic subtitles)</label>
         <select id="model">
           <option value="Xenova/whisper-tiny" selected>Fast — Whisper Tiny (~40 MB)</option>
           <option value="Xenova/whisper-base">Balanced — Whisper Base (~75 MB)</option>
         </select>
       </div>
+      <div>
+        <label class="field" for="hostSel">Model server</label>
+        <select id="hostSel">
+          <option value="auto" selected>Auto (recommended)</option>
+          <option value="https://hf-mirror.com/">hf-mirror.com (faster in some regions)</option>
+          <option value="https://huggingface.co/">huggingface.co</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
       <label class="toggle" title="Translate speech into English">
         <input type="checkbox" id="translate" />
         <span class="track"></span>
-        <span>Translate to English</span>
+        <span>Translate speech to English</span>
       </label>
     </div>
 
-    <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-      <button class="btn" id="go">Generate subtitles</button>
+    <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="btn" id="go">Generate automatic subtitles</button>
       <button class="btn ghost" id="loadSubBtn">Load .SRT / .VTT file</button>
       <input class="sr-only" type="file" id="subFileInput" accept=".srt,.vtt,text/plain,text/vtt" />
       <button class="btn ghost" id="addCueBtn">+ Add subtitle line</button>
@@ -240,6 +251,7 @@
     <div class="err hidden" id="errBox"></div>
   </section>
 
+  <!-- 3. PLAYER + BURN -->
   <section class="card hidden" id="playerCard">
     <div class="stage" id="stage">
       <video id="video" controls playsinline hidden></video>
@@ -258,7 +270,7 @@
       </div>
       <p class="note">
         Burns the current subtitles directly into the video frames and keeps the original audio.
-        Rendering happens in real time (a 1-minute video takes ~1 minute). Output: <code>.webm</code> video.
+        Rendering happens in real time (1 min video ≈ 1 min render). Output: <code>.webm</code>.
       </p>
 
       <div class="progress-wrap hidden" id="burnProgressWrap">
@@ -267,8 +279,9 @@
           <span id="burnStatus">Rendering video with subtitles…</span>
           <span id="burnRight">0%</span>
         </div>
-        <div style="margin-top:10px;">
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn ghost" id="cancelBurnBtn">Cancel rendering</button>
+          <a id="burnFallbackLink" class="download-link hidden" download>Save rendered video</a>
         </div>
       </div>
 
@@ -277,6 +290,7 @@
     </div>
   </section>
 
+  <!-- 4. TRANSCRIPT -->
   <section class="card hidden" id="resultCard">
     <div class="result-head">
       <h3 id="resultTitle">Subtitles (editable)</h3>
@@ -288,10 +302,10 @@
       </div>
     </div>
     <div class="transcript" id="transcript"></div>
-    <p class="note">Click a subtitle text to edit it. Edits are used both in preview and when burning into the video.</p>
+    <p class="note">Click a subtitle text to edit it. Edits are used for preview and burning into the video.</p>
   </section>
 
-  <footer>Runs in your browser · No server upload</footer>
+  <footer>Runs in your browser · Audio is never uploaded to a server</footer>
 </div>
 
 <script>
@@ -299,16 +313,10 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const engineBanner = $("engineBanner");
-  function banner(msg) {
-    engineBanner.textContent = msg;
-    engineBanner.classList.remove("hidden");
-  }
-
   const drop = $("drop"), fileInput = $("fileInput");
   const studio = $("studio"), playerCard = $("playerCard"), resultCard = $("resultCard");
   const fileName = $("fileName"), fileMeta = $("fileMeta"), fileBadge = $("fileBadge");
-  const langSel = $("lang"), modelSel = $("model"), translateChk = $("translate");
+  const langSel = $("lang"), modelSel = $("model"), hostSel = $("hostSel"), translateChk = $("translate");
   const goBtn = $("go"), resetBtn = $("reset"), loadSubBtn = $("loadSubBtn"), subFileInput = $("subFileInput");
   const addCueBtn = $("addCueBtn");
   const progressWrap = $("progressWrap"), bar = $("bar"), barFill = bar.querySelector("i");
@@ -320,6 +328,7 @@
   const burnBtn = $("burnBtn"), hqChk = $("hqChk");
   const burnProgressWrap = $("burnProgressWrap"), burnBar = $("burnBar"), burnBarFill = burnBar.querySelector("i");
   const burnStatus = $("burnStatus"), burnRight = $("burnRight"), cancelBurnBtn = $("cancelBurnBtn");
+  const burnFallbackLink = $("burnFallbackLink");
   const previewCanvas = $("previewCanvas"), burnErrBox = $("burnErrBox");
 
   const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -351,7 +360,7 @@
 
   let file = null, audioData = null, duration = 0, chunks = [];
   let objectUrl = null, mediaEl = null, isPlaying = false;
-  let transcriber = null, loadedModel = null, timerId = null, startTime = 0, activeCue = -1;
+  let transcriber = null, loadedModel = null, loadedHost = null, timerId = null, startTime = 0, activeCue = -1;
   let isAudioOnly = false;
   let burning = false, burnCancel = false;
 
@@ -418,6 +427,7 @@
     hideProgress(); clearError(); clearBurnError();
     burnProgressWrap.classList.add("hidden");
     previewCanvas.classList.add("hidden");
+    burnFallbackLink.classList.add("hidden");
     if (mediaEl) { mediaEl.pause(); mediaEl.removeAttribute("src"); mediaEl.load(); }
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     file = null; audioData = null; chunks = []; objectUrl = null; mediaEl = null;
@@ -597,11 +607,14 @@
     resultCard.classList.remove("hidden");
   });
 
-  /* ===================== LAZY AI ENGINE (FIXED: @huggingface/transformers) ===================== */
-  const CDNS = [
-    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.3.3",
-    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.3.3/dist/transformers.min.js",
-    "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js"
+  /* ===================== ENGINE + MIRROR LOADING ===================== */
+  const SCRIPT_CDNS = [
+    "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://fastly.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://gcore.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://cdn.jsdmirror.com/npm/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://unpkg.com/@xenova/transformers@2.17.2/dist/transformers.min.js",
+    "https://esm.sh/@xenova/transformers@2.17.2"
   ];
 
   function loadScript(src) {
@@ -609,51 +622,102 @@
       const s = document.createElement("script");
       s.src = src;
       s.async = true;
-      s.onload = function () { resolve(src); };
-      s.onerror = function () { reject(new Error("Failed to load " + src)); };
+      const timer = setTimeout(function () {
+        s.remove();
+        reject(new Error("Timeout loading " + src));
+      }, 15000);
+      s.onload = function () {
+        clearTimeout(timer);
+        if (window.transformers && typeof window.transformers.pipeline === "function") {
+          resolve(src);
+        } else {
+          reject(new Error("Script loaded but did not initialize engine: " + src));
+        }
+      };
+      s.onerror = function () {
+        clearTimeout(timer);
+        reject(new Error("Network error loading " + src));
+      };
       document.head.appendChild(s);
     });
   }
 
-  function configureEnv(T) {
-    if (!T || !T.env) return;
-    T.env.allowLocalModels = false;
-    T.env.useBrowserCache = false; // 禁用缓存，解决移动端缓存损坏导致的加载失败[reference:4]
-    try {
-      if (T.env.backends && T.env.backends.onnx && T.env.backends.onnx.wasm) {
-        T.env.backends.onnx.wasm.numThreads = 1; // 单线程，兼容移动端
-        T.env.backends.onnx.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.0/dist/"; // 显式指定 WASM 路径[reference:5]
-      }
-    } catch (e) {}
+  async function loadEsm(src) {
+    const mod = await import(/* webpackIgnore: true */ src);
+    const T = mod && (mod.default || mod);
+    if (T && typeof T.pipeline === "function") {
+      window.transformers = T;
+      return T;
+    }
+    throw new Error("ESM module missing pipeline: " + src);
   }
 
   let enginePromise = null;
   async function ensureEngine() {
-    if (window.transformers && window.transformers.pipeline) {
-      configureEnv(window.transformers);
+    if (window.transformers && typeof window.transformers.pipeline === "function") {
       return window.transformers;
     }
     if (enginePromise) return enginePromise;
 
     enginePromise = (async function () {
-      let lastErr = null;
-      for (let i = 0; i < CDNS.length; i++) {
+      const errors = [];
+      for (let i = 0; i < SCRIPT_CDNS.length; i++) {
+        const src = SCRIPT_CDNS[i];
         try {
-          await loadScript(CDNS[i]);
-          if (window.transformers && window.transformers.pipeline) {
-            configureEnv(window.transformers);
-            return window.transformers;
+          if (/esm\.sh/i.test(src)) {
+            return await loadEsm(src);
           }
-        } catch (e) { lastErr = e; }
+          await loadScript(src);
+          return window.transformers;
+        } catch (e) {
+          errors.push(e.message || String(e));
+        }
       }
       enginePromise = null;
       throw new Error(
-        "Could not load the AI speech engine. You can still use 'Load .SRT / .VTT file' or '+ Add subtitle line' to create subtitles and burn them into the video. (" +
-        (lastErr ? lastErr.message : "unknown") + ")"
+        "Could not load the speech engine. Tried all CDN mirrors. Details: " + errors.join(" | ")
       );
     })();
 
     return enginePromise;
+  }
+
+  async function probeHost(base) {
+    const url = base.replace(/\/+$/, "") + "/Xenova/whisper-tiny/resolve/main/config.json";
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 5000);
+    try {
+      const res = await fetch(url, { method: "GET", signal: ctrl.signal, cache: "no-store" });
+      clearTimeout(timer);
+      if (!res.ok) return false;
+      const txt = await res.text();
+      return txt.indexOf("\"model_type\"") !== -1 || txt.indexOf("\"architectures\"") !== -1 || txt.indexOf("\"n_mels\"") !== -1;
+    } catch (e) {
+      clearTimeout(timer);
+      return false;
+    }
+  }
+
+  async function chooseModelHost() {
+    if (hostSel.value && hostSel.value !== "auto") return hostSel.value;
+    const candidates = ["https://hf-mirror.com/", "https://huggingface.co/"];
+    for (let i = 0; i < candidates.length; i++) {
+      setStatus("Checking model server…", candidates[i].replace("https://", ""));
+      const ok = await probeHost(candidates[i]);
+      if (ok) return candidates[i];
+    }
+    return "https://hf-mirror.com/";
+  }
+
+  function configureEnv(T, host) {
+    T.env.allowLocalModels = false;
+    T.env.useBrowserCache = true;
+    T.env.remoteHost = host;
+    try {
+      if (T.env.backends && T.env.backends.onnx && T.env.backends.onnx.wasm) {
+        T.env.backends.onnx.wasm.numThreads = 1;
+      }
+    } catch (e) {}
   }
 
   /* ===================== TRANSCRIBE ===================== */
@@ -669,11 +733,13 @@
       const mbTotal = (p.total || 0) / 1048576;
       setProgress(pct);
       setStatus(
-        "Downloading model… " + pct + "%",
+        "Downloading AI model… " + pct + "%",
         mbTotal > 0 ? (mbLoaded.toFixed(1) + " / " + mbTotal.toFixed(1) + " MB") : ""
       );
     } else if (p && p.status === "ready") {
       setProgress(100);
+    } else if (p && p.status === "initiate") {
+      setStatus("Starting model download…", "");
     }
   }
 
@@ -684,27 +750,30 @@
     clearError();
     goBtn.disabled = true; resetBtn.disabled = true;
     showProgress(); setIndeterminate();
-    setStatus("Loading speech engine…", "");
+    setStatus("Loading automatic subtitle engine…", "");
     dlProgress.clear();
 
     const modelId = modelSel.value;
 
     try {
       const T = await ensureEngine();
-      const pipeline = T.pipeline;
 
-      if (!transcriber || loadedModel !== modelId) {
+      const host = await chooseModelHost();
+      configureEnv(T, host);
+
+      if (!transcriber || loadedModel !== modelId || loadedHost !== host) {
         transcriber = null;
-        setStatus("Preparing model…", "");
-        transcriber = await pipeline("automatic-speech-recognition", modelId, {
+        setStatus("Preparing AI model…", host.replace("https://", ""));
+        transcriber = await T.pipeline("automatic-speech-recognition", modelId, {
           quantized: true,
           progress_callback: onModelProgress
         });
         loadedModel = modelId;
+        loadedHost = host;
       }
 
       setIndeterminate();
-      setStatus("Transcribing audio…", "0s");
+      setStatus("Generating automatic subtitles…", "0s");
       startTime = Date.now();
       timerId = setInterval(function () {
         statusRight.textContent = Math.round((Date.now() - startTime) / 1000) + "s";
@@ -728,20 +797,20 @@
       chunks = normalizeChunks(raw, duration);
 
       if (!chunks.length) {
-        showError("No speech was detected. Try another language, or load a .SRT/.VTT file.");
+        showError("No speech detected. Try another language, or load a .SRT / .VTT file.");
         setStatus("Done — nothing detected", "");
         return;
       }
 
       setProgress(100);
-      setStatus("Subtitles ready ✓", chunks.length + " lines");
+      setStatus("Automatic subtitles ready ✓", chunks.length + " lines");
       renderTranscript();
       resultCard.classList.remove("hidden");
       syncSubtitle();
     } catch (err) {
       console.error(err);
       if (timerId) { clearInterval(timerId); timerId = null; }
-      showError("Transcription failed: " + (err && err.message ? err.message : err));
+      showError("Automatic subtitle failed: " + (err && err.message ? err.message : err));
       setStatus("Failed", "");
     } finally {
       goBtn.disabled = false; resetBtn.disabled = false;
@@ -933,13 +1002,14 @@
   async function burnAndDownload() {
     if (!file || burning) return;
     clearBurnError();
+    burnFallbackLink.classList.add("hidden");
 
     if (!chunks.length) {
-      showBurnError("Add or generate at least one subtitle line before downloading.");
+      showBurnError("Generate or add at least one subtitle line first.");
       return;
     }
     if (!("MediaRecorder" in window)) {
-      showBurnError("This browser does not support MediaRecorder for video export.");
+      showBurnError("This browser does not support MediaRecorder video export.");
       return;
     }
 
@@ -996,7 +1066,6 @@
       const tracks = [];
       videoStream.getVideoTracks().forEach(function (t) { tracks.push(t); });
 
-      let audioTrackAdded = false;
       try {
         const ACtx = window.AudioContext || window.webkitAudioContext;
         audioCtx = new ACtx();
@@ -1004,25 +1073,16 @@
         const srcNode = audioCtx.createMediaElementSource(expVideo);
         const dest = audioCtx.createMediaStreamDestination();
         srcNode.connect(dest);
-        dest.stream.getAudioTracks().forEach(function (t) {
-          tracks.push(t);
-          audioTrackAdded = true;
-        });
+        dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
       } catch (audioErr) {
-        console.warn("WebAudio capture failed, trying element captureStream:", audioErr);
         try {
           if (expVideo.captureStream) {
-            const ms = expVideo.captureStream();
-            ms.getAudioTracks().forEach(function (t) {
-              tracks.push(t);
-              audioTrackAdded = true;
-            });
+            expVideo.captureStream().getAudioTracks().forEach(function (t) { tracks.push(t); });
           }
         } catch (e2) {}
       }
 
       const outStream = new MediaStream(tracks);
-
       const mimeCandidates = [
         "video/webm;codecs=vp9,opus",
         "video/webm;codecs=vp8,opus",
@@ -1037,14 +1097,16 @@
           break;
         }
       }
-      if (!chosenMime) throw new Error("No supported MediaRecorder video format in this browser.");
+      if (!chosenMime) throw new Error("No supported MediaRecorder format in this browser.");
 
       const recordedChunks = [];
-      recorder = new MediaRecorder(outStream, { mimeType: chosenMime, videoBitsPerSecond: hq ? 3500000 : 1800000 });
+      recorder = new MediaRecorder(outStream, {
+        mimeType: chosenMime,
+        videoBitsPerSecond: hq ? 3500000 : 1800000
+      });
       recorder.ondataavailable = function (ev) {
         if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
       };
-
       const stoppedPromise = new Promise(function (resolve) {
         recorder.onstop = function () { resolve(); };
       });
@@ -1055,7 +1117,7 @@
       expVideo.volume = 1;
       expVideo.currentTime = 0;
       await expVideo.play().catch(function (e) {
-        throw new Error("Browser blocked video playback for rendering: " + (e && e.message ? e.message : e));
+        throw new Error("Browser blocked playback for rendering: " + (e && e.message ? e.message : e));
       });
 
       const totalDur = Math.max(expVideo.duration || duration || 1, 0.1);
@@ -1069,7 +1131,6 @@
           grad.addColorStop(1, "#1b2540");
           ctx.fillStyle = grad;
           ctx.fillRect(0, 0, outW, outH);
-
           ctx.fillStyle = "#8fa0bd";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -1092,9 +1153,7 @@
       };
 
       expVideo.onended = function () {
-        if (recorder && recorder.state !== "inactive") {
-          recorder.stop();
-        }
+        if (recorder && recorder.state !== "inactive") recorder.stop();
       };
 
       rafId = requestAnimationFrame(drawFrame);
@@ -1124,21 +1183,27 @@
       const outMime = chosenMime.split(";")[0];
       const ext = outMime.indexOf("mp4") !== -1 ? "mp4" : "webm";
       const blob = new Blob(recordedChunks, { type: outMime });
-      if (!blob.size) throw new Error("The recorded video is empty. Try a smaller video or lower quality setting.");
+      if (!blob.size) throw new Error("Recorded video is empty. Try lower quality or shorter file.");
 
       const url = URL.createObjectURL(blob);
+      const fname = baseName() + "-subtitled." + ext;
+
+      burnFallbackLink.href = url;
+      burnFallbackLink.download = fname;
+      burnFallbackLink.textContent = "Save rendered video (. " + ext + ", " + (blob.size / 1048576).toFixed(1) + " MB)";
+      burnFallbackLink.classList.remove("hidden");
+
       const a = document.createElement("a");
       a.href = url;
-      a.download = baseName() + "-subtitled." + ext;
+      a.download = fname;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 
       burnBarFill.style.width = "100%";
       burnRight.textContent = "100%";
-      burnStatus.textContent = "Downloaded ✓ (" + (blob.size / 1048576).toFixed(1) + " MB ." + ext + ")";
-
+      burnStatus.textContent = "Rendered ✓ (" + (blob.size / 1048576).toFixed(1) + " MB ." + ext + ")";
     } catch (err) {
       console.error(err);
       showBurnError("Could not burn subtitles into video: " + (err && err.message ? err.message : err));
