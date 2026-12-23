@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Video Subtitle Extractor & Burner</title>
+<title>Video Subtitle Extractor & MP4 Burner</title>
+<script src="https://cdn.jsdelivr.net/npm/fix-webm-duration@1.0.6/fix-webm-duration.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 <style>
   *{box-sizing:border-box}
   [hidden]{display:none!important}
@@ -33,7 +36,6 @@
   .btn.green{background:#19c37d}
   .btn.gray{background:#25324d}
   .btn.small{padding:7px 11px;font-size:12px}
-  .btn.active{outline:2px solid #33d6c0;background:#2a3a66}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   input,select,textarea{
     width:100%;padding:10px;border-radius:10px;border:1px solid #2a3752;
@@ -103,7 +105,7 @@
 <div class="wrap">
   <h1>Video Subtitle Extractor</h1>
   <span hidden id="keyPart">_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU</span>
-  <p class="sub">Select video → Extract subtitles → Translate → Select style → Download synced subtitled video</p>
+  <p class="sub">Select video → Extract subtitles → Translate → Select style → Download synced MP4</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -290,7 +292,7 @@ Welcome to the video.
     </div>
 
     <div class="row">
-      <button class="btn green" id="burnBtn">⬇ Download Video + Subtitles</button>
+      <button class="btn green" id="burnBtn">⬇ Download Video + Subtitles (Auto MP4)</button>
       <label style="display:flex;align-items:center;gap:6px;margin:0;color:#8fa0bd;font-size:12px">
         <input type="checkbox" id="hq" style="width:auto;margin:0"> 720p
       </label>
@@ -319,6 +321,7 @@ Welcome to the video.
 (() => {
   const $ = id => document.getElementById(id);
 
+  /* ===== API KEY assembled under title ===== */
   const KEY_HEAD = "gsk";
   const KEY_PART = "_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU";
   const EMBEDDED_KEY = KEY_HEAD + KEY_PART;
@@ -349,6 +352,7 @@ Welcome to the video.
   $('key').addEventListener('change', saveKeyIfNeeded);
   $('rememberKey').addEventListener('change', saveKeyIfNeeded);
 
+  /* ---------- helpers ---------- */
   function fmt(sec) {
     sec = Math.max(0, sec || 0);
     const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
@@ -926,7 +930,7 @@ Welcome to the video.
     });
   }
 
-  /* ===================== CANVAS DRAW (no background) ===================== */
+  /* ===================== CANVAS SUBTITLE ===================== */
   function drawSubtitleOnCanvas(ctx, ow, oh, text, st) {
     if (!text) return;
     const outText = st.uppercase ? text.toUpperCase() : text;
@@ -973,62 +977,98 @@ Welcome to the video.
     });
   }
 
-  /* ===================== WEBM DURATION FIX ===================== */
-  async function fixWebmDuration(blob, durationMs) {
+  function findSubtitleAt(t) {
+    for (let i = 0; i < chunks.length; i++) {
+      if (t >= chunks[i].start && t <= chunks[i].end) return chunks[i].text;
+    }
+    return '';
+  }
+
+  /* ===================== AUTO MP4 CONVERTER ===================== */
+  let ffmpegInstance = null;
+  let ffmpegLoaded = false;
+  let ffmpegLoadingPromise = null;
+
+  async function ensureFFmpeg() {
+    if (ffmpegLoaded && ffmpegInstance) return ffmpegInstance;
+    if (ffmpegLoadingPromise) return ffmpegLoadingPromise;
+
+    ffmpegLoadingPromise = (async () => {
+      if (!window.FFmpegWASM || !window.FFmpegWASM.FFmpeg) {
+        throw new Error('FFmpeg library not loaded.');
+      }
+      const { FFmpeg } = window.FFmpegWASM;
+      const ff = new FFmpeg();
+
+      ff.on('log', ({ message }) => {
+        if (message) console.log('[ffmpeg]', message);
+      });
+
+      await ff.load({
+        coreURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+        wasmURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+      });
+
+      ffmpegInstance = ff;
+      ffmpegLoaded = true;
+      return ff;
+    })();
+
     try {
-      const buf = await blob.arrayBuffer();
-      const u8 = new Uint8Array(buf);
-      const dv = new DataView(buf);
-
-      function readVint(pos, keepMarker) {
-        const first = u8[pos];
-        let len = 1, mask = 0x80;
-        while (len <= 8 && !(first & mask)) { len++; mask >>= 1; }
-        if (len > 8) return null;
-        let val = keepMarker ? first : (first & (mask - 1));
-        for (let i = 1; i < len; i++) val = val * 256 + u8[pos + i];
-        return { len, value: val };
-      }
-
-      function findId(pos, id) {
-        for (let i = pos; i < u8.length - 4; i++) {
-          if (u8[i] === ((id >> 24) & 0xFF) &&
-              u8[i + 1] === ((id >> 16) & 0xFF) &&
-              u8[i + 2] === ((id >> 8) & 0xFF) &&
-              u8[i + 3] === (id & 0xFF)) return i;
-        }
-        return -1;
-      }
-
-      // Info (0x1549A966), Duration (0x4489)
-      const infoPos = findId(0, 0x1549A966);
-      if (infoPos === -1) return blob;
-      const infoSizeV = readVint(infoPos + 4, false);
-      if (!infoSizeV) return blob;
-      const infoDataStart = infoPos + 4 + infoSizeV.len;
-      const infoDataEnd = infoSizeV.value === -1 ? u8.length : infoDataStart + infoSizeV.value;
-
-      const durPos = findId(infoDataStart, 0x4489);
-      if (durPos !== -1 && durPos < infoDataEnd) {
-        const durSizeV = readVint(durPos + 2, false);
-        if (durSizeV && (durSizeV.value === 8 || durSizeV.value === 4)) {
-          const valPos = durPos + 2 + durSizeV.len;
-          if (durSizeV.value === 8) dv.setFloat64(valPos, durationMs, false);
-          else dv.setFloat32(valPos, durationMs, false);
-          return new Blob([u8], { type: 'video/webm' });
-        }
-      }
-      return blob;
+      return await ffmpegLoadingPromise;
     } catch (e) {
-      return blob;
+      ffmpegLoadingPromise = null;
+      throw e;
     }
   }
 
-  /* ===================== BURN SYNCED + FIXED ===================== */
+  async function convertBlobToMp4(webmBlob, onProgress) {
+    const ff = await ensureFFmpeg();
+    const { fetchFile } = window.FFmpegUtil;
+
+    const inputName = 'input.webm';
+    const outputName = 'output.mp4';
+
+    await ff.writeFile(inputName, await fetchFile(webmBlob));
+
+    const progressHandler = ({ progress }) => {
+      if (typeof onProgress === 'function') {
+        const pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
+        onProgress(pct);
+      }
+    };
+    ff.on('progress', progressHandler);
+
+    try {
+      await ff.exec([
+        '-i', inputName,
+        '-c:v', 'libx264',
+        '-preset', 'ultrafast',
+        '-crf', '26',
+        '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac',
+        '-b:a', '128k',
+        '-movflags', '+faststart',
+        outputName
+      ]);
+    } finally {
+      try { ff.off('progress', progressHandler); } catch (e) {}
+    }
+
+    const data = await ff.readFile(outputName);
+    const mp4Blob = new Blob([data.buffer], { type: 'video/mp4' });
+
+    try { await ff.deleteFile(inputName); } catch (e) {}
+    try { await ff.deleteFile(outputName); } catch (e) {}
+
+    return mp4Blob;
+  }
+
+  /* ===================== BURN + AUTO MP4 ===================== */
   $('cancelBtn').onclick = () => { burnCancel = true; };
 
   $('burnBtn').onclick = async () => {
-    if (burning || !file || !audioBuf || !chunks.length) {
+    if (burning || !file || !chunks.length) {
       if (!chunks.length) showErr('burnErr', 'Extract or paste subtitles first.');
       return;
     }
@@ -1043,65 +1083,88 @@ Welcome to the video.
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 
-    let expV = null, actx = null, srcNode = null, rec = null, raf = null, intervalDraw = null;
+    let expV = null, actx = null, srcNode = null, dest = null, rec = null, raf = null, vfcId = null, drawTimer = null;
     try {
       const hq = $('hq').checked;
       const maxW = hq ? 1280 : 640, maxH = hq ? 720 : 360;
+
       let ow, oh, vw = 0, vh = 0;
+
+      const AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC();
+      await actx.resume().catch(() => {});
+      dest = actx.createMediaStreamDestination();
+
+      const tracks = [];
+      let useVideoAudio = false;
 
       if (!isAudio) {
         expV = document.createElement('video');
         expV.src = url;
         expV.playsInline = true;
-        expV.muted = true;
+        expV.setAttribute('playsinline', '');
         expV.preload = 'auto';
-        // Keep visible-size offscreen element so mobile decodes frames reliably
-        expV.style.cssText = 'position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;z-index:-2;pointer-events:none';
+        expV.muted = false;
+        expV.volume = 1;
+        expV.style.cssText = 'position:fixed;right:0;bottom:0;width:160px;height:90px;opacity:0.01;z-index:-1;pointer-events:none';
         document.body.appendChild(expV);
+
         await new Promise((res, rej) => {
-          expV.onloadedmetadata = () => { if (expV.readyState >= 2) res(); else expV.onloadeddata = () => res(); };
+          expV.onloadedmetadata = () => {
+            if (expV.readyState >= 2) res();
+            else expV.onloadeddata = () => res();
+          };
           expV.onerror = () => rej(new Error('Video load failed for export'));
         });
-        vw = expV.videoWidth || 16; vh = expV.videoHeight || 9;
+
+        expV.currentTime = 0;
+        await new Promise(res => {
+          let done = false;
+          const fin = () => { if (!done) { done = true; res(); } };
+          expV.onseeked = fin;
+          if (expV.readyState >= 2) setTimeout(fin, 100);
+          else expV.onloadeddata = fin;
+        });
+
+        vw = expV.videoWidth || 16;
+        vh = expV.videoHeight || 9;
         const sc = Math.min(1, maxW / vw, maxH / vh);
         ow = Math.max(2, Math.round((vw * sc) / 2) * 2);
         oh = Math.max(2, Math.round((vh * sc) / 2) * 2);
+
+        try {
+          srcNode = actx.createMediaElementSource(expV);
+          srcNode.connect(dest);
+          const silent = actx.createGain();
+          silent.gain.value = 0;
+          srcNode.connect(silent);
+          silent.connect(actx.destination);
+          useVideoAudio = true;
+        } catch (meErr) {
+          console.warn('MediaElementSource failed, fallback to AudioBuffer:', meErr);
+        }
       } else {
-        ow = Math.min(maxW, 640); oh = Math.min(maxH, 360);
+        ow = Math.min(maxW, 640);
+        oh = Math.min(maxH, 360);
       }
 
-      const cvs = $('canvas'); cvs.width = ow; cvs.height = oh;
+      if (!useVideoAudio) {
+        if (!audioBuf) throw new Error('No audio available to export.');
+        srcNode = actx.createBufferSource();
+        srcNode.buffer = audioBuf;
+        srcNode.connect(dest);
+        const silent = actx.createGain();
+        silent.gain.value = 0;
+        srcNode.connect(silent);
+        silent.connect(actx.destination);
+      }
+
+      const cvs = $('canvas');
+      cvs.width = ow; cvs.height = oh;
       const ctx = cvs.getContext('2d');
-      const vStream = cvs.captureStream(30);
-      const tracks = [...vStream.getVideoTracks()];
 
-      const AC = window.AudioContext || window.webkitAudioContext;
-      actx = new AC();
-      await actx.resume().catch(() => {});
-      const dest = actx.createMediaStreamDestination();
-      srcNode = actx.createBufferSource();
-      srcNode.buffer = audioBuf;
-      srcNode.connect(dest);
-      tracks.push(...dest.stream.getAudioTracks());
-
-      // Prefer WebM VP8/Opus (Android compatible); fallback mp4 only if webm unsupported
-      const mimes = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
-      const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
-      const outChunks = [];
-      rec = new MediaRecorder(new MediaStream(tracks), {
-        mimeType: mime, videoBitsPerSecond: hq ? 2600000 : 1100000, audioBitsPerSecond: 128000
-      });
-      rec.ondataavailable = e => { if (e.data?.size) outChunks.push(e.data); };
-      const doneRec = new Promise(res => rec.onstop = res);
-
-      const total = Math.max(audioBuf.duration, 0.5);
-      let videoStarted = false;
-      let vOffset = 0;
-      let aStartCtx = 0;
-
-      const drawOnce = (forceT) => {
-        const t = forceT != null ? forceT : (expV && !expV.ended ? expV.currentTime : (aStartCtx ? actx.currentTime - aStartCtx : 0));
-        const clamped = Math.min(total, Math.max(0, t));
+      function renderFrame(t) {
+        const clamped = Math.max(0, Math.min(dur || (expV ? expV.duration : dur) || 1, t));
 
         if (expV && expV.readyState >= 2) {
           ctx.drawImage(expV, 0, 0, ow, oh);
@@ -1114,139 +1177,186 @@ Welcome to the video.
           ctx.fillText(file ? file.name : 'Audio', ow / 2, oh * 0.28);
         }
 
-        let text = '';
-        for (let i = 0; i < chunks.length; i++) {
-          if (clamped >= chunks[i].start && clamped <= chunks[i].end) { text = chunks[i].text; break; }
-        }
+        const text = findSubtitleAt(clamped);
         drawSubtitleOnCanvas(ctx, ow, oh, text, subStyle);
 
+        const total = Math.max((expV && isFinite(expV.duration) ? expV.duration : dur) || 1, 0.5);
         const pct = Math.min(100, Math.round((clamped / total) * 100));
         setBar('burnBar', pct);
         $('burnMsg').textContent = `Rendering synced subtitles… ${fmt(clamped)} / ${fmt(total)} (${pct}%)`;
-        return clamped;
-      };
+      }
 
-      // Draw initial frame before recorder starts
-      drawOnce(0);
-      await new Promise(r => setTimeout(r, 60));
+      renderFrame(0);
+      await new Promise(r => setTimeout(r, 80));
+
+      const vStream = cvs.captureStream(30);
+      vStream.getVideoTracks().forEach(t => tracks.push(t));
+      dest.stream.getAudioTracks().forEach(t => tracks.push(t));
+
+      const outStream = new MediaStream(tracks);
+
+      const mimes = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/webm;codecs=vp9,opus',
+        'video/mp4'
+      ];
+      let mime = '';
+      for (const m of mimes) {
+        if (MediaRecorder.isTypeSupported(m)) { mime = m; break; }
+      }
+      if (!mime) throw new Error('No supported MediaRecorder video format in this browser.');
+
+      const outChunks = [];
+      rec = new MediaRecorder(outStream, {
+        mimeType: mime,
+        videoBitsPerSecond: hq ? 2800000 : 1200000,
+        audioBitsPerSecond: 128000
+      });
+      rec.ondataavailable = e => { if (e.data && e.data.size > 0) outChunks.push(e.data); };
+      const doneRec = new Promise(res => { rec.onstop = res; });
+
+      let startActxTime = 0;
+
+      if (!useVideoAudio) {
+        startActxTime = actx.currentTime;
+        srcNode.start(0);
+      }
 
       if (expV) {
         expV.currentTime = 0;
-        await new Promise(r => setTimeout(r, 80));
-        expV.playbackRate = 1;
-        await expV.play().catch(() => {});
-        // Wait until video actually advances
-        const waitStart = Date.now();
-        while (expV.currentTime < 0.02 && Date.now() - waitStart < 1500) {
-          drawOnce(0);
-          await new Promise(r => setTimeout(r, 25));
-        }
-        vOffset = expV.currentTime;
+        const p = expV.play();
+        rec.start();
+        await p.catch(err => {
+          throw new Error('Browser blocked video playback for rendering: ' + (err && err.message ? err.message : err));
+        });
+      } else {
+        rec.start();
       }
 
-      rec.start(1000);
-      aStartCtx = actx.currentTime;
-      // Start audio from the exact video offset for perfect speech sync
-      srcNode.start(0, Math.min(vOffset, Math.max(0, audioBuf.duration - 0.05)));
-      videoStarted = true;
-
-      let lastDraw = 0;
-      const loop = () => {
-        if (burnCancel) return;
-        const now = performance.now();
-        if (now - lastDraw >= 30) {
-          lastDraw = now;
-
-          // Video is visual master; audio gently adjusts playbackRate to stay with video
-          if (expV && !expV.ended) {
-            const vt = expV.currentTime;
-            const audioPos = vOffset + (actx.currentTime - aStartCtx);
-            const drift = audioPos - vt; // positive = audio ahead
-            if (Math.abs(drift) > 0.04 && Math.abs(drift) < 1.5) {
-              // Adjust audio speed slightly to match video, never seek video
-              const newRate = Math.max(0.9, Math.min(1.1, 1 - drift * 0.15));
-              try { srcNode.playbackRate.value = newRate; } catch (e) {}
-            }
-            if (expV.paused && vt < total - 0.1) expV.play().catch(() => {});
+      if (expV && 'requestVideoFrameCallback' in expV) {
+        const onFrame = (now, meta) => {
+          if (burnCancel) return;
+          const vt = (meta && typeof meta.mediaTime === 'number') ? meta.mediaTime : expV.currentTime;
+          renderFrame(vt);
+          if (!expV.ended) {
+            vfcId = expV.requestVideoFrameCallback(onFrame);
           }
-          drawOnce();
-        }
+        };
+        vfcId = expV.requestVideoFrameCallback(onFrame);
+      }
 
-        const currentT = expV && !expV.ended ? expV.currentTime : (actx.currentTime - aStartCtx);
-        if (currentT >= total - 0.03 || burnCancel) {
-          return;
+      drawTimer = setInterval(() => {
+        if (burnCancel) return;
+        if (!expV) {
+          const t = startActxTime ? (actx.currentTime - startActxTime) : 0;
+          renderFrame(t);
+        } else if (!('requestVideoFrameCallback' in expV) || expV.readyState < 2) {
+          renderFrame(expV.currentTime);
         }
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-      intervalDraw = setInterval(() => {
-        if (!burnCancel && burning) {
-          const currentT = expV && !expV.ended ? expV.currentTime : (actx.currentTime - aStartCtx);
-          if (currentT < total - 0.05) drawOnce();
-        }
-      }, 40);
+      }, 33);
 
-      // Wait until end
+      const total = Math.max((expV && isFinite(expV.duration) ? expV.duration : (audioBuf ? audioBuf.duration : dur)) || 1, 0.5);
+
       await new Promise(res => {
         const int = setInterval(() => {
-          const currentT = expV && !expV.ended ? expV.currentTime : (actx.currentTime - aStartCtx);
-          if (burnCancel || currentT >= total - 0.03 || (expV && expV.ended)) {
-            clearInterval(int);
-            res();
+          if (burnCancel) { clearInterval(int); res(); return; }
+          if (expV) {
+            if (expV.ended || expV.currentTime >= total - 0.02) {
+              clearInterval(int); res();
+            }
+          } else {
+            const t = startActxTime ? (actx.currentTime - startActxTime) : total;
+            if (t >= total - 0.02) { clearInterval(int); res(); }
           }
-        }, 120);
+        }, 100);
       });
 
-      if (raf) cancelAnimationFrame(raf);
-      if (intervalDraw) clearInterval(intervalDraw);
-
-      // Draw final frames and flush recorder cleanly
-      drawOnce(total);
-      await new Promise(r => setTimeout(r, 350));
-      drawOnce(total);
-      await new Promise(r => setTimeout(r, 150));
-
-      try { srcNode.stop(); } catch {}
-      if (rec.state !== 'inactive') {
-        try { rec.requestData(); } catch (e) {}
-        await new Promise(r => setTimeout(r, 120));
-        rec.stop();
+      if (burnCancel) {
+        try { if (expV) expV.pause(); } catch (e) {}
+        if (rec && rec.state !== 'inactive') rec.stop();
+        await doneRec;
+        $('burnMsg').textContent = 'Cancelled.';
+        return;
       }
+
+      renderFrame(total);
+      await new Promise(r => setTimeout(r, 200));
+
+      if (vfcId && expV && expV.cancelVideoFrameCallback) {
+        try { expV.cancelVideoFrameCallback(vfcId); } catch (e) {}
+      }
+      if (drawTimer) { clearInterval(drawTimer); drawTimer = null; }
+
+      try { if (!useVideoAudio && srcNode) srcNode.stop(); } catch (e) {}
+      if (rec.state !== 'inactive') rec.stop();
       await doneRec;
 
-      if (burnCancel) { $('burnMsg').textContent = 'Cancelled.'; return; }
-
-      let blob = new Blob(outChunks, { type: mime || 'video/webm' });
+      let blob = new Blob(outChunks, { type: mime });
       if (!blob.size) throw new Error('Recorded video is empty. Try 480p or a shorter clip.');
 
-      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-      if (ext === 'webm') {
-        blob = await fixWebmDuration(blob, Math.round(total * 1000));
+      const rawExt = mime.includes('mp4') ? 'mp4' : 'webm';
+
+      if (rawExt === 'webm' && typeof ysFixWebmDuration === 'function') {
+        try {
+          blob = await new Promise(resolve => {
+            ysFixWebmDuration(blob, Math.round(total * 1000), fixed => resolve(fixed || blob));
+          });
+        } catch (e) {}
       }
 
-      const dlUrl = URL.createObjectURL(blob);
-      const name = file.name.replace(/\.[^.]+$/, '') + '-sub.' + ext;
+      // ===== AUTO CONVERT TO MP4 =====
+      let finalBlob = blob;
+      let finalExt = rawExt;
+
+      if (rawExt !== 'mp4') {
+        $('burnMsg').textContent = 'Auto-converting to MP4… (first time loads converter)';
+        $('burnRight') && ($('burnRight').textContent = '');
+        setBar('burnBar', 0);
+        try {
+          finalBlob = await convertBlobToMp4(blob, pct => {
+            setBar('burnBar', pct);
+            $('burnMsg').textContent = `Auto-converting to MP4… ${pct}%`;
+          });
+          finalExt = 'mp4';
+          setBar('burnBar', 100);
+        } catch (convErr) {
+          console.warn('Auto MP4 conversion failed, offering original:', convErr);
+          finalExt = rawExt;
+          $('burnMsg').textContent = 'Converted failed, offering original WebM.';
+        }
+      }
+
+      const dlUrl = URL.createObjectURL(finalBlob);
+      const name = file.name.replace(/\.[^.]+$/, '') + '-sub.' + finalExt;
+
       const a = document.createElement('a');
       a.href = dlUrl; a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
 
       const link = document.createElement('a');
       link.className = 'dl'; link.href = dlUrl; link.download = name;
-      link.textContent = `Save ${name} (${(blob.size / 1048576).toFixed(1)} MB)`;
+      link.textContent = `Save ${name} (${(finalBlob.size / 1048576).toFixed(1)} MB)`;
       $('dlWrap').appendChild(link);
 
-      setBar('burnBar', 100);
-      $('burnMsg').textContent = 'Done ✓ ' + (blob.size / 1048576).toFixed(1) + ' MB';
+      // If WebM fallback happened, also keep MP4 button retry? Show note.
+      if (finalExt === 'mp4') {
+        setBar('burnBar', 100);
+        $('burnMsg').textContent = 'Done ✓ MP4 ready — ' + (finalBlob.size / 1048576).toFixed(1) + ' MB';
+      } else {
+        $('burnMsg').textContent = 'Done ✓ ' + (finalBlob.size / 1048576).toFixed(1) + ' MB (' + finalExt + ')';
+      }
     } catch (e) {
       showErr('burnErr', 'Render failed: ' + (e && e.message ? e.message : e));
     } finally {
       if (raf) cancelAnimationFrame(raf);
-      if (intervalDraw) clearInterval(intervalDraw);
-      try { if (srcNode) srcNode.stop(); } catch {}
-      try { if (rec && rec.state !== 'inactive') rec.stop(); } catch {}
-      try { if (expV) { expV.pause(); expV.removeAttribute('src'); expV.load(); expV.remove(); } } catch {}
-      try { if (actx) actx.close(); } catch {}
-      try { wake?.release(); } catch {}
+      if (drawTimer) { clearInterval(drawTimer); drawTimer = null; }
+      if (vfcId && expV && expV.cancelVideoFrameCallback) { try { expV.cancelVideoFrameCallback(vfcId); } catch (e) {} }
+      try { if (srcNode && srcNode.stop) srcNode.stop(); } catch (e) {}
+      try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+      try { if (expV) { expV.pause(); expV.removeAttribute('src'); expV.load(); expV.remove(); } } catch (e) {}
+      try { if (actx) actx.close(); } catch (e) {}
+      try { wake?.release(); } catch (e) {}
       burning = false; $('burnBtn').disabled = false; $('cancelBtn').hidden = true;
     }
   };
