@@ -136,6 +136,7 @@
         <label for="lang">Spoken language (in video)</label>
         <select id="lang">
           <option value="">Auto-detect</option>
+          <option value="ht">Haitian Creole</option>
           <option value="en">English</option>
           <option value="fr">French</option>
           <option value="he">Hebrew</option>
@@ -154,6 +155,7 @@
         <label for="targetLang">Translate subtitles to</label>
         <select id="targetLang">
           <option value="">Same as spoken (no translation)</option>
+          <option value="ht">Haitian Creole</option>
           <option value="en">English</option>
           <option value="fr">French</option>
           <option value="he">Hebrew</option>
@@ -328,6 +330,7 @@ Welcome to the video.
   $('key').value = EMBEDDED_KEY;
 
   const LANG_NAMES = {
+    ht: "Haitian Creole",
     en: "English", fr: "French", he: "Hebrew", ar: "Arabic",
     es: "Spanish", de: "German", pt: "Portuguese", ru: "Russian",
     zh: "Chinese", ja: "Japanese", ko: "Korean", hi: "Hindi"
@@ -1311,7 +1314,6 @@ Welcome to the video.
 
       if (rawExt !== 'mp4') {
         $('burnMsg').textContent = 'Auto-converting to MP4… (first time loads converter)';
-        $('burnRight') && ($('burnRight').textContent = '');
         setBar('burnBar', 0);
         try {
           finalBlob = await convertBlobToMp4(blob, pct => {
@@ -1323,7 +1325,7 @@ Welcome to the video.
         } catch (convErr) {
           console.warn('Auto MP4 conversion failed, offering original:', convErr);
           finalExt = rawExt;
-          $('burnMsg').textContent = 'Converted failed, offering original WebM.';
+          $('burnMsg').textContent = 'Conversion failed, offering original WebM.';
         }
       }
 
@@ -1339,7 +1341,6 @@ Welcome to the video.
       link.textContent = `Save ${name} (${(finalBlob.size / 1048576).toFixed(1)} MB)`;
       $('dlWrap').appendChild(link);
 
-      // If WebM fallback happened, also keep MP4 button retry? Show note.
       if (finalExt === 'mp4') {
         setBar('burnBar', 100);
         $('burnMsg').textContent = 'Done ✓ MP4 ready — ' + (finalBlob.size / 1048576).toFixed(1) + ' MB';
