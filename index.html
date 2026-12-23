@@ -54,11 +54,15 @@
   .stage{position:relative;border-radius:12px;overflow:hidden;background:#000}
   video,audio{width:100%;display:block;max-height:380px}
   .cap{
-    position:absolute;left:0;right:0;bottom:12px;text-align:center;
-    font-size:17px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000;padding:0 12px;
-    pointer-events:none;
+    position:absolute;left:0;right:0;bottom:8%;
+    text-align:center;padding:0 5%;
+    font-size:17px;font-weight:700;color:#fff;
+    pointer-events:none;white-space:pre-wrap;line-height:1.25;
+    background:transparent;
+    -webkit-text-stroke: 1px #000;
+    paint-order: stroke fill;
+    text-shadow: 0 1px 3px rgba(0,0,0,.8);
   }
-  .cap span{background:rgba(0,0,0,.68);padding:4px 10px;border-radius:7px}
   .cue{
     display:flex;gap:10px;padding:8px;border-radius:8px;border-left:2px solid transparent;
     cursor:pointer;font-size:13.5px;
@@ -77,14 +81,22 @@
   .remember{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:#8fa0bd;cursor:pointer}
   .remember input{width:auto;margin:0}
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media (max-width:520px){ .two-col{grid-template-columns:1fr} }
+  .three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px}
+  @media (max-width:520px){ .two-col,.three-col{grid-template-columns:1fr} }
+  .style-box{
+    margin-top:14px;padding:12px;border-radius:12px;
+    background:rgba(108,140,255,.05);border:1px solid #24304a;
+  }
+  .style-title{font-size:12.5px;font-weight:700;color:#33d6c0;margin-bottom:6px}
+  input[type="range"]{padding:0;height:32px}
+  input[type="color"]{height:38px;padding:2px;cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Video Subtitle Extractor</h1>
   <span hidden id="keyPart">_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU</span>
-  <p class="sub">Upload video → Extract subtitles → Translate → Download video with subtitles</p>
+  <p class="sub">Upload video → Extract subtitles → Translate → Style → Download video with subtitles</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -179,12 +191,79 @@ Welcome to the video.
     </div>
   </div>
 
-  <!-- 3. PLAYER + BURN -->
+  <!-- 3. PLAYER + STYLE + BURN -->
   <div class="card" id="playerCard" hidden>
     <div class="stage" id="stage">
       <video id="video" controls playsinline hidden></video>
       <audio id="audio" controls hidden></audio>
-      <div class="cap" id="cap" hidden><span></span></div>
+      <div class="cap" id="cap" hidden></div>
+    </div>
+
+    <div class="style-box">
+      <div class="style-title">Subtitle style (no background — outline &amp; colors)</div>
+      <div class="two-col">
+        <div>
+          <label for="fontSel">Font</label>
+          <select id="fontSel">
+            <option value="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">System UI (default)</option>
+            <option value="Arial, Helvetica, sans-serif">Arial</option>
+            <option value="Verdana, Geneva, sans-serif">Verdana</option>
+            <option value="Tahoma, sans-serif">Tahoma</option>
+            <option value="Trebuchet MS, sans-serif">Trebuchet MS</option>
+            <option value="Impact, Charcoal, sans-serif">Impact</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="Times New Roman, Times, serif">Times New Roman</option>
+            <option value="Courier New, Courier, monospace">Courier New</option>
+            <option value="Comic Sans MS, cursive">Comic Sans MS</option>
+          </select>
+        </div>
+        <div>
+          <label for="posSel">Display position</label>
+          <select id="posSel">
+            <option value="bottom" selected>Bottom</option>
+            <option value="lower">Lower third</option>
+            <option value="middle">Middle</option>
+            <option value="top">Top</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label for="alignSel">Alignment</label>
+          <select id="alignSel">
+            <option value="center" selected>Center</option>
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+          </select>
+        </div>
+        <div>
+          <label for="sizeRange">Font size: <span id="sizeVal">5.5%</span></label>
+          <input id="sizeRange" type="range" min="3" max="10" step="0.5" value="5.5">
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div>
+          <label for="fontColor">Text color</label>
+          <input id="fontColor" type="color" value="#ffffff">
+        </div>
+        <div>
+          <label for="outlineColor">Outline color</label>
+          <input id="outlineColor" type="color" value="#000000">
+        </div>
+        <div>
+          <label for="outlineRange">Outline: <span id="outlineVal">4px</span></label>
+          <input id="outlineRange" type="range" min="0" max="10" step="1" value="4">
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <label class="remember"><input type="checkbox" id="boldChk" checked> Bold</label>
+        <label class="remember"><input type="checkbox" id="italicChk"> Italic</label>
+        <label class="remember"><input type="checkbox" id="upperChk"> UPPERCASE</label>
+        <label class="remember"><input type="checkbox" id="shadowChk"> Shadow</label>
+      </div>
     </div>
 
     <div class="row">
@@ -457,7 +536,82 @@ Welcome to the video.
     syncCap();
   }
 
-  /* ===================== TRANSLATION ENGINE (FIXED MODELS) ===================== */
+  /* ===================== SUBTITLE STYLE ===================== */
+  function getSubStyle() {
+    return {
+      fontFamily: $('fontSel').value,
+      color: $('fontColor').value,
+      outlineColor: $('outlineColor').value,
+      outline: Number($('outlineRange').value) || 0,
+      size: Number($('sizeRange').value) || 5.5,
+      bold: $('boldChk').checked,
+      italic: $('italicChk').checked,
+      uppercase: $('upperChk').checked,
+      shadow: $('shadowChk').checked,
+      pos: $('posSel').value,
+      align: $('alignSel').value
+    };
+  }
+
+  function applyStyleToPreview() {
+    const st = getSubStyle();
+    $('sizeVal').textContent = st.size.toFixed(1) + '%';
+    $('outlineVal').textContent = st.outline + 'px';
+
+    const cap = $('cap');
+    const stageH = $('stage').clientHeight || 220;
+    const fs = Math.max(11, Math.round(stageH * (st.size / 100)));
+
+    cap.style.fontFamily = st.fontFamily;
+    cap.style.color = st.color;
+    cap.style.fontSize = fs + 'px';
+    cap.style.fontWeight = st.bold ? '800' : '500';
+    cap.style.fontStyle = st.italic ? 'italic' : 'normal';
+    cap.style.textTransform = st.uppercase ? 'uppercase' : 'none';
+    cap.style.textAlign = st.align;
+    cap.style.lineHeight = '1.25';
+
+    const strokePx = st.outline;
+    if (strokePx > 0) {
+      cap.style.webkitTextStroke = strokePx + 'px ' + st.outlineColor;
+      cap.style.paintOrder = 'stroke fill';
+    } else {
+      cap.style.webkitTextStroke = '0px transparent';
+    }
+
+    if (st.shadow) {
+      cap.style.textShadow = '0 2px 6px rgba(0,0,0,.9)';
+    } else if (strokePx > 0) {
+      // soft dark edge for readability without shadow
+      cap.style.textShadow = '0 0 ' + Math.max(2, Math.round(fs * 0.12)) + 'px ' + st.outlineColor;
+    } else {
+      cap.style.textShadow = 'none';
+    }
+
+    // Position
+    cap.style.top = 'auto';
+    cap.style.bottom = 'auto';
+    cap.style.transform = 'none';
+    if (st.pos === 'top') {
+      cap.style.top = '8%';
+    } else if (st.pos === 'middle') {
+      cap.style.top = '50%';
+      cap.style.transform = 'translateY(-50%)';
+    } else if (st.pos === 'lower') {
+      cap.style.bottom = '20%';
+    } else {
+      cap.style.bottom = '8%';
+    }
+  }
+
+  ['fontSel','posSel','alignSel','sizeRange','fontColor','outlineColor','outlineRange',
+   'boldChk','italicChk','upperChk','shadowChk'].forEach(id => {
+    $(id).addEventListener('input', applyStyleToPreview);
+    $(id).addEventListener('change', applyStyleToPreview);
+  });
+  window.addEventListener('resize', applyStyleToPreview);
+
+  /* ===================== TRANSLATION ENGINE ===================== */
   async function groqChat(payload, key) {
     const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
     let res = null;
@@ -484,7 +638,6 @@ Welcome to the video.
     const batchSize = 35;
     const result = [];
 
-    // Active Groq chat models (fallback chain)
     const MODELS = [
       'openai/gpt-oss-120b',
       'qwen/qwen3-32b',
@@ -524,7 +677,6 @@ Welcome to the video.
           const res = await groqChat(payload, key);
           if (!res.ok) {
             const t = await res.text().catch(() => '');
-            // Try next model on model_not_found / decommissioned / rate limit
             if (res.status === 404 || res.status === 400 || res.status === 429 ||
                 /model_not_found|does not exist|decommission/i.test(t)) {
               lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`);
@@ -556,10 +708,7 @@ Welcome to the video.
         }
       }
 
-      if (!translated) {
-        throw lastErr || new Error('All translation models failed');
-      }
-
+      if (!translated) throw lastErr || new Error('All translation models failed');
       translated.forEach(c => result.push(c));
     }
 
@@ -613,12 +762,15 @@ Welcome to the video.
         $('video').src = url; $('video').hidden = false;
         $('audio').hidden = true; $('audio').removeAttribute('src');
         media = $('video');
+        media.onloadedmetadata = applyStyleToPreview;
       }
+      media.playbackRate = 1;
       media.ontimeupdate = syncCap;
       media.onseeked = syncCap;
       $('playerCard').hidden = false;
       $('extractBtn').disabled = false;
       $('msg').textContent = 'Ready · ' + fmt(dur);
+      applyStyleToPreview();
 
       if ($('pasteBox').value.trim()) {
         const parsed = parseSubtitles($('pasteBox').value, dur);
@@ -650,11 +802,14 @@ Welcome to the video.
           $('video').src = url; $('video').hidden = false;
           $('audio').hidden = true;
           media = $('video');
+          media.playbackRate = 1;
           media.ontimeupdate = syncCap;
           media.onseeked = syncCap;
+          media.onloadedmetadata = applyStyleToPreview;
           $('playerCard').hidden = false;
           $('extractBtn').disabled = false;
           $('msg').textContent = 'Video loaded (audio track not decodable) · ' + fmt(dur) + ' — paste subtitles below.';
+          applyStyleToPreview();
           return;
         } catch (e2) {}
       }
@@ -963,8 +1118,10 @@ Welcome to the video.
     const cap = $('cap');
     if (found >= 0) {
       cap.hidden = false;
-      cap.querySelector('span').textContent = chunks[found].text;
-    } else cap.hidden = true;
+      cap.textContent = chunks[found].text;
+    } else {
+      cap.hidden = true;
+    }
 
     if (found !== activeCue) {
       activeCue = found;
@@ -997,7 +1154,78 @@ Welcome to the video.
     });
   }
 
-  /* ---------- 6. burn subtitles into video & download ---------- */
+  /* ---------- canvas subtitle renderer (NO background, custom style) ---------- */
+  function drawSubtitleOnCanvas(ctx, ow, oh, text, st) {
+    if (!text) return;
+
+    let outText = st.uppercase ? text.toUpperCase() : text;
+    const fs = Math.max(12, Math.round(oh * (st.size / 100)));
+    const weight = st.bold ? '700' : '500';
+    const style = st.italic ? 'italic ' : '';
+    ctx.font = `${style}${weight} ${fs}px ${st.fontFamily}`;
+    ctx.textBaseline = 'middle';
+
+    const maxWidth = ow * 0.88;
+    const words = outText.split(/\s+/);
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+
+    const lh = Math.round(fs * 1.25);
+    const totalH = lines.length * lh;
+
+    let topY;
+    if (st.pos === 'top') topY = Math.round(oh * 0.08);
+    else if (st.pos === 'middle') topY = Math.round((oh - totalH) / 2);
+    else if (st.pos === 'lower') topY = Math.round(oh - oh * 0.20 - totalH);
+    else topY = Math.round(oh - oh * 0.08 - totalH);
+
+    let x;
+    if (st.align === 'left') { ctx.textAlign = 'left'; x = Math.round(ow * 0.06); }
+    else if (st.align === 'right') { ctx.textAlign = 'right'; x = Math.round(ow * 0.94); }
+    else { ctx.textAlign = 'center'; x = Math.round(ow / 2); }
+
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+
+    lines.forEach((l, i) => {
+      const y = topY + lh * i + lh / 2;
+
+      if (st.shadow) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = Math.max(3, Math.round(fs * 0.2));
+        ctx.shadowOffsetY = Math.max(1, Math.round(fs * 0.06));
+        if (st.outline > 0) {
+          ctx.lineWidth = st.outline;
+          ctx.strokeStyle = st.outlineColor;
+          ctx.strokeText(l, x, y);
+        }
+        ctx.fillStyle = st.color;
+        ctx.fillText(l, x, y);
+        ctx.restore();
+      } else {
+        if (st.outline > 0) {
+          ctx.lineWidth = st.outline;
+          ctx.strokeStyle = st.outlineColor;
+          ctx.strokeText(l, x, y);
+        }
+        ctx.fillStyle = st.color;
+        ctx.fillText(l, x, y);
+      }
+    });
+  }
+
+  /* ---------- 6. burn subtitles into video & download (synced) ---------- */
   $('cancelBtn').onclick = () => { burnCancel = true; };
 
   $('burnBtn').onclick = async () => {
@@ -1013,10 +1241,12 @@ Welcome to the video.
     $('burnBtn').disabled = true;
     setBar('burnBar', 0);
 
+    const subStyle = getSubStyle();
+
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 
-    let expV = null, actx = null, srcNode = null, rec = null, raf = null, vfcId = null;
+    let expV = null, actx = null, srcNode = null, rec = null, raf = null;
     try {
       const hq = $('hq').checked;
       const maxW = hq ? 1280 : 640, maxH = hq ? 720 : 360;
@@ -1028,10 +1258,14 @@ Welcome to the video.
         expV.playsInline = true;
         expV.muted = true;
         expV.preload = 'auto';
-        expV.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;right:0;bottom:0;z-index:-1;pointer-events:none';
+        // Keep a real visible size behind canvas so mobile Chrome does not throttle decoding
+        expV.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:360px;opacity:0.01;z-index:-2;pointer-events:none';
         document.body.appendChild(expV);
         await new Promise((res, rej) => {
-          expV.onloadedmetadata = res;
+          expV.onloadedmetadata = () => {
+            if (expV.readyState >= 2) res();
+            else expV.onloadeddata = () => res();
+          };
           expV.onerror = () => rej(new Error('Video load failed for export'));
         });
         vw = expV.videoWidth || 16;
@@ -1076,21 +1310,56 @@ Welcome to the video.
       const doneRec = new Promise(res => rec.onstop = res);
 
       const total = Math.max(audioBuf.duration, 0.5);
+
+      // Prepare video at time 0 before starting recorder
+      if (expV) {
+        expV.currentTime = 0;
+        await new Promise(r => setTimeout(r, 80));
+      }
+
       rec.start(500);
 
+      // Start audio and video together
       const t0 = actx.currentTime;
       srcNode.start(0);
       let audioDone = false;
       srcNode.onended = () => { audioDone = true; };
 
       if (expV) {
-        expV.currentTime = 0;
+        expV.playbackRate = 1;
         await expV.play().catch(() => {});
       }
 
-      function drawAt(t) {
-        t = Math.max(0, Math.min(total, t));
+      let lastDraw = 0;
+      let lastSeekFix = 0;
 
+      const drawLoop = () => {
+        if (burnCancel) return;
+
+        // MASTER CLOCK = audio clock (speech)
+        const t = Math.min(total, Math.max(0, actx.currentTime - t0));
+
+        // Force video frame to stay simultaneous with audio/speech
+        if (expV && !expV.ended) {
+          const vt = expV.currentTime;
+          const drift = vt - t;
+          const now = performance.now();
+
+          // If video is behind or ahead by > 70ms, snap video to audio time
+          if (Math.abs(drift) > 0.07 && !expV.seeking && (now - lastSeekFix > 180)) {
+            lastSeekFix = now;
+            try {
+              expV.currentTime = Math.min(total - 0.02, Math.max(0, t));
+            } catch (e) {}
+          }
+
+          // If browser paused video for any reason, resume it
+          if (expV.paused && t < total - 0.15) {
+            expV.play().catch(() => {});
+          }
+        }
+
+        // Draw video frame
         if (expV && expV.readyState >= 2) {
           ctx.drawImage(expV, 0, 0, ow, oh);
         } else {
@@ -1106,93 +1375,40 @@ Welcome to the video.
           ctx.fillText(file ? file.name : 'Audio', ow / 2, oh * 0.28);
         }
 
+        // Find subtitle at audio master time t
         let text = '';
         for (let i = 0; i < chunks.length; i++) {
-          if (t >= chunks[i].start && t <= chunks[i].end) { text = chunks[i].text; break; }
-        }
-
-        if (text) {
-          const fs = Math.max(16, Math.round(oh * 0.055));
-          ctx.font = `700 ${fs}px system-ui,sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-
-          const words = text.split(/\s+/), lines = [];
-          let line = '';
-          for (const w of words) {
-            const test = line ? line + ' ' + w : w;
-            if (ctx.measureText(test).width > ow * 0.86 && line) { lines.push(line); line = w; }
-            else line = test;
+          if (t >= chunks[i].start && t <= chunks[i].end) {
+            text = chunks[i].text;
+            break;
           }
-          if (line) lines.push(line);
-
-          const lh = Math.round(fs * 1.3);
-          const pad = Math.round(fs * 0.45);
-          const bh = lines.length * lh + pad * 2;
-          const by = oh - Math.round(oh * 0.06) - bh;
-
-          let maxW = 0;
-          lines.forEach(l => { maxW = Math.max(maxW, ctx.measureText(l).width); });
-          const bw = Math.min(ow * 0.94, maxW + pad * 2);
-          const bx = (ow - bw) / 2;
-
-          ctx.fillStyle = 'rgba(0,0,0,0.72)';
-          ctx.fillRect(bx, by, bw, bh);
-          ctx.fillStyle = '#fff';
-          ctx.shadowColor = 'rgba(0,0,0,0.9)';
-          ctx.shadowBlur = 5;
-          lines.forEach((l, i) => ctx.fillText(l, ow / 2, by + pad + lh * i + lh / 2));
-          ctx.shadowBlur = 0;
         }
+
+        drawSubtitleOnCanvas(ctx, ow, oh, text, subStyle);
 
         const pct = Math.min(100, Math.round((t / total) * 100));
         setBar('burnBar', pct);
-        $('burnMsg').textContent = `Rendering ${fmt(t)} / ${fmt(total)} (${pct}%)`;
-      }
+        $('burnMsg').textContent = `Rendering synced subtitles… ${fmt(t)} / ${fmt(total)} (${pct}%)`;
 
-      let lastDraw = 0;
-      if (expV && 'requestVideoFrameCallback' in expV) {
-        const onFrame = (now, meta) => {
-          if (burnCancel) return;
-          const vt = (meta && typeof meta.mediaTime === 'number') ? meta.mediaTime : expV.currentTime;
-          drawAt(vt);
-          if (!expV.ended && !audioDone) {
-            vfcId = expV.requestVideoFrameCallback(onFrame);
-          }
-        };
-        vfcId = expV.requestVideoFrameCallback(onFrame);
-      }
-
-      const loop = () => {
-        if (burnCancel) return;
-        const now = performance.now();
-        if (now - lastDraw > 33) {
-          lastDraw = now;
-          if (!expV || !('requestVideoFrameCallback' in expV) || expV.readyState < 2) {
-            const t = expV && expV.readyState >= 2
-              ? expV.currentTime
-              : Math.max(0, actx.currentTime - t0);
-            drawAt(t);
-          }
-        }
-        if (!audioDone || (expV && !expV.ended)) raf = requestAnimationFrame(loop);
+        if (t >= total - 0.02 || audioDone) return;
+        raf = requestAnimationFrame(drawLoop);
       };
-      raf = requestAnimationFrame(loop);
+
+      raf = requestAnimationFrame(drawLoop);
 
       await new Promise(res => {
         const int = setInterval(() => {
-          if (burnCancel || (audioDone && (!expV || expV.ended))) {
+          const t = actx.currentTime - t0;
+          if (burnCancel || audioDone || t >= total - 0.02) {
             clearInterval(int);
             res();
           }
-        }, 150);
+        }, 100);
       });
 
-      await new Promise(r => setTimeout(r, 160));
+      // Render final frame briefly
+      await new Promise(r => setTimeout(r, 120));
       if (raf) cancelAnimationFrame(raf);
-      if (vfcId && expV && expV.cancelVideoFrameCallback) {
-        try { expV.cancelVideoFrameCallback(vfcId); } catch {}
-      }
       try { srcNode.stop(); } catch {}
       if (rec.state !== 'inactive') rec.stop();
       await doneRec;
@@ -1221,7 +1437,6 @@ Welcome to the video.
       showErr('burnErr', 'Render failed: ' + (e && e.message ? e.message : e));
     } finally {
       try { if (raf) cancelAnimationFrame(raf); } catch {}
-      try { if (vfcId && expV && expV.cancelVideoFrameCallback) expV.cancelVideoFrameCallback(vfcId); } catch {}
       try { if (srcNode) srcNode.stop(); } catch {}
       try { if (rec && rec.state !== 'inactive') rec.stop(); } catch {}
       try { if (expV) { expV.pause(); expV.removeAttribute('src'); expV.load(); expV.remove(); } } catch {}
