@@ -212,7 +212,6 @@ Welcome to the video.
     <div class="style-box">
       <div class="style-title">Select Subtitle Style (no background box)</div>
 
-      <!-- Preset selection buttons -->
       <div class="chip-row" id="presetRow">
         <button class="chip active" data-preset="classic" type="button">Classic White</button>
         <button class="chip" data-preset="yellow" type="button">Yellow</button>
@@ -222,7 +221,6 @@ Welcome to the video.
         <button class="chip" data-preset="small" type="button">Small Lower</button>
       </div>
 
-      <!-- Tap-to-select position buttons -->
       <label>Select Position</label>
       <div class="chip-row" id="posRow">
         <button class="chip active" data-pos="bottom" type="button">Bottom</button>
@@ -231,7 +229,6 @@ Welcome to the video.
         <button class="chip" data-pos="top" type="button">Top</button>
       </div>
 
-      <!-- Tap-to-select alignment buttons -->
       <label>Select Alignment</label>
       <div class="chip-row" id="alignRow">
         <button class="chip" data-align="left" type="button">Left</button>
@@ -239,7 +236,6 @@ Welcome to the video.
         <button class="chip" data-align="right" type="button">Right</button>
       </div>
 
-      <!-- Tap-to-toggle style buttons -->
       <label>Select Style Options</label>
       <div class="chip-row" id="toggleRow">
         <button class="chip active" data-toggle="bold" type="button">Bold</button>
@@ -323,7 +319,6 @@ Welcome to the video.
 (() => {
   const $ = id => document.getElementById(id);
 
-  /* ===== API KEY: assembled in code ===== */
   const KEY_HEAD = "gsk";
   const KEY_PART = "_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU";
   const EMBEDDED_KEY = KEY_HEAD + KEY_PART;
@@ -341,7 +336,6 @@ Welcome to the video.
   let f32Data = null;
   let activeCue = -1;
 
-  /* ---------- media selection buttons ---------- */
   $('selectMediaBtn').onclick = () => $('file').click();
   $('selectSrtBtn').onclick = () => $('srtFile').click();
 
@@ -355,7 +349,6 @@ Welcome to the video.
   $('key').addEventListener('change', saveKeyIfNeeded);
   $('rememberKey').addEventListener('change', saveKeyIfNeeded);
 
-  /* ---------- helpers ---------- */
   function fmt(sec) {
     sec = Math.max(0, sec || 0);
     const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
@@ -420,7 +413,6 @@ Welcome to the video.
   function parseSubtitles(raw, totalDuration) {
     const text = (raw || '').replace(/\r/g, '').trim();
     if (!text) return [];
-
     if (text.includes('-->')) {
       const out = [];
       text.split(/\n\s*\n/).forEach(block => {
@@ -435,13 +427,11 @@ Welcome to the video.
       });
       if (out.length) return normalizeCues(out, totalDuration);
     }
-
     let parts = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
     if (parts.length <= 1) {
       parts = (text.match(/[^.!?\n]+[.!?]*/g) || [text]).map(s => s.trim()).filter(Boolean);
     }
     if (!parts.length) return [];
-
     const total = Math.max(1, totalDuration || parts.length * 2.5);
     const weights = parts.map(p => Math.max(8, p.length));
     const sumW = weights.reduce((a, b) => a + b, 0);
@@ -465,9 +455,7 @@ Welcome to the video.
         if (!isFinite(en) || en <= st) en = st + 0.12;
         return { text, start: st, end: en };
       }).filter(w => w.text);
-
       cleaned.sort((a, b) => a.start - b.start);
-
       if (cleaned.length) {
         const cues = [];
         let group = [], gStart = 0, gEnd = 0, gChars = 0;
@@ -482,7 +470,6 @@ Welcome to the video.
           cues.push({ start: gStart, end: gEnd, text: text.trim() });
           group = []; gChars = 0;
         };
-
         for (let i = 0; i < cleaned.length; i++) {
           const w = cleaned[i];
           const gapBefore = group.length ? (w.start - gEnd) : 0;
@@ -490,15 +477,7 @@ Welcome to the video.
           const wouldChars = gChars + w.text.length + 1;
           const prevText = group.length ? group[group.length - 1].text : '';
           const sentenceBreak = /[.!?…:]$/.test(prevText);
-
-          if (group.length && (
-              gapBefore > 0.42 ||
-              wouldDur > 2.4 ||
-              wouldChars > 42 ||
-              group.length >= 7 ||
-              sentenceBreak
-          )) flush();
-
+          if (group.length && (gapBefore > 0.42 || wouldDur > 2.4 || wouldChars > 42 || group.length >= 7 || sentenceBreak)) flush();
           if (!group.length) { gStart = w.start; gEnd = w.end; gChars = w.text.length; }
           else { gEnd = Math.max(gEnd, w.end); gChars += w.text.length + 1; }
           group.push(w);
@@ -507,15 +486,8 @@ Welcome to the video.
         if (cues.length) return normalizeCues(cues, totalDuration);
       }
     }
-
     if (Array.isArray(segments) && segments.length) {
-      const out = [];
-      segments.forEach(s => {
-        let st = Number(s.start) || 0, en = Number(s.end) || (st + 2);
-        const txt = (s.text || '').trim();
-        if (!txt) return;
-        out.push({ start: st, end: en, text: txt });
-      });
+      const out = segments.map(s => ({ start: Number(s.start) || 0, end: Number(s.end) || ((Number(s.start) || 0) + 2), text: (s.text || '').trim() })).filter(c => c.text);
       return normalizeCues(out, totalDuration);
     }
     return [];
@@ -533,7 +505,7 @@ Welcome to the video.
     syncCap();
   }
 
-  /* ===================== STYLE CONTROLS ===================== */
+  /* ===================== STYLE ===================== */
   function getSubStyle() {
     return {
       fontFamily: $('fontSel').value,
@@ -554,7 +526,6 @@ Welcome to the video.
     const st = getSubStyle();
     $('sizeVal').textContent = st.size.toFixed(1) + '%';
     $('outlineVal').textContent = st.outline + 'px';
-
     const cap = $('cap');
     const stageH = $('stage').clientHeight || 220;
     const fs = Math.max(11, Math.round(stageH * (st.size / 100)));
@@ -568,8 +539,6 @@ Welcome to the video.
     cap.style.textAlign = st.align;
     cap.style.lineHeight = '1.25';
     cap.style.background = 'transparent';
-    cap.style.boxShadow = 'none';
-    cap.style.borderRadius = '0';
     cap.style.padding = '0 5%';
 
     if (st.outline > 0) {
@@ -579,17 +548,11 @@ Welcome to the video.
       cap.style.webkitTextStroke = '0px transparent';
     }
 
-    if (st.shadow) {
-      cap.style.textShadow = '0 2px 6px rgba(0,0,0,.9)';
-    } else if (st.outline > 0) {
-      cap.style.textShadow = '0 0 ' + Math.max(2, Math.round(fs * 0.12)) + 'px ' + st.outlineColor;
-    } else {
-      cap.style.textShadow = 'none';
-    }
+    if (st.shadow) cap.style.textShadow = '0 2px 6px rgba(0,0,0,.9)';
+    else if (st.outline > 0) cap.style.textShadow = '0 0 ' + Math.max(2, Math.round(fs * 0.12)) + 'px ' + st.outlineColor;
+    else cap.style.textShadow = 'none';
 
-    cap.style.top = 'auto';
-    cap.style.bottom = 'auto';
-    cap.style.transform = 'none';
+    cap.style.top = 'auto'; cap.style.bottom = 'auto'; cap.style.transform = 'none';
     if (st.pos === 'top') cap.style.top = '8%';
     else if (st.pos === 'middle') { cap.style.top = '50%'; cap.style.transform = 'translateY(-50%)'; }
     else if (st.pos === 'lower') cap.style.bottom = '20%';
@@ -599,118 +562,72 @@ Welcome to the video.
   function setChipGroup(rowId, attr, value) {
     const row = $(rowId);
     if (!row) return;
-    row.querySelectorAll('.chip').forEach(ch => {
-      ch.classList.toggle('active', ch.dataset[attr] === value);
-    });
-  }
-
-  function activatePosition(pos) {
-    $('posSel').value = pos;
-    setChipGroup('posRow', 'pos', pos);
-    applyStyleToPreview();
-  }
-
-  function activateAlign(align) {
-    $('alignSel').value = align;
-    setChipGroup('alignRow', 'align', align);
-    applyStyleToPreview();
-  }
-
-  function setToggle(name, on) {
-    if (name === 'bold') $('boldChk').value = on ? '1' : '0';
-    if (name === 'italic') $('italicChk').value = on ? '1' : '0';
-    if (name === 'upper') $('upperChk').value = on ? '1' : '0';
-    if (name === 'shadow') $('shadowChk').value = on ? '1' : '0';
-    setChipGroup('toggleRow', 'toggle', name);
-    const chip = $('toggleRow').querySelector(`[data-toggle="${name}"]`);
-    if (chip) chip.classList.toggle('active', !!on);
-    applyStyleToPreview();
+    row.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('active', ch.dataset[attr] === value));
   }
 
   function applyPreset(name) {
     setChipGroup('presetRow', 'preset', name);
     if (name === 'classic') {
       $('fontSel').value = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-      $('fontColor').value = '#ffffff';
-      $('outlineColor').value = '#000000';
-      $('outlineRange').value = 4;
-      $('sizeRange').value = 5.5;
+      $('fontColor').value = '#ffffff'; $('outlineColor').value = '#000000';
+      $('outlineRange').value = 4; $('sizeRange').value = 5.5;
       $('boldChk').value = '1'; $('italicChk').value = '0'; $('upperChk').value = '0'; $('shadowChk').value = '1';
       $('posSel').value = 'bottom'; $('alignSel').value = 'center';
     } else if (name === 'yellow') {
-      $('fontColor').value = '#ffe600';
-      $('outlineColor').value = '#000000';
-      $('outlineRange').value = 5;
-      $('sizeRange').value = 5.5;
+      $('fontColor').value = '#ffe600'; $('outlineColor').value = '#000000';
+      $('outlineRange').value = 5; $('sizeRange').value = 5.5;
       $('boldChk').value = '1'; $('shadowChk').value = '1';
       $('posSel').value = 'bottom'; $('alignSel').value = 'center';
     } else if (name === 'cyan') {
-      $('fontColor').value = '#33d6c0';
-      $('outlineColor').value = '#001b18';
-      $('outlineRange').value = 4;
-      $('sizeRange').value = 5.5;
+      $('fontColor').value = '#33d6c0'; $('outlineColor').value = '#001b18';
+      $('outlineRange').value = 4; $('sizeRange').value = 5.5;
       $('boldChk').value = '1'; $('shadowChk').value = '1';
       $('posSel').value = 'bottom'; $('alignSel').value = 'center';
     } else if (name === 'big') {
-      $('sizeRange').value = 7.5;
-      $('fontColor').value = '#ffffff';
-      $('outlineColor').value = '#000000';
-      $('outlineRange').value = 6;
-      $('boldChk').value = '1'; $('upperChk').value = '0'; $('shadowChk').value = '1';
+      $('sizeRange').value = 7.5; $('fontColor').value = '#ffffff'; $('outlineColor').value = '#000000';
+      $('outlineRange').value = 6; $('boldChk').value = '1'; $('upperChk').value = '0'; $('shadowChk').value = '1';
       $('posSel').value = 'bottom'; $('alignSel').value = 'center';
     } else if (name === 'top') {
-      $('sizeRange').value = 5;
-      $('fontColor').value = '#ffffff';
-      $('outlineColor').value = '#000000';
-      $('outlineRange').value = 3;
-      $('boldChk').value = '1'; $('shadowChk').value = '0';
+      $('sizeRange').value = 5; $('fontColor').value = '#ffffff'; $('outlineColor').value = '#000000';
+      $('outlineRange').value = 3; $('boldChk').value = '1'; $('shadowChk').value = '0';
       $('posSel').value = 'top'; $('alignSel').value = 'center';
     } else if (name === 'small') {
-      $('sizeRange').value = 4.2;
-      $('fontColor').value = '#ffffff';
-      $('outlineColor').value = '#000000';
-      $('outlineRange').value = 3;
-      $('boldChk').value = '0'; $('shadowChk').value = '1';
+      $('sizeRange').value = 4.2; $('fontColor').value = '#ffffff'; $('outlineColor').value = '#000000';
+      $('outlineRange').value = 3; $('boldChk').value = '0'; $('shadowChk').value = '1';
       $('posSel').value = 'lower'; $('alignSel').value = 'center';
     }
     setChipGroup('posRow', 'pos', $('posSel').value);
     setChipGroup('alignRow', 'align', $('alignSel').value);
     $('toggleRow').querySelectorAll('.chip').forEach(ch => {
-      const nameT = ch.dataset.toggle;
+      const n = ch.dataset.toggle;
       let on = false;
-      if (nameT === 'bold') on = $('boldChk').value === '1';
-      if (nameT === 'italic') on = $('italicChk').value === '1';
-      if (nameT === 'upper') on = $('upperChk').value === '1';
-      if (nameT === 'shadow') on = $('shadowChk').value === '1';
+      if (n === 'bold') on = $('boldChk').value === '1';
+      if (n === 'italic') on = $('italicChk').value === '1';
+      if (n === 'upper') on = $('upperChk').value === '1';
+      if (n === 'shadow') on = $('shadowChk').value === '1';
       ch.classList.toggle('active', on);
     });
     applyStyleToPreview();
   }
 
-  // Bind chip buttons
-  $('presetRow').addEventListener('click', e => {
-    const b = e.target.closest('.chip[data-preset]');
-    if (b) applyPreset(b.dataset.preset);
-  });
+  $('presetRow').addEventListener('click', e => { const b = e.target.closest('.chip[data-preset]'); if (b) applyPreset(b.dataset.preset); });
   $('posRow').addEventListener('click', e => {
-    const b = e.target.closest('.chip[data-pos]');
-    if (b) activatePosition(b.dataset.pos);
+    const b = e.target.closest('.chip[data-pos]'); if (!b) return;
+    $('posSel').value = b.dataset.pos; setChipGroup('posRow', 'pos', b.dataset.pos); applyStyleToPreview();
   });
   $('alignRow').addEventListener('click', e => {
-    const b = e.target.closest('.chip[data-align]');
-    if (b) activateAlign(b.dataset.align);
+    const b = e.target.closest('.chip[data-align]'); if (!b) return;
+    $('alignSel').value = b.dataset.align; setChipGroup('alignRow', 'align', b.dataset.align); applyStyleToPreview();
   });
   $('toggleRow').addEventListener('click', e => {
-    const b = e.target.closest('.chip[data-toggle]');
-    if (!b) return;
+    const b = e.target.closest('.chip[data-toggle]'); if (!b) return;
     const name = b.dataset.toggle;
-    const hiddenId = name === 'bold' ? 'boldChk' : name === 'italic' ? 'italicChk' : name === 'upper' ? 'upperChk' : 'shadowChk';
-    const on = $(hiddenId).value !== '1';
-    $(hiddenId).value = on ? '1' : '0';
+    const hid = name === 'bold' ? 'boldChk' : name === 'italic' ? 'italicChk' : name === 'upper' ? 'upperChk' : 'shadowChk';
+    const on = $(hid).value !== '1';
+    $(hid).value = on ? '1' : '0';
     b.classList.toggle('active', on);
     applyStyleToPreview();
   });
-
   ['fontSel','sizeRange','fontColor','outlineColor','outlineRange'].forEach(id => {
     $(id).addEventListener('input', applyStyleToPreview);
     $(id).addEventListener('change', applyStyleToPreview);
@@ -722,17 +639,11 @@ Welcome to the video.
     const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
     let res = null;
     try {
-      res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify(payload)
-      });
+      res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(payload) });
     } catch (e) { res = null; }
     if (!res) {
       res = await fetch('https://corsproxy.io/?' + encodeURIComponent(endpoint), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify(payload)
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(payload)
       });
     }
     return res;
@@ -743,55 +654,30 @@ Welcome to the video.
     const key = $('key').value.trim() || EMBEDDED_KEY;
     const batchSize = 35;
     const result = [];
-    const MODELS = [
-      'openai/gpt-oss-120b',
-      'qwen/qwen3-32b',
-      'meta-llama/llama-4-scout-17b-16e-instruct',
-      'llama-3.1-8b-instant'
-    ];
-
+    const MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
     for (let i = 0; i < cues.length; i += batchSize) {
       const batch = cues.slice(i, i + batchSize);
       $('msg').textContent = `Translating subtitles → ${langName} (${Math.min(i + batch.length, cues.length)}/${cues.length})`;
       setBar('progBar', Math.round((i / cues.length) * 100));
-
       const messages = [
-        {
-          role: 'system',
-          content:
-            `You are a professional subtitle translator. Translate each string in the JSON array "lines" into ${langName}. ` +
-            `Return valid JSON: {"lines": ["translated1", "translated2", ...]}. ` +
-            `Keep exactly the same number of items in the same order. Never add or remove items. Do not include explanations.`
-        },
+        { role: 'system', content: `You are a professional subtitle translator. Translate each string in the JSON array "lines" into ${langName}. Return valid JSON: {"lines": ["translated1", "translated2", ...]}. Keep exactly the same number of items in the same order. Never add or remove items. Do not include explanations.` },
         { role: 'user', content: JSON.stringify({ lines: batch.map(c => c.text) }) }
       ];
-
       let lastErr = null, translated = null;
       for (const model of MODELS) {
         try {
-          const res = await groqChat({
-            model, temperature: 0.1,
-            response_format: { type: 'json_object' },
-            messages
-          }, key);
+          const res = await groqChat({ model, temperature: 0.1, response_format: { type: 'json_object' }, messages }, key);
           if (!res.ok) {
             const t = await res.text().catch(() => '');
             if ([404,400,429].includes(res.status) || /model_not_found|does not exist|decommission/i.test(t)) {
-              lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`);
-              continue;
+              lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`); continue;
             }
             throw new Error('Translation ' + res.status + ': ' + t.slice(0, 180));
           }
           const data = await res.json();
           const parsed = JSON.parse(data.choices[0].message.content);
-          if (!Array.isArray(parsed.lines) || parsed.lines.length !== batch.length) {
-            throw new Error('Translator returned wrong line count');
-          }
-          translated = parsed.lines.map((t, idx) => ({
-            start: batch[idx].start,
-            end: batch[idx].end,
-            text: String(t || '').trim()
-          }));
+          if (!Array.isArray(parsed.lines) || parsed.lines.length !== batch.length) throw new Error('Translator wrong line count');
+          translated = parsed.lines.map((t, idx) => ({ start: batch[idx].start, end: batch[idx].end, text: String(t || '').trim() }));
           break;
         } catch (e) { lastErr = e; }
       }
@@ -808,13 +694,12 @@ Welcome to the video.
     return target && target !== spoken;
   }
 
-  /* ---------- 1. upload file ---------- */
+  /* ---------- upload ---------- */
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     clearMsgs();
     $('dlWrap').innerHTML = ''; $('resCard').hidden = true; $('list').innerHTML = '';
     chunks = []; sourceChunks = []; f32Data = null; audioBuf = null; activeCue = -1;
-
     file = f;
     $('fname').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
     $('studio').hidden = false;
@@ -826,8 +711,7 @@ Welcome to the video.
       const ctx = new Ctx();
       const ab = await f.arrayBuffer();
       const dec = await ctx.decodeAudioData(ab);
-      audioBuf = dec;
-      dur = dec.duration;
+      audioBuf = dec; dur = dec.duration;
 
       const off = new OfflineAudioContext(1, Math.ceil(dur * 16000), 16000);
       const src = off.createBufferSource(); src.buffer = dec;
@@ -841,61 +725,22 @@ Welcome to the video.
       isAudio = !/^video\//i.test(f.type) && !/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name);
 
       if (isAudio) {
-        $('audio').src = url; $('audio').hidden = false;
-        $('video').hidden = true; $('video').removeAttribute('src');
-        media = $('audio');
+        $('audio').src = url; $('audio').hidden = false; $('video').hidden = true; $('video').removeAttribute('src'); media = $('audio');
       } else {
-        $('video').src = url; $('video').hidden = false;
-        $('audio').hidden = true; $('audio').removeAttribute('src');
-        media = $('video');
+        $('video').src = url; $('video').hidden = false; $('audio').hidden = true; $('audio').removeAttribute('src'); media = $('video');
         media.onloadedmetadata = applyStyleToPreview;
       }
       media.playbackRate = 1;
-      media.ontimeupdate = syncCap;
-      media.onseeked = syncCap;
-      $('playerCard').hidden = false;
-      $('extractBtn').disabled = false;
+      media.ontimeupdate = syncCap; media.onseeked = syncCap;
+      $('playerCard').hidden = false; $('extractBtn').disabled = false;
       $('msg').textContent = 'Ready · ' + fmt(dur);
       applyStyleToPreview();
 
       if ($('pasteBox').value.trim()) {
         const parsed = parseSubtitles($('pasteBox').value, dur);
-        if (parsed.length) {
-          sourceChunks = parsed.slice();
-          chunks = parsed;
-          applyChunks(chunks, 'Pasted subtitles');
-        }
+        if (parsed.length) { sourceChunks = parsed.slice(); chunks = parsed; applyChunks(chunks, 'Pasted subtitles'); }
       }
     } catch (err) {
-      if (/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name) || /^video\//i.test(f.type)) {
-        try {
-          const v = document.createElement('video');
-          v.src = URL.createObjectURL(f);
-          v.preload = 'metadata';
-          await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; });
-          const vdur = v.duration || 30;
-          const AC = window.AudioContext || window.webkitAudioContext;
-          const ac = new AC();
-          audioBuf = ac.createBuffer(1, Math.ceil(vdur * 16000), 16000);
-          dur = vdur;
-          f32Data = new Float32Array(0);
-          ac.close();
-          if (url) URL.revokeObjectURL(url);
-          url = URL.createObjectURL(f);
-          $('video').src = url; $('video').hidden = false;
-          $('audio').hidden = true;
-          media = $('video');
-          media.playbackRate = 1;
-          media.ontimeupdate = syncCap;
-          media.onseeked = syncCap;
-          media.onloadedmetadata = applyStyleToPreview;
-          $('playerCard').hidden = false;
-          $('extractBtn').disabled = false;
-          $('msg').textContent = 'Video loaded · ' + fmt(dur) + ' — paste subtitles below.';
-          applyStyleToPreview();
-          return;
-        } catch (e2) {}
-      }
       $('msg').textContent = '';
       showErr('err', 'Cannot decode this file. Convert to MP4 (H.264+AAC) or MP3/WAV and try again.');
     }
@@ -906,8 +751,7 @@ Welcome to the video.
   async function callWhisper(endpoint, form, key) {
     const headers = key ? { Authorization: 'Bearer ' + key } : {};
     let res = null;
-    try { res = await fetch(endpoint, { method: 'POST', headers, body: form }); }
-    catch (e) { res = null; }
+    try { res = await fetch(endpoint, { method: 'POST', headers, body: form }); } catch (e) { res = null; }
     if (!res) {
       const proxy = 'https://corsproxy.io/?' + encodeURIComponent(endpoint);
       res = await fetch(proxy, { method: 'POST', headers, body: form });
@@ -915,50 +759,36 @@ Welcome to the video.
     return res;
   }
 
-  /* ---------- 2. extract subtitles ---------- */
+  /* ---------- extract ---------- */
   $('extractBtn').onclick = async () => {
     if (!file) return;
-    clearMsgs();
-    $('extractBtn').disabled = true;
-    $('selectSrtBtn').disabled = true;
-    $('translateBtn').disabled = true;
-    $('progBar').hidden = false;
-    setBar('progBar', 10);
+    clearMsgs(); $('extractBtn').disabled = true; $('selectSrtBtn').disabled = true; $('translateBtn').disabled = true;
+    $('progBar').hidden = false; setBar('progBar', 10);
     $('msg').textContent = 'Checking embedded subtitles...';
-
     try {
       if (media && media.textTracks && media.textTracks.length > 0) {
         const embedded = [];
         for (let i = 0; i < media.textTracks.length; i++) {
-          const tt = media.textTracks[i];
-          try { tt.mode = 'hidden'; } catch (e) {}
+          const tt = media.textTracks[i]; try { tt.mode = 'hidden'; } catch (e) {}
           const cues = tt.cues || [];
           for (let j = 0; j < cues.length; j++) {
-            const c = cues[j];
-            const txt = (c.text || '').trim();
+            const c = cues[j], txt = (c.text || '').trim();
             if (txt) embedded.push({ start: c.startTime || 0, end: c.endTime || (c.startTime || 0) + 2, text: txt });
           }
         }
         if (embedded.length) {
-          setBar('progBar', 100);
-          sourceChunks = embedded.slice();
-          chunks = embedded;
-          applyChunks(chunks, 'Extracted embedded subtitles');
-          $('msg').textContent = '';
-          return;
+          setBar('progBar', 100); sourceChunks = embedded.slice(); chunks = embedded;
+          applyChunks(chunks, 'Extracted embedded subtitles'); $('msg').textContent = ''; return;
         }
       }
-
       if (!f32Data || !f32Data.length) throw new Error('No audio track available.');
 
       const key = $('key').value.trim() || EMBEDDED_KEY;
       const lang = $('lang').value;
       const maxSamples = Math.floor((8 * 1048576 - 44) / 2);
       const totalSamples = f32Data.length;
-      let offset = 0;
-      const allWords = [], allSegments = [];
-      let part = 1;
-      const totalParts = Math.max(1, Math.ceil(totalSamples / maxSamples));
+      let offset = 0; const allWords = [], allSegments = [];
+      let part = 1; const totalParts = Math.max(1, Math.ceil(totalSamples / maxSamples));
 
       while (offset < totalSamples) {
         const end = Math.min(totalSamples, offset + maxSamples);
@@ -966,15 +796,11 @@ Welcome to the video.
         const chunkStart = offset / 16000;
         const chunkDur = slice.length / 16000;
         const wav = toWav(slice);
-
         let data = null, lastErr = null;
         const isGroq = /^gsk_/i.test(key);
-        const ep = isGroq
-          ? 'https://api.groq.com/openai/v1/audio/transcriptions'
-          : 'https://api.openai.com/v1/audio/transcriptions';
+        const ep = isGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions';
         const modelList = isGroq ? ['whisper-large-v3-turbo', 'whisper-large-v3'] : ['whisper-1'];
         const attempts = [{word:true,seg:true},{word:false,seg:true},{word:false,seg:false}];
-
         outer:
         for (const model of modelList) {
           for (const a of attempts) {
@@ -985,106 +811,65 @@ Welcome to the video.
             form.append('temperature', '0');
             if (lang) form.append('language', lang);
             if (a.word) form.append('timestamp_granularities[]', 'word');
-            if (a.seg)  form.append('timestamp_granularities[]', 'segment');
-
-            $('msg').textContent = totalParts > 1
-              ? `Extracting subtitles — part ${part}/${totalParts}...`
-              : 'Extracting word-timed subtitles...';
-
+            if (a.seg) form.append('timestamp_granularities[]', 'segment');
+            $('msg').textContent = totalParts > 1 ? `Extracting subtitles — part ${part}/${totalParts}...` : 'Extracting word-timed subtitles...';
             try {
               const r = await callWhisper(ep, form, key);
               if (!r.ok) {
                 const t = await r.text().catch(() => '');
-                if ((r.status === 404 || r.status === 400) && /model|timestamp_granularities|word/i.test(t)) {
-                  lastErr = new Error(t.slice(0, 160));
-                  continue;
-                }
+                if ((r.status === 404 || r.status === 400) && /model|timestamp_granularities|word/i.test(t)) { lastErr = new Error(t.slice(0, 160)); continue; }
                 throw new Error('API ' + r.status + ': ' + t.slice(0, 180));
               }
-              data = await r.json();
-              break outer;
+              data = await r.json(); break outer;
             } catch (e) { lastErr = e; }
           }
         }
-
         if (!data) throw lastErr || new Error('Cloud API failed');
-
-        if (Array.isArray(data.words)) {
-          data.words.forEach(w => allWords.push({
-            word: w.word != null ? w.word : (w.text || ''),
-            start: (Number(w.start) || 0) + chunkStart,
-            end: (Number(w.end) || 0) + chunkStart
-          }));
-        }
-        if (Array.isArray(data.segments) && data.segments.length) {
-          data.segments.forEach(s => allSegments.push({
-            start: (Number(s.start) || 0) + chunkStart,
-            end: (Number(s.end) || 0) + chunkStart,
-            text: (s.text || '').trim()
-          }));
-        } else if (data.text && data.text.trim()) {
-          parseSubtitles(data.text.trim(), chunkDur).forEach(c => {
-            allSegments.push({ start: c.start + chunkStart, end: c.end + chunkStart, text: c.text });
-          });
-        }
-
-        offset = end; part++;
-        setBar('progBar', Math.round((offset / totalSamples) * 90));
+        if (Array.isArray(data.words)) data.words.forEach(w => allWords.push({ word: w.word != null ? w.word : (w.text || ''), start: (Number(w.start) || 0) + chunkStart, end: (Number(w.end) || 0) + chunkStart }));
+        if (Array.isArray(data.segments) && data.segments.length) data.segments.forEach(s => allSegments.push({ start: (Number(s.start) || 0) + chunkStart, end: (Number(s.end) || 0) + chunkStart, text: (s.text || '').trim() }));
+        else if (data.text && data.text.trim()) parseSubtitles(data.text.trim(), chunkDur).forEach(c => allSegments.push({ start: c.start + chunkStart, end: c.end + chunkStart, text: c.text }));
+        offset = end; part++; setBar('progBar', Math.round((offset / totalSamples) * 90));
       }
 
       const built = buildCuesFromWords(allWords, allSegments, dur);
-      if (!built.length) throw new Error('No speech detected in the video.');
+      if (!built.length) throw new Error('No speech detected.');
       sourceChunks = built.slice();
-
       let finalCues = built;
       if (needsTranslation()) {
         try { finalCues = await translateCues(sourceChunks, $('targetLang').value); }
         catch (trErr) {
           chunks = built; applyChunks(chunks, 'Extracted (translation failed)');
-          showErr('err', 'Translation failed: ' + (trErr.message || trErr));
-          setBar('progBar', 100); return;
+          showErr('err', 'Translation failed: ' + (trErr.message || trErr)); setBar('progBar', 100); return;
         }
       }
-
-      chunks = finalCues;
-      setBar('progBar', 100);
+      chunks = finalCues; setBar('progBar', 100);
       applyChunks(chunks, needsTranslation() ? 'Extracted & translated' : 'Extracted subtitles');
       $('msg').textContent = '';
     } catch (err) {
-      $('msg').textContent = '';
-      showErr('err', 'Extraction failed: ' + err.message);
+      $('msg').textContent = ''; showErr('err', 'Extraction failed: ' + err.message);
     } finally {
-      $('extractBtn').disabled = false;
-      $('selectSrtBtn').disabled = false;
-      $('translateBtn').disabled = false;
+      $('extractBtn').disabled = false; $('selectSrtBtn').disabled = false; $('translateBtn').disabled = false;
       setTimeout(() => { $('progBar').hidden = true; }, 800);
     }
   };
 
-  /* ---------- translate button ---------- */
   $('translateBtn').onclick = async () => {
     const target = $('targetLang').value;
     if (!target) return showErr('err', 'Select a target language first.');
     const src = sourceChunks.length ? sourceChunks : chunks;
     if (!src.length) return showErr('err', 'Extract or paste subtitles first.');
-    clearMsgs();
-    $('translateBtn').disabled = true; $('extractBtn').disabled = true;
-    $('progBar').hidden = false; setBar('progBar', 5);
-    $('msg').textContent = 'Translating subtitles...';
+    clearMsgs(); $('translateBtn').disabled = true; $('extractBtn').disabled = true;
+    $('progBar').hidden = false; setBar('progBar', 5); $('msg').textContent = 'Translating subtitles...';
     try {
-      chunks = await translateCues(src, target);
-      applyChunks(chunks, 'Translated subtitles');
-      $('msg').textContent = '';
+      chunks = await translateCues(src, target); applyChunks(chunks, 'Translated subtitles'); $('msg').textContent = '';
     } catch (err) {
-      $('msg').textContent = '';
-      showErr('err', 'Translation failed: ' + (err.message || err));
+      $('msg').textContent = ''; showErr('err', 'Translation failed: ' + (err.message || err));
     } finally {
       $('translateBtn').disabled = false; $('extractBtn').disabled = false;
       setTimeout(() => { $('progBar').hidden = true; }, 700);
     }
   };
 
-  /* ---------- paste ---------- */
   $('applyPasteBtn').onclick = async () => {
     const raw = $('pasteBox').value;
     if (!raw.trim()) return showErr('err', 'Paste subtitle text first.');
@@ -1092,58 +877,33 @@ Welcome to the video.
     const parsed = parseSubtitles(raw, dur || 60);
     if (!parsed.length) return showErr('err', 'No subtitle text parsed.');
     sourceChunks = parsed.slice();
-
     if (needsTranslation()) {
-      $('applyPasteBtn').disabled = true;
-      $('progBar').hidden = false; setBar('progBar', 5);
-      try {
-        chunks = await translateCues(sourceChunks, $('targetLang').value);
-        applyChunks(chunks, 'Pasted & translated');
-      } catch (err) {
-        chunks = parsed; applyChunks(chunks, 'Pasted (translation failed)');
-        showErr('err', 'Translation failed: ' + (err.message || err));
-      } finally {
-        $('applyPasteBtn').disabled = false;
-        setTimeout(() => { $('progBar').hidden = true; }, 700);
-      }
-    } else {
-      chunks = parsed; applyChunks(chunks, 'Pasted subtitles');
-    }
+      $('applyPasteBtn').disabled = true; $('progBar').hidden = false; setBar('progBar', 5);
+      try { chunks = await translateCues(sourceChunks, $('targetLang').value); applyChunks(chunks, 'Pasted & translated'); }
+      catch (err) { chunks = parsed; applyChunks(chunks, 'Pasted (translation failed)'); showErr('err', 'Translation failed: ' + (err.message || err)); }
+      finally { $('applyPasteBtn').disabled = false; setTimeout(() => { $('progBar').hidden = true; }, 700); }
+    } else { chunks = parsed; applyChunks(chunks, 'Pasted subtitles'); }
   };
 
-  /* ---------- load SRT/VTT ---------- */
   $('srtFile').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    e.target.value = '';
+    const f = e.target.files[0]; if (!f) return; e.target.value = '';
     const txt = await f.text();
     const parsed = parseSubtitles(txt, dur);
     if (!parsed.length) return showErr('err', 'No subtitle text parsed.');
     sourceChunks = parsed.slice();
-
     if (needsTranslation()) {
-      try {
-        chunks = await translateCues(sourceChunks, $('targetLang').value);
-        applyChunks(chunks, 'Loaded & translated');
-      } catch (err) {
-        chunks = parsed; applyChunks(chunks, 'Loaded (translation failed)');
-        showErr('err', 'Translation failed: ' + (err.message || err));
-      }
-    } else {
-      chunks = parsed; applyChunks(chunks, 'Loaded subtitle file');
-    }
+      try { chunks = await translateCues(sourceChunks, $('targetLang').value); applyChunks(chunks, 'Loaded & translated'); }
+      catch (err) { chunks = parsed; applyChunks(chunks, 'Loaded (translation failed)'); showErr('err', 'Translation failed: ' + (err.message || err)); }
+    } else { chunks = parsed; applyChunks(chunks, 'Loaded subtitle file'); }
   };
 
-  /* ---------- preview sync ---------- */
   function syncCap() {
     if (!media) return;
     const t = media.currentTime;
     let found = -1;
-    for (let i = 0; i < chunks.length; i++) {
-      if (t >= chunks[i].start && t <= chunks[i].end) { found = i; break; }
-    }
+    for (let i = 0; i < chunks.length; i++) { if (t >= chunks[i].start && t <= chunks[i].end) { found = i; break; } }
     const cap = $('cap');
-    if (found >= 0) { cap.hidden = false; cap.textContent = chunks[found].text; }
-    else cap.hidden = true;
+    if (found >= 0) { cap.hidden = false; cap.textContent = chunks[found].text; } else cap.hidden = true;
     if (found !== activeCue) {
       activeCue = found;
       document.querySelectorAll('.cue').forEach((el, i) => el.classList.toggle('active', i === found));
@@ -1166,7 +926,7 @@ Welcome to the video.
     });
   }
 
-  /* ---------- canvas subtitle (no background) ---------- */
+  /* ===================== CANVAS DRAW (no background) ===================== */
   function drawSubtitleOnCanvas(ctx, ow, oh, text, st) {
     if (!text) return;
     const outText = st.uppercase ? text.toUpperCase() : text;
@@ -1175,18 +935,15 @@ Welcome to the video.
     const style = st.italic ? 'italic ' : '';
     ctx.font = `${style}${weight} ${fs}px ${st.fontFamily}`;
     ctx.textBaseline = 'middle';
-
     const maxWidth = ow * 0.88;
     const words = outText.split(/\s+/);
     const lines = [];
     let line = '';
     for (const w of words) {
       const test = line ? line + ' ' + w : w;
-      if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
-      else line = test;
+      if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else line = test;
     }
     if (line) lines.push(line);
-
     const lh = Math.round(fs * 1.25);
     const totalH = lines.length * lh;
     let topY;
@@ -1194,15 +951,11 @@ Welcome to the video.
     else if (st.pos === 'middle') topY = Math.round((oh - totalH) / 2);
     else if (st.pos === 'lower') topY = Math.round(oh - oh * 0.20 - totalH);
     else topY = Math.round(oh - oh * 0.08 - totalH);
-
     let x;
     if (st.align === 'left') { ctx.textAlign = 'left'; x = Math.round(ow * 0.06); }
     else if (st.align === 'right') { ctx.textAlign = 'right'; x = Math.round(ow * 0.94); }
     else { ctx.textAlign = 'center'; x = Math.round(ow / 2); }
-
-    ctx.lineJoin = 'round';
-    ctx.miterLimit = 2;
-
+    ctx.lineJoin = 'round'; ctx.miterLimit = 2;
     lines.forEach((l, i) => {
       const y = topY + lh * i + lh / 2;
       if (st.shadow) {
@@ -1220,7 +973,58 @@ Welcome to the video.
     });
   }
 
-  /* ---------- burn synced video ---------- */
+  /* ===================== WEBM DURATION FIX ===================== */
+  async function fixWebmDuration(blob, durationMs) {
+    try {
+      const buf = await blob.arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      const dv = new DataView(buf);
+
+      function readVint(pos, keepMarker) {
+        const first = u8[pos];
+        let len = 1, mask = 0x80;
+        while (len <= 8 && !(first & mask)) { len++; mask >>= 1; }
+        if (len > 8) return null;
+        let val = keepMarker ? first : (first & (mask - 1));
+        for (let i = 1; i < len; i++) val = val * 256 + u8[pos + i];
+        return { len, value: val };
+      }
+
+      function findId(pos, id) {
+        for (let i = pos; i < u8.length - 4; i++) {
+          if (u8[i] === ((id >> 24) & 0xFF) &&
+              u8[i + 1] === ((id >> 16) & 0xFF) &&
+              u8[i + 2] === ((id >> 8) & 0xFF) &&
+              u8[i + 3] === (id & 0xFF)) return i;
+        }
+        return -1;
+      }
+
+      // Info (0x1549A966), Duration (0x4489)
+      const infoPos = findId(0, 0x1549A966);
+      if (infoPos === -1) return blob;
+      const infoSizeV = readVint(infoPos + 4, false);
+      if (!infoSizeV) return blob;
+      const infoDataStart = infoPos + 4 + infoSizeV.len;
+      const infoDataEnd = infoSizeV.value === -1 ? u8.length : infoDataStart + infoSizeV.value;
+
+      const durPos = findId(infoDataStart, 0x4489);
+      if (durPos !== -1 && durPos < infoDataEnd) {
+        const durSizeV = readVint(durPos + 2, false);
+        if (durSizeV && (durSizeV.value === 8 || durSizeV.value === 4)) {
+          const valPos = durPos + 2 + durSizeV.len;
+          if (durSizeV.value === 8) dv.setFloat64(valPos, durationMs, false);
+          else dv.setFloat32(valPos, durationMs, false);
+          return new Blob([u8], { type: 'video/webm' });
+        }
+      }
+      return blob;
+    } catch (e) {
+      return blob;
+    }
+  }
+
+  /* ===================== BURN SYNCED + FIXED ===================== */
   $('cancelBtn').onclick = () => { burnCancel = true; };
 
   $('burnBtn').onclick = async () => {
@@ -1239,7 +1043,7 @@ Welcome to the video.
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 
-    let expV = null, actx = null, srcNode = null, rec = null, raf = null;
+    let expV = null, actx = null, srcNode = null, rec = null, raf = null, intervalDraw = null;
     try {
       const hq = $('hq').checked;
       const maxW = hq ? 1280 : 640, maxH = hq ? 720 : 360;
@@ -1251,7 +1055,7 @@ Welcome to the video.
         expV.playsInline = true;
         expV.muted = true;
         expV.preload = 'auto';
-        // Keep visible size so mobile browser doesn't throttle decoding
+        // Keep visible-size offscreen element so mobile decodes frames reliably
         expV.style.cssText = 'position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;z-index:-2;pointer-events:none';
         document.body.appendChild(expV);
         await new Promise((res, rej) => {
@@ -1280,45 +1084,31 @@ Welcome to the video.
       srcNode.connect(dest);
       tracks.push(...dest.stream.getAudioTracks());
 
+      // Prefer WebM VP8/Opus (Android compatible); fallback mp4 only if webm unsupported
       const mimes = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
       const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
       const outChunks = [];
       rec = new MediaRecorder(new MediaStream(tracks), {
-        mimeType: mime, videoBitsPerSecond: hq ? 3000000 : 1300000, audioBitsPerSecond: 128000
+        mimeType: mime, videoBitsPerSecond: hq ? 2600000 : 1100000, audioBitsPerSecond: 128000
       });
       rec.ondataavailable = e => { if (e.data?.size) outChunks.push(e.data); };
       const doneRec = new Promise(res => rec.onstop = res);
+
       const total = Math.max(audioBuf.duration, 0.5);
+      let videoStarted = false;
+      let vOffset = 0;
+      let aStartCtx = 0;
 
-      if (expV) { expV.currentTime = 0; await new Promise(r => setTimeout(r, 80)); }
+      const drawOnce = (forceT) => {
+        const t = forceT != null ? forceT : (expV && !expV.ended ? expV.currentTime : (aStartCtx ? actx.currentTime - aStartCtx : 0));
+        const clamped = Math.min(total, Math.max(0, t));
 
-      rec.start(500);
-      const t0 = actx.currentTime;
-      srcNode.start(0);
-      let audioDone = false;
-      srcNode.onended = () => { audioDone = true; };
-      if (expV) { expV.playbackRate = 1; await expV.play().catch(() => {}); }
-
-      let lastSeekFix = 0;
-      const drawLoop = () => {
-        if (burnCancel) return;
-        // Audio (speech) is the master clock
-        const t = Math.min(total, Math.max(0, actx.currentTime - t0));
-
-        // Snap video frame to audio time so video + speech + subtitle are simultaneous
-        if (expV && !expV.ended) {
-          const drift = expV.currentTime - t;
-          const now = performance.now();
-          if (Math.abs(drift) > 0.06 && !expV.seeking && (now - lastSeekFix > 150)) {
-            lastSeekFix = now;
-            try { expV.currentTime = Math.min(total - 0.02, Math.max(0, t)); } catch (e) {}
-          }
-          if (expV.paused && t < total - 0.1) expV.play().catch(() => {});
-        }
-
-        if (expV && expV.readyState >= 2) ctx.drawImage(expV, 0, 0, ow, oh);
-        else {
-          ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, ow, oh);
+        if (expV && expV.readyState >= 2) {
+          ctx.drawImage(expV, 0, 0, ow, oh);
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, ow, oh);
+          grad.addColorStop(0, '#0b1220'); grad.addColorStop(1, '#1b2540');
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, ow, oh);
           ctx.fillStyle = '#8fa0bd'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = '600 ' + Math.round(oh * 0.055) + 'px system-ui';
           ctx.fillText(file ? file.name : 'Audio', ow / 2, oh * 0.28);
@@ -1326,37 +1116,113 @@ Welcome to the video.
 
         let text = '';
         for (let i = 0; i < chunks.length; i++) {
-          if (t >= chunks[i].start && t <= chunks[i].end) { text = chunks[i].text; break; }
+          if (clamped >= chunks[i].start && clamped <= chunks[i].end) { text = chunks[i].text; break; }
         }
         drawSubtitleOnCanvas(ctx, ow, oh, text, subStyle);
 
-        const pct = Math.min(100, Math.round((t / total) * 100));
+        const pct = Math.min(100, Math.round((clamped / total) * 100));
         setBar('burnBar', pct);
-        $('burnMsg').textContent = `Rendering synced subtitles… ${fmt(t)} / ${fmt(total)} (${pct}%)`;
-
-        if (t >= total - 0.02 || audioDone) return;
-        raf = requestAnimationFrame(drawLoop);
+        $('burnMsg').textContent = `Rendering synced subtitles… ${fmt(clamped)} / ${fmt(total)} (${pct}%)`;
+        return clamped;
       };
-      raf = requestAnimationFrame(drawLoop);
 
+      // Draw initial frame before recorder starts
+      drawOnce(0);
+      await new Promise(r => setTimeout(r, 60));
+
+      if (expV) {
+        expV.currentTime = 0;
+        await new Promise(r => setTimeout(r, 80));
+        expV.playbackRate = 1;
+        await expV.play().catch(() => {});
+        // Wait until video actually advances
+        const waitStart = Date.now();
+        while (expV.currentTime < 0.02 && Date.now() - waitStart < 1500) {
+          drawOnce(0);
+          await new Promise(r => setTimeout(r, 25));
+        }
+        vOffset = expV.currentTime;
+      }
+
+      rec.start(1000);
+      aStartCtx = actx.currentTime;
+      // Start audio from the exact video offset for perfect speech sync
+      srcNode.start(0, Math.min(vOffset, Math.max(0, audioBuf.duration - 0.05)));
+      videoStarted = true;
+
+      let lastDraw = 0;
+      const loop = () => {
+        if (burnCancel) return;
+        const now = performance.now();
+        if (now - lastDraw >= 30) {
+          lastDraw = now;
+
+          // Video is visual master; audio gently adjusts playbackRate to stay with video
+          if (expV && !expV.ended) {
+            const vt = expV.currentTime;
+            const audioPos = vOffset + (actx.currentTime - aStartCtx);
+            const drift = audioPos - vt; // positive = audio ahead
+            if (Math.abs(drift) > 0.04 && Math.abs(drift) < 1.5) {
+              // Adjust audio speed slightly to match video, never seek video
+              const newRate = Math.max(0.9, Math.min(1.1, 1 - drift * 0.15));
+              try { srcNode.playbackRate.value = newRate; } catch (e) {}
+            }
+            if (expV.paused && vt < total - 0.1) expV.play().catch(() => {});
+          }
+          drawOnce();
+        }
+
+        const currentT = expV && !expV.ended ? expV.currentTime : (actx.currentTime - aStartCtx);
+        if (currentT >= total - 0.03 || burnCancel) {
+          return;
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+      intervalDraw = setInterval(() => {
+        if (!burnCancel && burning) {
+          const currentT = expV && !expV.ended ? expV.currentTime : (actx.currentTime - aStartCtx);
+          if (currentT < total - 0.05) drawOnce();
+        }
+      }, 40);
+
+      // Wait until end
       await new Promise(res => {
         const int = setInterval(() => {
-          const t = actx.currentTime - t0;
-          if (burnCancel || audioDone || t >= total - 0.02) { clearInterval(int); res(); }
-        }, 100);
+          const currentT = expV && !expV.ended ? expV.currentTime : (actx.currentTime - aStartCtx);
+          if (burnCancel || currentT >= total - 0.03 || (expV && expV.ended)) {
+            clearInterval(int);
+            res();
+          }
+        }, 120);
       });
 
-      await new Promise(r => setTimeout(r, 120));
       if (raf) cancelAnimationFrame(raf);
+      if (intervalDraw) clearInterval(intervalDraw);
+
+      // Draw final frames and flush recorder cleanly
+      drawOnce(total);
+      await new Promise(r => setTimeout(r, 350));
+      drawOnce(total);
+      await new Promise(r => setTimeout(r, 150));
+
       try { srcNode.stop(); } catch {}
-      if (rec.state !== 'inactive') rec.stop();
+      if (rec.state !== 'inactive') {
+        try { rec.requestData(); } catch (e) {}
+        await new Promise(r => setTimeout(r, 120));
+        rec.stop();
+      }
       await doneRec;
 
       if (burnCancel) { $('burnMsg').textContent = 'Cancelled.'; return; }
 
-      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-      const blob = new Blob(outChunks, { type: mime || 'video/webm' });
+      let blob = new Blob(outChunks, { type: mime || 'video/webm' });
       if (!blob.size) throw new Error('Recorded video is empty. Try 480p or a shorter clip.');
+
+      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+      if (ext === 'webm') {
+        blob = await fixWebmDuration(blob, Math.round(total * 1000));
+      }
 
       const dlUrl = URL.createObjectURL(blob);
       const name = file.name.replace(/\.[^.]+$/, '') + '-sub.' + ext;
@@ -1374,7 +1240,8 @@ Welcome to the video.
     } catch (e) {
       showErr('burnErr', 'Render failed: ' + (e && e.message ? e.message : e));
     } finally {
-      try { if (raf) cancelAnimationFrame(raf); } catch {}
+      if (raf) cancelAnimationFrame(raf);
+      if (intervalDraw) clearInterval(intervalDraw);
       try { if (srcNode) srcNode.stop(); } catch {}
       try { if (rec && rec.state !== 'inactive') rec.stop(); } catch {}
       try { if (expV) { expV.pause(); expV.removeAttribute('src'); expV.load(); expV.remove(); } } catch {}
@@ -1407,7 +1274,6 @@ Welcome to the video.
       'WEBVTT\n\n' + chunks.map(c => `${ts(c.start, false)} --> ${ts(c.end, false)}\n${c.text}\n`).join('\n'));
   };
 
-  // initialize default style preview
   applyStyleToPreview();
 })();
 </script>
