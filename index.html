@@ -20,19 +20,20 @@
   }
   .drop{
     display:block;border:1.5px dashed #2c3a5c;border-radius:12px;
-    padding:26px 12px;text-align:center;cursor:pointer;background:#0f1626;
+    padding:22px 12px;text-align:center;cursor:pointer;background:#0f1626;
   }
   .drop:hover{border-color:#6c8cff;background:#131d34}
   .drop b{display:block;font-size:15px;margin-bottom:4px}
   .drop span{font-size:12px;color:#8fa0bd}
   .btn{
     border:0;border-radius:10px;padding:11px 15px;font-size:13.5px;font-weight:600;
-    color:#fff;background:#6c8cff;cursor:pointer;
+    color:#fff;background:#6c8cff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
   }
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.green{background:#19c37d}
   .btn.gray{background:#25324d}
   .btn.small{padding:7px 11px;font-size:12px}
+  .btn.active{outline:2px solid #33d6c0;background:#2a3a66}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   input,select,textarea{
     width:100%;padding:10px;border-radius:10px;border:1px solid #2a3752;
@@ -90,13 +91,19 @@
   .style-title{font-size:12.5px;font-weight:700;color:#33d6c0;margin-bottom:6px}
   input[type="range"]{padding:0;height:32px}
   input[type="color"]{height:38px;padding:2px;cursor:pointer}
+  .chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .chip{
+    padding:7px 10px;border-radius:99px;font-size:12px;font-weight:600;
+    background:#1b243b;border:1px solid #2c3a5c;color:#cfe0ff;cursor:pointer;
+  }
+  .chip.active{background:#2a3a66;border-color:#33d6c0;color:#fff}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Video Subtitle Extractor</h1>
   <span hidden id="keyPart">_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU</span>
-  <p class="sub">Upload video → Extract subtitles → Translate → Style → Download video with subtitles</p>
+  <p class="sub">Select video → Extract subtitles → Translate → Select style → Download synced subtitled video</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -104,6 +111,9 @@
       <b>Tap to choose video or audio</b>
       <span>MP4, WebM, MOV, MKV, MP3, WAV, M4A</span>
     </label>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="selectMediaBtn" type="button">📁 Select Video / Audio</button>
+    </div>
     <input id="file" type="file" accept="audio/*,video/*,.mp4,.mkv,.mov,.webm,.mp3,.wav,.m4a" hidden>
   </div>
 
@@ -161,7 +171,7 @@
     <div class="row">
       <button class="btn" id="extractBtn">Extract Subtitles from Video</button>
       <button class="btn gray" id="translateBtn">Translate Current Subtitles</button>
-      <button class="btn gray" id="srtBtn">Load .SRT/.VTT file</button>
+      <button class="btn gray" id="selectSrtBtn">📄 Select .SRT / .VTT</button>
       <input id="srtFile" type="file" accept=".srt,.vtt" hidden>
       <button class="btn gray" id="clearBtn">Change file</button>
     </div>
@@ -200,10 +210,47 @@ Welcome to the video.
     </div>
 
     <div class="style-box">
-      <div class="style-title">Subtitle style (no background — outline &amp; colors)</div>
-      <div class="two-col">
+      <div class="style-title">Select Subtitle Style (no background box)</div>
+
+      <!-- Preset selection buttons -->
+      <div class="chip-row" id="presetRow">
+        <button class="chip active" data-preset="classic" type="button">Classic White</button>
+        <button class="chip" data-preset="yellow" type="button">Yellow</button>
+        <button class="chip" data-preset="cyan" type="button">Cyan</button>
+        <button class="chip" data-preset="big" type="button">Big Bottom</button>
+        <button class="chip" data-preset="top" type="button">Top Clean</button>
+        <button class="chip" data-preset="small" type="button">Small Lower</button>
+      </div>
+
+      <!-- Tap-to-select position buttons -->
+      <label>Select Position</label>
+      <div class="chip-row" id="posRow">
+        <button class="chip active" data-pos="bottom" type="button">Bottom</button>
+        <button class="chip" data-pos="lower" type="button">Lower third</button>
+        <button class="chip" data-pos="middle" type="button">Middle</button>
+        <button class="chip" data-pos="top" type="button">Top</button>
+      </div>
+
+      <!-- Tap-to-select alignment buttons -->
+      <label>Select Alignment</label>
+      <div class="chip-row" id="alignRow">
+        <button class="chip" data-align="left" type="button">Left</button>
+        <button class="chip active" data-align="center" type="button">Center</button>
+        <button class="chip" data-align="right" type="button">Right</button>
+      </div>
+
+      <!-- Tap-to-toggle style buttons -->
+      <label>Select Style Options</label>
+      <div class="chip-row" id="toggleRow">
+        <button class="chip active" data-toggle="bold" type="button">Bold</button>
+        <button class="chip" data-toggle="italic" type="button">Italic</button>
+        <button class="chip" data-toggle="upper" type="button">UPPERCASE</button>
+        <button class="chip active" data-toggle="shadow" type="button">Shadow</button>
+      </div>
+
+      <div class="two-col" style="margin-top:10px">
         <div>
-          <label for="fontSel">Font</label>
+          <label for="fontSel">Select Font</label>
           <select id="fontSel">
             <option value="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">System UI (default)</option>
             <option value="Arial, Helvetica, sans-serif">Arial</option>
@@ -218,26 +265,6 @@ Welcome to the video.
           </select>
         </div>
         <div>
-          <label for="posSel">Display position</label>
-          <select id="posSel">
-            <option value="bottom" selected>Bottom</option>
-            <option value="lower">Lower third</option>
-            <option value="middle">Middle</option>
-            <option value="top">Top</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="two-col">
-        <div>
-          <label for="alignSel">Alignment</label>
-          <select id="alignSel">
-            <option value="center" selected>Center</option>
-            <option value="left">Left</option>
-            <option value="right">Right</option>
-          </select>
-        </div>
-        <div>
           <label for="sizeRange">Font size: <span id="sizeVal">5.5%</span></label>
           <input id="sizeRange" type="range" min="3" max="10" step="0.5" value="5.5">
         </div>
@@ -245,11 +272,11 @@ Welcome to the video.
 
       <div class="three-col">
         <div>
-          <label for="fontColor">Text color</label>
+          <label for="fontColor">Select Text Color</label>
           <input id="fontColor" type="color" value="#ffffff">
         </div>
         <div>
-          <label for="outlineColor">Outline color</label>
+          <label for="outlineColor">Select Outline Color</label>
           <input id="outlineColor" type="color" value="#000000">
         </div>
         <div>
@@ -258,12 +285,12 @@ Welcome to the video.
         </div>
       </div>
 
-      <div class="row" style="margin-top:8px">
-        <label class="remember"><input type="checkbox" id="boldChk" checked> Bold</label>
-        <label class="remember"><input type="checkbox" id="italicChk"> Italic</label>
-        <label class="remember"><input type="checkbox" id="upperChk"> UPPERCASE</label>
-        <label class="remember"><input type="checkbox" id="shadowChk"> Shadow</label>
-      </div>
+      <input type="hidden" id="posSel" value="bottom">
+      <input type="hidden" id="alignSel" value="center">
+      <input type="hidden" id="boldChk" value="1">
+      <input type="hidden" id="italicChk" value="0">
+      <input type="hidden" id="upperChk" value="0">
+      <input type="hidden" id="shadowChk" value="1">
     </div>
 
     <div class="row">
@@ -302,7 +329,6 @@ Welcome to the video.
   const EMBEDDED_KEY = KEY_HEAD + KEY_PART;
   $('key').value = EMBEDDED_KEY;
 
-  /* ===== Language names for translation prompts ===== */
   const LANG_NAMES = {
     en: "English", fr: "French", he: "Hebrew", ar: "Arabic",
     es: "Spanish", de: "German", pt: "Portuguese", ru: "Russian",
@@ -314,6 +340,10 @@ Welcome to the video.
   let burnCancel = false, burning = false;
   let f32Data = null;
   let activeCue = -1;
+
+  /* ---------- media selection buttons ---------- */
+  $('selectMediaBtn').onclick = () => $('file').click();
+  $('selectSrtBtn').onclick = () => $('srtFile').click();
 
   function saveKeyIfNeeded() {
     try {
@@ -441,7 +471,6 @@ Welcome to the video.
       if (cleaned.length) {
         const cues = [];
         let group = [], gStart = 0, gEnd = 0, gChars = 0;
-
         const flush = () => {
           if (!group.length) return;
           let text = '';
@@ -468,19 +497,13 @@ Welcome to the video.
               wouldChars > 42 ||
               group.length >= 7 ||
               sentenceBreak
-          )) {
-            flush();
-          }
+          )) flush();
 
-          if (!group.length) {
-            gStart = w.start; gEnd = w.end; gChars = w.text.length;
-          } else {
-            gEnd = Math.max(gEnd, w.end); gChars += w.text.length + 1;
-          }
+          if (!group.length) { gStart = w.start; gEnd = w.end; gChars = w.text.length; }
+          else { gEnd = Math.max(gEnd, w.end); gChars += w.text.length + 1; }
           group.push(w);
         }
         flush();
-
         if (cues.length) return normalizeCues(cues, totalDuration);
       }
     }
@@ -488,33 +511,10 @@ Welcome to the video.
     if (Array.isArray(segments) && segments.length) {
       const out = [];
       segments.forEach(s => {
-        let st = Number(s.start) || 0;
-        let en = Number(s.end) || (st + 2);
+        let st = Number(s.start) || 0, en = Number(s.end) || (st + 2);
         const txt = (s.text || '').trim();
         if (!txt) return;
-        if (en - st <= 3.0) {
-          out.push({ start: st, end: en, text: txt });
-          return;
-        }
-        const parts = (txt.match(/[^.!?]+[.!?]*/g) || [txt]).map(x => x.trim()).filter(Boolean);
-        if (parts.length <= 1) {
-          const ws = txt.split(/\s+/);
-          const per = Math.ceil(ws.length / Math.max(1, Math.ceil((en - st) / 2.2)));
-          for (let i = 0; i < ws.length; i += per) {
-            const sub = ws.slice(i, i + per).join(' ');
-            const a = st + (i / ws.length) * (en - st);
-            const b = st + (Math.min(ws.length, i + per) / ws.length) * (en - st);
-            out.push({ start: a, end: b, text: sub });
-          }
-        } else {
-          const totalLen = parts.reduce((a, p) => a + p.length, 0) || 1;
-          let cur = st;
-          parts.forEach(p => {
-            const d = (p.length / totalLen) * (en - st);
-            out.push({ start: cur, end: Math.min(en, cur + d), text: p });
-            cur += d;
-          });
-        }
+        out.push({ start: st, end: en, text: txt });
       });
       return normalizeCues(out, totalDuration);
     }
@@ -523,10 +523,7 @@ Welcome to the video.
 
   function applyChunks(newChunks, label) {
     chunks = normalizeCues(newChunks, dur);
-    if (!chunks.length) {
-      showErr('err', 'No subtitle text could be parsed.');
-      return;
-    }
+    if (!chunks.length) return showErr('err', 'No subtitle text could be parsed.');
     activeCue = -1;
     $('err').hidden = true;
     $('ok').hidden = false;
@@ -536,7 +533,7 @@ Welcome to the video.
     syncCap();
   }
 
-  /* ===================== SUBTITLE STYLE ===================== */
+  /* ===================== STYLE CONTROLS ===================== */
   function getSubStyle() {
     return {
       fontFamily: $('fontSel').value,
@@ -544,12 +541,12 @@ Welcome to the video.
       outlineColor: $('outlineColor').value,
       outline: Number($('outlineRange').value) || 0,
       size: Number($('sizeRange').value) || 5.5,
-      bold: $('boldChk').checked,
-      italic: $('italicChk').checked,
-      uppercase: $('upperChk').checked,
-      shadow: $('shadowChk').checked,
-      pos: $('posSel').value,
-      align: $('alignSel').value
+      bold: $('boldChk').value === '1',
+      italic: $('italicChk').value === '1',
+      uppercase: $('upperChk').value === '1',
+      shadow: $('shadowChk').value === '1',
+      pos: $('posSel').value || 'bottom',
+      align: $('alignSel').value || 'center'
     };
   }
 
@@ -570,10 +567,13 @@ Welcome to the video.
     cap.style.textTransform = st.uppercase ? 'uppercase' : 'none';
     cap.style.textAlign = st.align;
     cap.style.lineHeight = '1.25';
+    cap.style.background = 'transparent';
+    cap.style.boxShadow = 'none';
+    cap.style.borderRadius = '0';
+    cap.style.padding = '0 5%';
 
-    const strokePx = st.outline;
-    if (strokePx > 0) {
-      cap.style.webkitTextStroke = strokePx + 'px ' + st.outlineColor;
+    if (st.outline > 0) {
+      cap.style.webkitTextStroke = st.outline + 'px ' + st.outlineColor;
       cap.style.paintOrder = 'stroke fill';
     } else {
       cap.style.webkitTextStroke = '0px transparent';
@@ -581,37 +581,143 @@ Welcome to the video.
 
     if (st.shadow) {
       cap.style.textShadow = '0 2px 6px rgba(0,0,0,.9)';
-    } else if (strokePx > 0) {
-      // soft dark edge for readability without shadow
+    } else if (st.outline > 0) {
       cap.style.textShadow = '0 0 ' + Math.max(2, Math.round(fs * 0.12)) + 'px ' + st.outlineColor;
     } else {
       cap.style.textShadow = 'none';
     }
 
-    // Position
     cap.style.top = 'auto';
     cap.style.bottom = 'auto';
     cap.style.transform = 'none';
-    if (st.pos === 'top') {
-      cap.style.top = '8%';
-    } else if (st.pos === 'middle') {
-      cap.style.top = '50%';
-      cap.style.transform = 'translateY(-50%)';
-    } else if (st.pos === 'lower') {
-      cap.style.bottom = '20%';
-    } else {
-      cap.style.bottom = '8%';
-    }
+    if (st.pos === 'top') cap.style.top = '8%';
+    else if (st.pos === 'middle') { cap.style.top = '50%'; cap.style.transform = 'translateY(-50%)'; }
+    else if (st.pos === 'lower') cap.style.bottom = '20%';
+    else cap.style.bottom = '8%';
   }
 
-  ['fontSel','posSel','alignSel','sizeRange','fontColor','outlineColor','outlineRange',
-   'boldChk','italicChk','upperChk','shadowChk'].forEach(id => {
+  function setChipGroup(rowId, attr, value) {
+    const row = $(rowId);
+    if (!row) return;
+    row.querySelectorAll('.chip').forEach(ch => {
+      ch.classList.toggle('active', ch.dataset[attr] === value);
+    });
+  }
+
+  function activatePosition(pos) {
+    $('posSel').value = pos;
+    setChipGroup('posRow', 'pos', pos);
+    applyStyleToPreview();
+  }
+
+  function activateAlign(align) {
+    $('alignSel').value = align;
+    setChipGroup('alignRow', 'align', align);
+    applyStyleToPreview();
+  }
+
+  function setToggle(name, on) {
+    if (name === 'bold') $('boldChk').value = on ? '1' : '0';
+    if (name === 'italic') $('italicChk').value = on ? '1' : '0';
+    if (name === 'upper') $('upperChk').value = on ? '1' : '0';
+    if (name === 'shadow') $('shadowChk').value = on ? '1' : '0';
+    setChipGroup('toggleRow', 'toggle', name);
+    const chip = $('toggleRow').querySelector(`[data-toggle="${name}"]`);
+    if (chip) chip.classList.toggle('active', !!on);
+    applyStyleToPreview();
+  }
+
+  function applyPreset(name) {
+    setChipGroup('presetRow', 'preset', name);
+    if (name === 'classic') {
+      $('fontSel').value = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+      $('fontColor').value = '#ffffff';
+      $('outlineColor').value = '#000000';
+      $('outlineRange').value = 4;
+      $('sizeRange').value = 5.5;
+      $('boldChk').value = '1'; $('italicChk').value = '0'; $('upperChk').value = '0'; $('shadowChk').value = '1';
+      $('posSel').value = 'bottom'; $('alignSel').value = 'center';
+    } else if (name === 'yellow') {
+      $('fontColor').value = '#ffe600';
+      $('outlineColor').value = '#000000';
+      $('outlineRange').value = 5;
+      $('sizeRange').value = 5.5;
+      $('boldChk').value = '1'; $('shadowChk').value = '1';
+      $('posSel').value = 'bottom'; $('alignSel').value = 'center';
+    } else if (name === 'cyan') {
+      $('fontColor').value = '#33d6c0';
+      $('outlineColor').value = '#001b18';
+      $('outlineRange').value = 4;
+      $('sizeRange').value = 5.5;
+      $('boldChk').value = '1'; $('shadowChk').value = '1';
+      $('posSel').value = 'bottom'; $('alignSel').value = 'center';
+    } else if (name === 'big') {
+      $('sizeRange').value = 7.5;
+      $('fontColor').value = '#ffffff';
+      $('outlineColor').value = '#000000';
+      $('outlineRange').value = 6;
+      $('boldChk').value = '1'; $('upperChk').value = '0'; $('shadowChk').value = '1';
+      $('posSel').value = 'bottom'; $('alignSel').value = 'center';
+    } else if (name === 'top') {
+      $('sizeRange').value = 5;
+      $('fontColor').value = '#ffffff';
+      $('outlineColor').value = '#000000';
+      $('outlineRange').value = 3;
+      $('boldChk').value = '1'; $('shadowChk').value = '0';
+      $('posSel').value = 'top'; $('alignSel').value = 'center';
+    } else if (name === 'small') {
+      $('sizeRange').value = 4.2;
+      $('fontColor').value = '#ffffff';
+      $('outlineColor').value = '#000000';
+      $('outlineRange').value = 3;
+      $('boldChk').value = '0'; $('shadowChk').value = '1';
+      $('posSel').value = 'lower'; $('alignSel').value = 'center';
+    }
+    setChipGroup('posRow', 'pos', $('posSel').value);
+    setChipGroup('alignRow', 'align', $('alignSel').value);
+    $('toggleRow').querySelectorAll('.chip').forEach(ch => {
+      const nameT = ch.dataset.toggle;
+      let on = false;
+      if (nameT === 'bold') on = $('boldChk').value === '1';
+      if (nameT === 'italic') on = $('italicChk').value === '1';
+      if (nameT === 'upper') on = $('upperChk').value === '1';
+      if (nameT === 'shadow') on = $('shadowChk').value === '1';
+      ch.classList.toggle('active', on);
+    });
+    applyStyleToPreview();
+  }
+
+  // Bind chip buttons
+  $('presetRow').addEventListener('click', e => {
+    const b = e.target.closest('.chip[data-preset]');
+    if (b) applyPreset(b.dataset.preset);
+  });
+  $('posRow').addEventListener('click', e => {
+    const b = e.target.closest('.chip[data-pos]');
+    if (b) activatePosition(b.dataset.pos);
+  });
+  $('alignRow').addEventListener('click', e => {
+    const b = e.target.closest('.chip[data-align]');
+    if (b) activateAlign(b.dataset.align);
+  });
+  $('toggleRow').addEventListener('click', e => {
+    const b = e.target.closest('.chip[data-toggle]');
+    if (!b) return;
+    const name = b.dataset.toggle;
+    const hiddenId = name === 'bold' ? 'boldChk' : name === 'italic' ? 'italicChk' : name === 'upper' ? 'upperChk' : 'shadowChk';
+    const on = $(hiddenId).value !== '1';
+    $(hiddenId).value = on ? '1' : '0';
+    b.classList.toggle('active', on);
+    applyStyleToPreview();
+  });
+
+  ['fontSel','sizeRange','fontColor','outlineColor','outlineRange'].forEach(id => {
     $(id).addEventListener('input', applyStyleToPreview);
     $(id).addEventListener('change', applyStyleToPreview);
   });
   window.addEventListener('resize', applyStyleToPreview);
 
-  /* ===================== TRANSLATION ENGINE ===================== */
+  /* ===================== TRANSLATION ===================== */
   async function groqChat(payload, key) {
     const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
     let res = null;
@@ -637,7 +743,6 @@ Welcome to the video.
     const key = $('key').value.trim() || EMBEDDED_KEY;
     const batchSize = 35;
     const result = [];
-
     const MODELS = [
       'openai/gpt-oss-120b',
       'qwen/qwen3-32b',
@@ -647,7 +752,6 @@ Welcome to the video.
 
     for (let i = 0; i < cues.length; i += batchSize) {
       const batch = cues.slice(i, i + batchSize);
-
       $('msg').textContent = `Translating subtitles → ${langName} (${Math.min(i + batch.length, cues.length)}/${cues.length})`;
       setBar('progBar', Math.round((i / cues.length) * 100));
 
@@ -662,56 +766,38 @@ Welcome to the video.
         { role: 'user', content: JSON.stringify({ lines: batch.map(c => c.text) }) }
       ];
 
-      let lastErr = null;
-      let translated = null;
-
+      let lastErr = null, translated = null;
       for (const model of MODELS) {
-        const payload = {
-          model: model,
-          temperature: 0.1,
-          response_format: { type: 'json_object' },
-          messages: messages
-        };
-
         try {
-          const res = await groqChat(payload, key);
+          const res = await groqChat({
+            model, temperature: 0.1,
+            response_format: { type: 'json_object' },
+            messages
+          }, key);
           if (!res.ok) {
             const t = await res.text().catch(() => '');
-            if (res.status === 404 || res.status === 400 || res.status === 429 ||
-                /model_not_found|does not exist|decommission/i.test(t)) {
+            if ([404,400,429].includes(res.status) || /model_not_found|does not exist|decommission/i.test(t)) {
               lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`);
               continue;
             }
             throw new Error('Translation ' + res.status + ': ' + t.slice(0, 180));
           }
-
           const data = await res.json();
-          let parsed;
-          try {
-            parsed = JSON.parse(data.choices[0].message.content);
-          } catch (e) {
-            throw new Error('Translator returned invalid JSON');
-          }
-
+          const parsed = JSON.parse(data.choices[0].message.content);
           if (!Array.isArray(parsed.lines) || parsed.lines.length !== batch.length) {
-            throw new Error('Translator returned ' + (parsed.lines ? parsed.lines.length : 0) + ' lines, expected ' + batch.length);
+            throw new Error('Translator returned wrong line count');
           }
-
           translated = parsed.lines.map((t, idx) => ({
             start: batch[idx].start,
             end: batch[idx].end,
             text: String(t || '').trim()
           }));
           break;
-        } catch (e) {
-          lastErr = e;
-        }
+        } catch (e) { lastErr = e; }
       }
-
       if (!translated) throw lastErr || new Error('All translation models failed');
       translated.forEach(c => result.push(c));
     }
-
     setBar('progBar', 100);
     return result;
   }
@@ -786,10 +872,7 @@ Welcome to the video.
           const v = document.createElement('video');
           v.src = URL.createObjectURL(f);
           v.preload = 'metadata';
-          await new Promise((res, rej) => {
-            v.onloadedmetadata = res;
-            v.onerror = rej;
-          });
+          await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; });
           const vdur = v.duration || 30;
           const AC = window.AudioContext || window.webkitAudioContext;
           const ac = new AC();
@@ -808,7 +891,7 @@ Welcome to the video.
           media.onloadedmetadata = applyStyleToPreview;
           $('playerCard').hidden = false;
           $('extractBtn').disabled = false;
-          $('msg').textContent = 'Video loaded (audio track not decodable) · ' + fmt(dur) + ' — paste subtitles below.';
+          $('msg').textContent = 'Video loaded · ' + fmt(dur) + ' — paste subtitles below.';
           applyStyleToPreview();
           return;
         } catch (e2) {}
@@ -823,11 +906,8 @@ Welcome to the video.
   async function callWhisper(endpoint, form, key) {
     const headers = key ? { Authorization: 'Bearer ' + key } : {};
     let res = null;
-    try {
-      res = await fetch(endpoint, { method: 'POST', headers, body: form });
-    } catch (e) {
-      res = null;
-    }
+    try { res = await fetch(endpoint, { method: 'POST', headers, body: form }); }
+    catch (e) { res = null; }
     if (!res) {
       const proxy = 'https://corsproxy.io/?' + encodeURIComponent(endpoint);
       res = await fetch(proxy, { method: 'POST', headers, body: form });
@@ -835,16 +915,16 @@ Welcome to the video.
     return res;
   }
 
-  /* ---------- 2. extract subtitles from uploaded video ---------- */
+  /* ---------- 2. extract subtitles ---------- */
   $('extractBtn').onclick = async () => {
     if (!file) return;
     clearMsgs();
     $('extractBtn').disabled = true;
-    $('srtBtn').disabled = true;
+    $('selectSrtBtn').disabled = true;
     $('translateBtn').disabled = true;
     $('progBar').hidden = false;
     setBar('progBar', 10);
-    $('msg').textContent = 'Checking for embedded subtitle tracks...';
+    $('msg').textContent = 'Checking embedded subtitles...';
 
     try {
       if (media && media.textTracks && media.textTracks.length > 0) {
@@ -869,18 +949,14 @@ Welcome to the video.
         }
       }
 
-      if (!f32Data || !f32Data.length) {
-        throw new Error('No audio track available to extract speech. Paste subtitles in Step 2 instead.');
-      }
+      if (!f32Data || !f32Data.length) throw new Error('No audio track available.');
 
       const key = $('key').value.trim() || EMBEDDED_KEY;
       const lang = $('lang').value;
-
       const maxSamples = Math.floor((8 * 1048576 - 44) / 2);
       const totalSamples = f32Data.length;
       let offset = 0;
-      const allWords = [];
-      const allSegments = [];
+      const allWords = [], allSegments = [];
       let part = 1;
       const totalParts = Math.max(1, Math.ceil(totalSamples / maxSamples));
 
@@ -891,22 +967,13 @@ Welcome to the video.
         const chunkDur = slice.length / 16000;
         const wav = toWav(slice);
 
-        let data = null;
-        let lastErr = null;
-
+        let data = null, lastErr = null;
         const isGroq = /^gsk_/i.test(key);
         const ep = isGroq
           ? 'https://api.groq.com/openai/v1/audio/transcriptions'
           : 'https://api.openai.com/v1/audio/transcriptions';
-        const modelList = isGroq
-          ? ['whisper-large-v3-turbo', 'whisper-large-v3']
-          : ['whisper-1'];
-
-        const attempts = [
-          { word: true,  seg: true  },
-          { word: false, seg: true  },
-          { word: false, seg: false }
-        ];
+        const modelList = isGroq ? ['whisper-large-v3-turbo', 'whisper-large-v3'] : ['whisper-1'];
+        const attempts = [{word:true,seg:true},{word:false,seg:true},{word:false,seg:false}];
 
         outer:
         for (const model of modelList) {
@@ -921,15 +988,14 @@ Welcome to the video.
             if (a.seg)  form.append('timestamp_granularities[]', 'segment');
 
             $('msg').textContent = totalParts > 1
-              ? `Extracting word-timed subtitles — part ${part}/${totalParts}...`
-              : 'Extracting word-timed subtitles via Groq Whisper...';
+              ? `Extracting subtitles — part ${part}/${totalParts}...`
+              : 'Extracting word-timed subtitles...';
 
             try {
               const r = await callWhisper(ep, form, key);
               if (!r.ok) {
                 const t = await r.text().catch(() => '');
-                if ((r.status === 404 || r.status === 400) &&
-                    /model|timestamp_granularities|word/i.test(t)) {
+                if ((r.status === 404 || r.status === 400) && /model|timestamp_granularities|word/i.test(t)) {
                   lastErr = new Error(t.slice(0, 160));
                   continue;
                 }
@@ -937,177 +1003,137 @@ Welcome to the video.
               }
               data = await r.json();
               break outer;
-            } catch (e) {
-              lastErr = e;
-            }
+            } catch (e) { lastErr = e; }
           }
         }
 
         if (!data) throw lastErr || new Error('Cloud API failed');
 
         if (Array.isArray(data.words)) {
-          data.words.forEach(w => {
-            allWords.push({
-              word: w.word != null ? w.word : (w.text || ''),
-              start: (Number(w.start) || 0) + chunkStart,
-              end: (Number(w.end) || 0) + chunkStart
-            });
-          });
+          data.words.forEach(w => allWords.push({
+            word: w.word != null ? w.word : (w.text || ''),
+            start: (Number(w.start) || 0) + chunkStart,
+            end: (Number(w.end) || 0) + chunkStart
+          }));
         }
         if (Array.isArray(data.segments) && data.segments.length) {
-          data.segments.forEach(s => {
-            allSegments.push({
-              start: (Number(s.start) || 0) + chunkStart,
-              end: (Number(s.end) || 0) + chunkStart,
-              text: (s.text || '').trim()
-            });
-          });
-        } else if (Array.isArray(data.chunks) && data.chunks.length) {
-          data.chunks.forEach(c => {
-            const ts = c.timestamp || [];
-            allSegments.push({
-              start: (ts[0] != null ? ts[0] : 0) + chunkStart,
-              end: (ts[1] != null ? ts[1] : (ts[0] || 0) + 2) + chunkStart,
-              text: (c.text || '').trim()
-            });
-          });
+          data.segments.forEach(s => allSegments.push({
+            start: (Number(s.start) || 0) + chunkStart,
+            end: (Number(s.end) || 0) + chunkStart,
+            text: (s.text || '').trim()
+          }));
         } else if (data.text && data.text.trim()) {
           parseSubtitles(data.text.trim(), chunkDur).forEach(c => {
-            allSegments.push({
-              start: c.start + chunkStart,
-              end: c.end + chunkStart,
-              text: c.text
-            });
+            allSegments.push({ start: c.start + chunkStart, end: c.end + chunkStart, text: c.text });
           });
         }
 
-        offset = end;
-        part++;
+        offset = end; part++;
         setBar('progBar', Math.round((offset / totalSamples) * 90));
       }
 
       const built = buildCuesFromWords(allWords, allSegments, dur);
       if (!built.length) throw new Error('No speech detected in the video.');
-
       sourceChunks = built.slice();
 
       let finalCues = built;
       if (needsTranslation()) {
-        const target = $('targetLang').value;
-        try {
-          finalCues = await translateCues(sourceChunks, target);
-        } catch (trErr) {
-          chunks = built;
-          applyChunks(chunks, 'Extracted (translation failed)');
+        try { finalCues = await translateCues(sourceChunks, $('targetLang').value); }
+        catch (trErr) {
+          chunks = built; applyChunks(chunks, 'Extracted (translation failed)');
           showErr('err', 'Translation failed: ' + (trErr.message || trErr));
-          setBar('progBar', 100);
-          return;
+          setBar('progBar', 100); return;
         }
       }
 
       chunks = finalCues;
       setBar('progBar', 100);
-      applyChunks(chunks, needsTranslation() ? 'Extracted & translated subtitles' : 'Extracted word-timed subtitles');
+      applyChunks(chunks, needsTranslation() ? 'Extracted & translated' : 'Extracted subtitles');
       $('msg').textContent = '';
     } catch (err) {
       $('msg').textContent = '';
       showErr('err', 'Extraction failed: ' + err.message);
     } finally {
       $('extractBtn').disabled = false;
-      $('srtBtn').disabled = false;
+      $('selectSrtBtn').disabled = false;
       $('translateBtn').disabled = false;
       setTimeout(() => { $('progBar').hidden = true; }, 800);
     }
   };
 
-  /* ---------- manual translate button ---------- */
+  /* ---------- translate button ---------- */
   $('translateBtn').onclick = async () => {
     const target = $('targetLang').value;
-    if (!target) return showErr('err', 'Pick a language in "Translate subtitles to" first.');
+    if (!target) return showErr('err', 'Select a target language first.');
     const src = sourceChunks.length ? sourceChunks : chunks;
     if (!src.length) return showErr('err', 'Extract or paste subtitles first.');
     clearMsgs();
-    $('translateBtn').disabled = true;
-    $('extractBtn').disabled = true;
-    $('progBar').hidden = false;
-    setBar('progBar', 5);
+    $('translateBtn').disabled = true; $('extractBtn').disabled = true;
+    $('progBar').hidden = false; setBar('progBar', 5);
     $('msg').textContent = 'Translating subtitles...';
     try {
-      const translated = await translateCues(src, target);
-      chunks = translated;
+      chunks = await translateCues(src, target);
       applyChunks(chunks, 'Translated subtitles');
       $('msg').textContent = '';
     } catch (err) {
       $('msg').textContent = '';
       showErr('err', 'Translation failed: ' + (err.message || err));
     } finally {
-      $('translateBtn').disabled = false;
-      $('extractBtn').disabled = false;
+      $('translateBtn').disabled = false; $('extractBtn').disabled = false;
       setTimeout(() => { $('progBar').hidden = true; }, 700);
     }
   };
 
-  /* ---------- 3. paste subtitles ---------- */
+  /* ---------- paste ---------- */
   $('applyPasteBtn').onclick = async () => {
     const raw = $('pasteBox').value;
-    if (!raw.trim()) return showErr('err', 'Paste subtitle text into the box first.');
+    if (!raw.trim()) return showErr('err', 'Paste subtitle text first.');
     clearMsgs();
     const parsed = parseSubtitles(raw, dur || 60);
-    if (!parsed.length) return showErr('err', 'No subtitle text could be parsed.');
+    if (!parsed.length) return showErr('err', 'No subtitle text parsed.');
     sourceChunks = parsed.slice();
 
     if (needsTranslation()) {
       $('applyPasteBtn').disabled = true;
-      $('progBar').hidden = false;
-      setBar('progBar', 5);
+      $('progBar').hidden = false; setBar('progBar', 5);
       try {
-        const translated = await translateCues(sourceChunks, $('targetLang').value);
-        chunks = translated;
-        applyChunks(chunks, 'Pasted & translated subtitles');
-        $('msg').textContent = '';
+        chunks = await translateCues(sourceChunks, $('targetLang').value);
+        applyChunks(chunks, 'Pasted & translated');
       } catch (err) {
-        chunks = parsed;
-        applyChunks(chunks, 'Pasted subtitles (translation failed)');
+        chunks = parsed; applyChunks(chunks, 'Pasted (translation failed)');
         showErr('err', 'Translation failed: ' + (err.message || err));
       } finally {
         $('applyPasteBtn').disabled = false;
         setTimeout(() => { $('progBar').hidden = true; }, 700);
       }
     } else {
-      chunks = parsed;
-      applyChunks(chunks, 'Pasted subtitles');
+      chunks = parsed; applyChunks(chunks, 'Pasted subtitles');
     }
   };
 
-  /* ---------- 4. load SRT/VTT file ---------- */
-  $('srtBtn').onclick = () => $('srtFile').click();
+  /* ---------- load SRT/VTT ---------- */
   $('srtFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     e.target.value = '';
     const txt = await f.text();
     const parsed = parseSubtitles(txt, dur);
-    if (!parsed.length) return showErr('err', 'No subtitle text could be parsed.');
+    if (!parsed.length) return showErr('err', 'No subtitle text parsed.');
     sourceChunks = parsed.slice();
 
     if (needsTranslation()) {
       try {
-        $('msg').textContent = 'Translating loaded subtitles...';
-        const translated = await translateCues(sourceChunks, $('targetLang').value);
-        chunks = translated;
-        applyChunks(chunks, 'Loaded & translated subtitles');
-        $('msg').textContent = '';
+        chunks = await translateCues(sourceChunks, $('targetLang').value);
+        applyChunks(chunks, 'Loaded & translated');
       } catch (err) {
-        chunks = parsed;
-        applyChunks(chunks, 'Loaded subtitles (translation failed)');
+        chunks = parsed; applyChunks(chunks, 'Loaded (translation failed)');
         showErr('err', 'Translation failed: ' + (err.message || err));
       }
     } else {
-      chunks = parsed;
-      applyChunks(chunks, 'Loaded subtitle file');
+      chunks = parsed; applyChunks(chunks, 'Loaded subtitle file');
     }
   };
 
-  /* ---------- 5. live preview & editable list ---------- */
+  /* ---------- preview sync ---------- */
   function syncCap() {
     if (!media) return;
     const t = media.currentTime;
@@ -1116,18 +1142,11 @@ Welcome to the video.
       if (t >= chunks[i].start && t <= chunks[i].end) { found = i; break; }
     }
     const cap = $('cap');
-    if (found >= 0) {
-      cap.hidden = false;
-      cap.textContent = chunks[found].text;
-    } else {
-      cap.hidden = true;
-    }
-
+    if (found >= 0) { cap.hidden = false; cap.textContent = chunks[found].text; }
+    else cap.hidden = true;
     if (found !== activeCue) {
       activeCue = found;
-      document.querySelectorAll('.cue').forEach((el, i) => {
-        el.classList.toggle('active', i === found);
-      });
+      document.querySelectorAll('.cue').forEach((el, i) => el.classList.toggle('active', i === found));
     }
   }
 
@@ -1136,29 +1155,21 @@ Welcome to the video.
     $('resTitle').textContent = 'Subtitles (' + chunks.length + ' lines)';
     chunks.forEach((c, i) => {
       const row = document.createElement('div');
-      row.className = 'cue';
-      row.dataset.index = i;
+      row.className = 'cue'; row.dataset.index = i;
       row.innerHTML = `<div class="t">${fmt(c.start)}</div><div class="x" contenteditable="true">${escapeHtml(c.text)}</div>`;
       row.onclick = e => {
         if (e.target.classList.contains('x')) return;
-        if (media) {
-          media.currentTime = c.start + 0.01;
-          syncCap();
-          media.play().catch(() => {});
-        }
+        if (media) { media.currentTime = c.start + 0.01; syncCap(); media.play().catch(() => {}); }
       };
-      row.querySelector('.x').oninput = e => {
-        chunks[i].text = e.target.textContent.trim();
-      };
+      row.querySelector('.x').oninput = e => { chunks[i].text = e.target.textContent.trim(); };
       list.appendChild(row);
     });
   }
 
-  /* ---------- canvas subtitle renderer (NO background, custom style) ---------- */
+  /* ---------- canvas subtitle (no background) ---------- */
   function drawSubtitleOnCanvas(ctx, ow, oh, text, st) {
     if (!text) return;
-
-    let outText = st.uppercase ? text.toUpperCase() : text;
+    const outText = st.uppercase ? text.toUpperCase() : text;
     const fs = Math.max(12, Math.round(oh * (st.size / 100)));
     const weight = st.bold ? '700' : '500';
     const style = st.italic ? 'italic ' : '';
@@ -1171,18 +1182,13 @@ Welcome to the video.
     let line = '';
     for (const w of words) {
       const test = line ? line + ' ' + w : w;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = w;
-      } else {
-        line = test;
-      }
+      if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
+      else line = test;
     }
     if (line) lines.push(line);
 
     const lh = Math.round(fs * 1.25);
     const totalH = lines.length * lh;
-
     let topY;
     if (st.pos === 'top') topY = Math.round(oh * 0.08);
     else if (st.pos === 'middle') topY = Math.round((oh - totalH) / 2);
@@ -1199,33 +1205,22 @@ Welcome to the video.
 
     lines.forEach((l, i) => {
       const y = topY + lh * i + lh / 2;
-
       if (st.shadow) {
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.85)';
         ctx.shadowBlur = Math.max(3, Math.round(fs * 0.2));
         ctx.shadowOffsetY = Math.max(1, Math.round(fs * 0.06));
-        if (st.outline > 0) {
-          ctx.lineWidth = st.outline;
-          ctx.strokeStyle = st.outlineColor;
-          ctx.strokeText(l, x, y);
-        }
-        ctx.fillStyle = st.color;
-        ctx.fillText(l, x, y);
+        if (st.outline > 0) { ctx.lineWidth = st.outline; ctx.strokeStyle = st.outlineColor; ctx.strokeText(l, x, y); }
+        ctx.fillStyle = st.color; ctx.fillText(l, x, y);
         ctx.restore();
       } else {
-        if (st.outline > 0) {
-          ctx.lineWidth = st.outline;
-          ctx.strokeStyle = st.outlineColor;
-          ctx.strokeText(l, x, y);
-        }
-        ctx.fillStyle = st.color;
-        ctx.fillText(l, x, y);
+        if (st.outline > 0) { ctx.lineWidth = st.outline; ctx.strokeStyle = st.outlineColor; ctx.strokeText(l, x, y); }
+        ctx.fillStyle = st.color; ctx.fillText(l, x, y);
       }
     });
   }
 
-  /* ---------- 6. burn subtitles into video & download (synced) ---------- */
+  /* ---------- burn synced video ---------- */
   $('cancelBtn').onclick = () => { burnCancel = true; };
 
   $('burnBtn').onclick = async () => {
@@ -1237,12 +1232,10 @@ Welcome to the video.
     $('burnErr').hidden = true; $('dlWrap').innerHTML = '';
     $('burnBar').hidden = false; $('cancelBtn').hidden = false;
     $('burnMsg').textContent = 'Starting render...';
-    $('canvas').hidden = false;
-    $('burnBtn').disabled = true;
+    $('canvas').hidden = false; $('burnBtn').disabled = true;
     setBar('burnBar', 0);
 
     const subStyle = getSubStyle();
-
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 
@@ -1250,37 +1243,31 @@ Welcome to the video.
     try {
       const hq = $('hq').checked;
       const maxW = hq ? 1280 : 640, maxH = hq ? 720 : 360;
-
       let ow, oh, vw = 0, vh = 0;
+
       if (!isAudio) {
         expV = document.createElement('video');
         expV.src = url;
         expV.playsInline = true;
         expV.muted = true;
         expV.preload = 'auto';
-        // Keep a real visible size behind canvas so mobile Chrome does not throttle decoding
-        expV.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:360px;opacity:0.01;z-index:-2;pointer-events:none';
+        // Keep visible size so mobile browser doesn't throttle decoding
+        expV.style.cssText = 'position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;z-index:-2;pointer-events:none';
         document.body.appendChild(expV);
         await new Promise((res, rej) => {
-          expV.onloadedmetadata = () => {
-            if (expV.readyState >= 2) res();
-            else expV.onloadeddata = () => res();
-          };
+          expV.onloadedmetadata = () => { if (expV.readyState >= 2) res(); else expV.onloadeddata = () => res(); };
           expV.onerror = () => rej(new Error('Video load failed for export'));
         });
-        vw = expV.videoWidth || 16;
-        vh = expV.videoHeight || 9;
+        vw = expV.videoWidth || 16; vh = expV.videoHeight || 9;
         const sc = Math.min(1, maxW / vw, maxH / vh);
         ow = Math.max(2, Math.round((vw * sc) / 2) * 2);
         oh = Math.max(2, Math.round((vh * sc) / 2) * 2);
       } else {
-        ow = Math.min(maxW, 640);
-        oh = Math.min(maxH, 360);
+        ow = Math.min(maxW, 640); oh = Math.min(maxH, 360);
       }
 
       const cvs = $('canvas'); cvs.width = ow; cvs.height = oh;
       const ctx = cvs.getContext('2d');
-
       const vStream = cvs.captureStream(30);
       const tracks = [...vStream.getVideoTracks()];
 
@@ -1293,97 +1280,54 @@ Welcome to the video.
       srcNode.connect(dest);
       tracks.push(...dest.stream.getAudioTracks());
 
-      const mimes = [
-        'video/webm;codecs=vp8,opus',
-        'video/webm;codecs=vp9,opus',
-        'video/webm',
-        'video/mp4'
-      ];
+      const mimes = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
       const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
       const outChunks = [];
       rec = new MediaRecorder(new MediaStream(tracks), {
-        mimeType: mime,
-        videoBitsPerSecond: hq ? 3000000 : 1300000,
-        audioBitsPerSecond: 128000
+        mimeType: mime, videoBitsPerSecond: hq ? 3000000 : 1300000, audioBitsPerSecond: 128000
       });
       rec.ondataavailable = e => { if (e.data?.size) outChunks.push(e.data); };
       const doneRec = new Promise(res => rec.onstop = res);
-
       const total = Math.max(audioBuf.duration, 0.5);
 
-      // Prepare video at time 0 before starting recorder
-      if (expV) {
-        expV.currentTime = 0;
-        await new Promise(r => setTimeout(r, 80));
-      }
+      if (expV) { expV.currentTime = 0; await new Promise(r => setTimeout(r, 80)); }
 
       rec.start(500);
-
-      // Start audio and video together
       const t0 = actx.currentTime;
       srcNode.start(0);
       let audioDone = false;
       srcNode.onended = () => { audioDone = true; };
+      if (expV) { expV.playbackRate = 1; await expV.play().catch(() => {}); }
 
-      if (expV) {
-        expV.playbackRate = 1;
-        await expV.play().catch(() => {});
-      }
-
-      let lastDraw = 0;
       let lastSeekFix = 0;
-
       const drawLoop = () => {
         if (burnCancel) return;
-
-        // MASTER CLOCK = audio clock (speech)
+        // Audio (speech) is the master clock
         const t = Math.min(total, Math.max(0, actx.currentTime - t0));
 
-        // Force video frame to stay simultaneous with audio/speech
+        // Snap video frame to audio time so video + speech + subtitle are simultaneous
         if (expV && !expV.ended) {
-          const vt = expV.currentTime;
-          const drift = vt - t;
+          const drift = expV.currentTime - t;
           const now = performance.now();
-
-          // If video is behind or ahead by > 70ms, snap video to audio time
-          if (Math.abs(drift) > 0.07 && !expV.seeking && (now - lastSeekFix > 180)) {
+          if (Math.abs(drift) > 0.06 && !expV.seeking && (now - lastSeekFix > 150)) {
             lastSeekFix = now;
-            try {
-              expV.currentTime = Math.min(total - 0.02, Math.max(0, t));
-            } catch (e) {}
+            try { expV.currentTime = Math.min(total - 0.02, Math.max(0, t)); } catch (e) {}
           }
-
-          // If browser paused video for any reason, resume it
-          if (expV.paused && t < total - 0.15) {
-            expV.play().catch(() => {});
-          }
+          if (expV.paused && t < total - 0.1) expV.play().catch(() => {});
         }
 
-        // Draw video frame
-        if (expV && expV.readyState >= 2) {
-          ctx.drawImage(expV, 0, 0, ow, oh);
-        } else {
-          const grad = ctx.createLinearGradient(0, 0, ow, oh);
-          grad.addColorStop(0, '#0b1220');
-          grad.addColorStop(1, '#1b2540');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, ow, oh);
-          ctx.fillStyle = '#8fa0bd';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+        if (expV && expV.readyState >= 2) ctx.drawImage(expV, 0, 0, ow, oh);
+        else {
+          ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, ow, oh);
+          ctx.fillStyle = '#8fa0bd'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = '600 ' + Math.round(oh * 0.055) + 'px system-ui';
           ctx.fillText(file ? file.name : 'Audio', ow / 2, oh * 0.28);
         }
 
-        // Find subtitle at audio master time t
         let text = '';
         for (let i = 0; i < chunks.length; i++) {
-          if (t >= chunks[i].start && t <= chunks[i].end) {
-            text = chunks[i].text;
-            break;
-          }
+          if (t >= chunks[i].start && t <= chunks[i].end) { text = chunks[i].text; break; }
         }
-
         drawSubtitleOnCanvas(ctx, ow, oh, text, subStyle);
 
         const pct = Math.min(100, Math.round((t / total) * 100));
@@ -1393,20 +1337,15 @@ Welcome to the video.
         if (t >= total - 0.02 || audioDone) return;
         raf = requestAnimationFrame(drawLoop);
       };
-
       raf = requestAnimationFrame(drawLoop);
 
       await new Promise(res => {
         const int = setInterval(() => {
           const t = actx.currentTime - t0;
-          if (burnCancel || audioDone || t >= total - 0.02) {
-            clearInterval(int);
-            res();
-          }
+          if (burnCancel || audioDone || t >= total - 0.02) { clearInterval(int); res(); }
         }, 100);
       });
 
-      // Render final frame briefly
       await new Promise(r => setTimeout(r, 120));
       if (raf) cancelAnimationFrame(raf);
       try { srcNode.stop(); } catch {}
@@ -1421,7 +1360,6 @@ Welcome to the video.
 
       const dlUrl = URL.createObjectURL(blob);
       const name = file.name.replace(/\.[^.]+$/, '') + '-sub.' + ext;
-
       const a = document.createElement('a');
       a.href = dlUrl; a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
@@ -1442,13 +1380,11 @@ Welcome to the video.
       try { if (expV) { expV.pause(); expV.removeAttribute('src'); expV.load(); expV.remove(); } } catch {}
       try { if (actx) actx.close(); } catch {}
       try { wake?.release(); } catch {}
-      burning = false;
-      $('burnBtn').disabled = false;
-      $('cancelBtn').hidden = true;
+      burning = false; $('burnBtn').disabled = false; $('cancelBtn').hidden = true;
     }
   };
 
-  /* ---------- 7. download SRT/VTT ---------- */
+  /* ---------- SRT / VTT download ---------- */
   function save(name, text) {
     const u = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     const a = document.createElement('a'); a.href = u; a.download = name;
@@ -1470,6 +1406,9 @@ Welcome to the video.
     save((file?.name || 'sub').replace(/\.[^.]+$/, '') + '.vtt',
       'WEBVTT\n\n' + chunks.map(c => `${ts(c.start, false)} --> ${ts(c.end, false)}\n${c.text}\n`).join('\n'));
   };
+
+  // initialize default style preview
+  applyStyleToPreview();
 })();
 </script>
 </body>
