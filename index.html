@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Video Subtitle Extractor & MP4 Burner</title>
+<title>Video Subtitle Extractor, Thumbnail, Description & MP4 Burner</title>
 <script src="https://cdn.jsdelivr.net/npm/fix-webm-duration@1.0.6/fix-webm-duration.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
@@ -35,7 +35,10 @@
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.green{background:#19c37d}
   .btn.gray{background:#25324d}
+  .btn.orange{background:#ff8a00}
+  .btn.purple{background:#8f5cff}
   .btn.small{padding:7px 11px;font-size:12px}
+  .btn.active{outline:2px solid #33d6c0;background:#2a3a66}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   input,select,textarea{
     width:100%;padding:10px;border-radius:10px;border:1px solid #2a3752;
@@ -77,6 +80,7 @@
   .cue .x:focus{border-color:#6c8cff;background:#0c1322}
   .list{max-height:260px;overflow:auto;margin-top:8px}
   canvas{width:100%;max-height:320px;background:#000;border-radius:12px;margin-top:10px;display:block}
+  #thumbCanvas{max-height:none;aspect-ratio:16/9;border:1px solid #2c3a5c}
   a.dl{
     display:inline-block;margin-top:8px;padding:10px 14px;border-radius:10px;
     background:#1c4d3d;border:1px solid #2c7a61;color:#8df3ca;font-weight:600;font-size:13px;text-decoration:none;
@@ -99,13 +103,25 @@
     background:#1b243b;border:1px solid #2c3a5c;color:#cfe0ff;cursor:pointer;
   }
   .chip.active{background:#2a3a66;border-color:#33d6c0;color:#fff}
+  .thumb-box{
+    margin-top:14px;padding:14px;border-radius:12px;
+    background:linear-gradient(135deg,rgba(255,138,0,.08),rgba(108,140,255,.08));
+    border:1px solid rgba(255,138,0,.35);
+  }
+  .thumb-box h3{margin:0 0 8px;font-size:14px;color:#ffb84d}
+  .meta-box{
+    margin-top:14px;padding:14px;border-radius:12px;
+    background:linear-gradient(135deg,rgba(143,92,255,.10),rgba(51,214,192,.08));
+    border:1px solid rgba(143,92,255,.4);
+  }
+  .meta-box h3{margin:0 0 8px;font-size:14px;color:#c8b0ff}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Video Subtitle Extractor</h1>
   <span hidden id="keyPart">_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU</span>
-  <p class="sub">Select video → Extract subtitles → Translate → Select style → Download synced MP4</p>
+  <p class="sub">Select video → Extract subtitles → Translate → Style → Thumbnail → Description &amp; Hashtags → Download MP4</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -205,12 +221,161 @@ Welcome to the video.
     </div>
   </div>
 
-  <!-- 3. PLAYER + STYLE + BURN -->
+  <!-- 3. PLAYER + STYLE + THUMBNAIL + META + BURN -->
   <div class="card" id="playerCard" hidden>
     <div class="stage" id="stage">
       <video id="video" controls playsinline hidden></video>
       <audio id="audio" controls hidden></audio>
       <div class="cap" id="cap" hidden></div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button class="btn orange" id="thumbToggleBtn" type="button">🖼️ Thumbnail</button>
+      <span style="font-size:11.5px;color:#8fa0bd">Seek video to a good frame, then create your thumbnail</span>
+    </div>
+
+    <!-- THUMBNAIL PANEL -->
+    <div class="thumb-box" id="thumbPanel" hidden>
+      <h3>🖼️ Stylish Thumbnail Creator</h3>
+
+      <label for="thumbTitle">Custom Title (shown on thumbnail)</label>
+      <input id="thumbTitle" type="text" placeholder="e.g. WATCH THIS BEFORE YOU START!" value="WATCH THIS!">
+
+      <label>Title Presets</label>
+      <div class="chip-row" id="thumbPresetRow">
+        <button class="chip active" data-tpreset="youtube" type="button">YouTube Punch</button>
+        <button class="chip" data-tpreset="viral" type="button">Viral Yellow</button>
+        <button class="chip" data-tpreset="neon" type="button">Neon Glow</button>
+        <button class="chip" data-tpreset="cinematic" type="button">Cinematic</button>
+        <button class="chip" data-tpreset="pill" type="button">Bold Pill</button>
+      </div>
+
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label>Title Position</label>
+          <div class="chip-row" id="thumbPosRow">
+            <button class="chip" data-tpos="top" type="button">Top</button>
+            <button class="chip" data-tpos="middle" type="button">Middle</button>
+            <button class="chip active" data-tpos="bottom" type="button">Bottom</button>
+          </div>
+        </div>
+        <div>
+          <label>Title Alignment</label>
+          <div class="chip-row" id="thumbAlignRow">
+            <button class="chip active" data-talign="left" type="button">Left</button>
+            <button class="chip" data-talign="center" type="button">Center</button>
+            <button class="chip" data-talign="right" type="button">Right</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label for="thumbFont">Title Font</label>
+          <select id="thumbFont">
+            <option value="Impact, Charcoal, sans-serif">Impact (bold viral)</option>
+            <option value="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">System UI</option>
+            <option value="Arial Black, Arial, sans-serif">Arial Black</option>
+            <option value="Verdana, Geneva, sans-serif">Verdana</option>
+            <option value="Trebuchet MS, sans-serif">Trebuchet MS</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="Courier New, monospace">Courier New</option>
+          </select>
+        </div>
+        <div>
+          <label for="thumbSize">Title Size: <span id="thumbSizeVal">9%</span></label>
+          <input id="thumbSize" type="range" min="4" max="16" step="0.5" value="9">
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div>
+          <label for="thumbColor">Title Color</label>
+          <input id="thumbColor" type="color" value="#ffffff">
+        </div>
+        <div>
+          <label for="thumbAccent">Outline / Accent Color</label>
+          <input id="thumbAccent" type="color" value="#000000">
+        </div>
+        <div>
+          <label for="thumbOutline">Outline: <span id="thumbOutlineVal">6px</span></label>
+          <input id="thumbOutline" type="range" min="0" max="16" step="1" value="6">
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <button class="chip active" id="thumbUpperBtn" type="button">UPPERCASE</button>
+        <button class="chip active" id="thumbScrimBtn" type="button">Dark Scrim</button>
+        <button class="chip" id="thumbPillBtn" type="button">Text Pill</button>
+      </div>
+
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label for="thumbPillColor">Pill Color</label>
+          <input id="thumbPillColor" type="color" value="#ff2d55">
+        </div>
+        <div>
+          <label for="thumbPillOpacity">Pill Opacity: <span id="thumbPillOpVal">90%</span></label>
+          <input id="thumbPillOpacity" type="range" min="10" max="100" step="5" value="90">
+        </div>
+      </div>
+
+      <canvas id="thumbCanvas" width="1280" height="720"></canvas>
+
+      <div class="row">
+        <button class="btn gray" id="thumbRefreshBtn" type="button">🔄 Capture Current Frame</button>
+        <button class="btn green" id="thumbDownloadBtn" type="button">⬇ Download Thumbnail (PNG)</button>
+      </div>
+      <div class="msg" id="thumbMsg"></div>
+      <div id="thumbDlWrap"></div>
+    </div>
+
+    <!-- AI DESCRIPTION & HASHTAG PANEL -->
+    <div class="meta-box" id="metaPanel" hidden>
+      <h3>📝 Video Description &amp; Hashtags (from video speech)</h3>
+
+      <div class="two-col">
+        <div>
+          <label for="metaLang">Output language</label>
+          <select id="metaLang">
+            <option value="">Same as subtitles / auto</option>
+            <option value="ht">Haitian Creole</option>
+            <option value="en">English</option>
+            <option value="fr">French</option>
+            <option value="he">Hebrew</option>
+            <option value="ar">Arabic</option>
+            <option value="es">Spanish</option>
+            <option value="de">German</option>
+            <option value="pt">Portuguese</option>
+            <option value="ru">Russian</option>
+            <option value="zh">Chinese</option>
+            <option value="ja">Japanese</option>
+            <option value="ko">Korean</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <button class="btn purple" id="genDescBtn" type="button">📝 Description</button>
+          <button class="btn purple" id="genHashtagBtn" type="button">#️⃣ Hashtag</button>
+        </div>
+      </div>
+
+      <label for="descOut">Video Description</label>
+      <textarea id="descOut" placeholder="Click '📝 Description' to generate a description from what is said in the video..."></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="btn gray small" id="copyDescBtn" type="button">Copy Description</button>
+        <button class="btn gray small" id="dlDescBtn" type="button">Download .txt</button>
+      </div>
+
+      <label for="hashtagOut">Hashtags</label>
+      <textarea id="hashtagOut" placeholder="Click '#️⃣ Hashtag' to generate hashtags from what is said in the video..." style="min-height:70px"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="btn gray small" id="copyHashtagBtn" type="button">Copy Hashtags</button>
+        <button class="btn gray small" id="dlHashtagBtn" type="button">Download .txt</button>
+      </div>
+
+      <div class="msg" id="metaMsg"></div>
+      <div class="err" id="metaErr" hidden></div>
     </div>
 
     <div class="style-box">
@@ -244,7 +409,7 @@ Welcome to the video.
       <div class="chip-row" id="toggleRow">
         <button class="chip active" data-toggle="bold" type="button">Bold</button>
         <button class="chip" data-toggle="italic" type="button">Italic</button>
-        <button class="chip" data-toggle="upper" type="button">UPPERCASE</button>
+        <button class="chip" data-toggle="uppercase" type="button">UPPERCASE</button>
         <button class="chip active" data-toggle="shadow" type="button">Shadow</button>
       </div>
 
@@ -509,10 +674,11 @@ Welcome to the video.
     $('ok').textContent = (label || 'Subtitles') + ' ready — ' + chunks.length + ' lines';
     renderList();
     $('resCard').hidden = false;
+    $('metaPanel').hidden = false;
     syncCap();
   }
 
-  /* ===================== STYLE ===================== */
+  /* ===================== SUBTITLE STYLE ===================== */
   function getSubStyle() {
     return {
       fontFamily: $('fontSel').value,
@@ -610,7 +776,7 @@ Welcome to the video.
       let on = false;
       if (n === 'bold') on = $('boldChk').value === '1';
       if (n === 'italic') on = $('italicChk').value === '1';
-      if (n === 'upper') on = $('upperChk').value === '1';
+      if (n === 'uppercase') on = $('upperChk').value === '1';
       if (n === 'shadow') on = $('shadowChk').value === '1';
       ch.classList.toggle('active', on);
     });
@@ -629,7 +795,7 @@ Welcome to the video.
   $('toggleRow').addEventListener('click', e => {
     const b = e.target.closest('.chip[data-toggle]'); if (!b) return;
     const name = b.dataset.toggle;
-    const hid = name === 'bold' ? 'boldChk' : name === 'italic' ? 'italicChk' : name === 'upper' ? 'upperChk' : 'shadowChk';
+    const hid = name === 'bold' ? 'boldChk' : name === 'italic' ? 'italicChk' : name === 'uppercase' ? 'upperChk' : 'shadowChk';
     const on = $(hid).value !== '1';
     $(hid).value = on ? '1' : '0';
     b.classList.toggle('active', on);
@@ -640,6 +806,557 @@ Welcome to the video.
     $(id).addEventListener('change', applyStyleToPreview);
   });
   window.addEventListener('resize', applyStyleToPreview);
+
+  /* ===================== THUMBNAIL CREATOR ===================== */
+  let thumbPreset = 'youtube';
+  let thumbPos = 'bottom';
+  let thumbAlign = 'left';
+  let thumbUpper = true;
+  let thumbScrim = true;
+  let thumbPill = false;
+
+  $('thumbToggleBtn').onclick = () => {
+    const p = $('thumbPanel');
+    p.hidden = !p.hidden;
+    if (!p.hidden) renderThumbnail();
+  };
+
+  $('thumbPresetRow').addEventListener('click', e => {
+    const b = e.target.closest('.chip[data-tpreset]'); if (!b) return;
+    thumbPreset = b.dataset.tpreset;
+    setChipGroup('thumbPresetRow', 'tpreset', thumbPreset);
+
+    if (thumbPreset === 'youtube') {
+      $('thumbFont').value = 'Impact, Charcoal, sans-serif';
+      $('thumbColor').value = '#ffffff';
+      $('thumbAccent').value = '#000000';
+      $('thumbOutline').value = 8;
+      $('thumbSize').value = 10;
+      thumbUpper = true; thumbScrim = true; thumbPill = false;
+      thumbPos = 'bottom'; thumbAlign = 'left';
+    } else if (thumbPreset === 'viral') {
+      $('thumbFont').value = 'Arial Black, Arial, sans-serif';
+      $('thumbColor').value = '#ffe600';
+      $('thumbAccent').value = '#000000';
+      $('thumbOutline').value = 7;
+      $('thumbSize').value = 11;
+      thumbUpper = true; thumbScrim = true; thumbPill = false;
+      thumbPos = 'bottom'; thumbAlign = 'center';
+    } else if (thumbPreset === 'neon') {
+      $('thumbFont').value = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+      $('thumbColor').value = '#ffffff';
+      $('thumbAccent').value = '#33d6c0';
+      $('thumbOutline').value = 4;
+      $('thumbSize').value = 9;
+      thumbUpper = true; thumbScrim = true; thumbPill = false;
+      thumbPos = 'middle'; thumbAlign = 'center';
+    } else if (thumbPreset === 'cinematic') {
+      $('thumbFont').value = 'Georgia, serif';
+      $('thumbColor').value = '#f8e7b9';
+      $('thumbAccent').value = '#000000';
+      $('thumbOutline').value = 2;
+      $('thumbSize').value = 7.5;
+      thumbUpper = false; thumbScrim = true; thumbPill = false;
+      thumbPos = 'lower'; thumbAlign = 'center';
+    } else if (thumbPreset === 'pill') {
+      $('thumbFont').value = 'Arial Black, Arial, sans-serif';
+      $('thumbColor').value = '#ffffff';
+      $('thumbAccent').value = '#ffffff';
+      $('thumbOutline').value = 0;
+      $('thumbSize').value = 8.5;
+      $('thumbPillColor').value = '#ff2d55';
+      thumbUpper = true; thumbScrim = false; thumbPill = true;
+      thumbPos = 'bottom'; thumbAlign = 'left';
+    }
+
+    setChipGroup('thumbPosRow', 'tpos', thumbPos);
+    setChipGroup('thumbAlignRow', 'talign', thumbAlign);
+    $('thumbUpperBtn').classList.toggle('active', thumbUpper);
+    $('thumbScrimBtn').classList.toggle('active', thumbScrim);
+    $('thumbPillBtn').classList.toggle('active', thumbPill);
+    syncThumbLabels();
+    renderThumbnail();
+  });
+
+  $('thumbPosRow').addEventListener('click', e => {
+    const b = e.target.closest('.chip[data-tpos]'); if (!b) return;
+    thumbPos = b.dataset.tpos;
+    setChipGroup('thumbPosRow', 'tpos', thumbPos);
+    renderThumbnail();
+  });
+
+  $('thumbAlignRow').addEventListener('click', e => {
+    const b = e.target.closest('.chip[data-talign]'); if (!b) return;
+    thumbAlign = b.dataset.talign;
+    setChipGroup('thumbAlignRow', 'talign', thumbAlign);
+    renderThumbnail();
+  });
+
+  $('thumbUpperBtn').onclick = () => {
+    thumbUpper = !thumbUpper;
+    $('thumbUpperBtn').classList.toggle('active', thumbUpper);
+    renderThumbnail();
+  };
+  $('thumbScrimBtn').onclick = () => {
+    thumbScrim = !thumbScrim;
+    $('thumbScrimBtn').classList.toggle('active', thumbScrim);
+    renderThumbnail();
+  };
+  $('thumbPillBtn').onclick = () => {
+    thumbPill = !thumbPill;
+    $('thumbPillBtn').classList.toggle('active', thumbPill);
+    renderThumbnail();
+  };
+
+  function syncThumbLabels() {
+    $('thumbSizeVal').textContent = Number($('thumbSize').value).toFixed(1) + '%';
+    $('thumbOutlineVal').textContent = $('thumbOutline').value + 'px';
+    $('thumbPillOpVal').textContent = $('thumbPillOpacity').value + '%';
+  }
+
+  ['thumbTitle','thumbFont','thumbSize','thumbColor','thumbAccent','thumbOutline',
+   'thumbPillColor','thumbPillOpacity'].forEach(id => {
+    $(id).addEventListener('input', () => { syncThumbLabels(); renderThumbnail(); });
+    $(id).addEventListener('change', () => { syncThumbLabels(); renderThumbnail(); });
+  });
+
+  $('thumbRefreshBtn').onclick = () => renderThumbnail();
+  $('thumbDownloadBtn').onclick = () => downloadThumbnail();
+
+  function drawVideoCover(ctx, videoEl, W, H) {
+    const vw = videoEl.videoWidth || 16;
+    const vh = videoEl.videoHeight || 9;
+
+    ctx.save();
+    ctx.fillStyle = '#05080f';
+    ctx.fillRect(0, 0, W, H);
+    const coverScale = Math.max(W / vw, H / vh);
+    const cw = vw * coverScale, ch = vh * coverScale;
+    const cx = (W - cw) / 2, cy = (H - ch) / 2;
+    if (ctx.filter !== undefined) ctx.filter = 'blur(18px) brightness(0.55)';
+    ctx.drawImage(videoEl, cx, cy, cw, ch);
+    if (ctx.filter !== undefined) ctx.filter = 'none';
+    ctx.restore();
+
+    const containScale = Math.min(W / vw, H / vh);
+    const dw = vw * containScale, dh = vh * containScale;
+    const dx = (W - dw) / 2, dy = (H - dh) / 2;
+    ctx.drawImage(videoEl, dx, dy, dw, dh);
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function renderThumbnail() {
+    const cvs = $('thumbCanvas');
+    const W = cvs.width, H = cvs.height;
+    const ctx = cvs.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+
+    const vid = $('video');
+    if (!isAudio && vid && vid.readyState >= 2) {
+      drawVideoCover(ctx, vid, W, H);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#101a33');
+      g.addColorStop(1, '#231b3d');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#8fa0bd';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 42px system-ui,sans-serif';
+      ctx.fillText(isAudio ? 'Audio Thumbnail' : 'Seek video to a frame', W / 2, H / 2);
+    }
+
+    if (thumbScrim) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      if (thumbPos === 'top') {
+        g.addColorStop(0, 'rgba(0,0,0,0.78)');
+        g.addColorStop(0.45, 'rgba(0,0,0,0.15)');
+        g.addColorStop(1, 'rgba(0,0,0,0.05)');
+      } else if (thumbPos === 'middle') {
+        g.addColorStop(0, 'rgba(0,0,0,0.55)');
+        g.addColorStop(0.5, 'rgba(0,0,0,0.72)');
+        g.addColorStop(1, 'rgba(0,0,0,0.55)');
+      } else {
+        g.addColorStop(0, 'rgba(0,0,0,0.05)');
+        g.addColorStop(0.45, 'rgba(0,0,0,0.18)');
+        g.addColorStop(1, 'rgba(0,0,0,0.82)');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    let title = ($('thumbTitle').value || '').trim();
+    if (!title) title = file ? file.name.replace(/\.[^.]+$/, '') : 'MY VIDEO';
+    if (thumbUpper) title = title.toUpperCase();
+
+    const fontFam = $('thumbFont').value;
+    const color = $('thumbColor').value;
+    const accent = $('thumbAccent').value;
+    const outline = Number($('thumbOutline').value) || 0;
+    const sizePct = Number($('thumbSize').value) || 9;
+    const fs = Math.max(24, Math.round(H * (sizePct / 100)));
+
+    ctx.font = `900 ${fs}px ${fontFam}`;
+    const maxTextW = W * 0.88;
+    const lines = wrapCanvasText(ctx, title, maxTextW);
+    const lh = Math.round(fs * 1.12);
+    const totalH = lines.length * lh;
+
+    let topY;
+    if (thumbPos === 'top') topY = Math.round(H * 0.08);
+    else if (thumbPos === 'middle') topY = Math.round((H - totalH) / 2);
+    else if (thumbPos === 'lower') topY = Math.round(H * 0.68 - totalH / 2);
+    else topY = Math.round(H - H * 0.09 - totalH);
+
+    let x;
+    if (thumbAlign === 'left') { ctx.textAlign = 'left'; x = Math.round(W * 0.06); }
+    else if (thumbAlign === 'right') { ctx.textAlign = 'right'; x = Math.round(W * 0.94); }
+    else { ctx.textAlign = 'center'; x = Math.round(W / 2); }
+
+    if (thumbPill) {
+      let maxLineW = 0;
+      lines.forEach(l => maxLineW = Math.max(maxLineW, ctx.measureText(l).width));
+      const padX = Math.round(fs * 0.45);
+      const padY = Math.round(fs * 0.3);
+      const boxW = Math.min(W * 0.94, maxLineW + padX * 2);
+      const boxH = totalH + padY * 2;
+      let boxX;
+      if (thumbAlign === 'left') boxX = x - padX;
+      else if (thumbAlign === 'right') boxX = x - boxW + padX;
+      else boxX = W / 2 - boxW / 2;
+
+      if (boxX < W * 0.03) boxX = W * 0.03;
+      if (boxX + boxW > W * 0.97) boxX = W * 0.97 - boxW;
+
+      const boxY = topY - padY;
+      const pillOp = Number($('thumbPillOpacity').value) / 100;
+      const pillColor = $('thumbPillColor').value;
+      ctx.save();
+      ctx.globalAlpha = pillOp;
+      ctx.fillStyle = pillColor;
+      const r = Math.round(fs * 0.22);
+      ctx.beginPath();
+      ctx.moveTo(boxX + r, boxY);
+      ctx.lineTo(boxX + boxW - r, boxY);
+      ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + r);
+      ctx.lineTo(boxX + boxW, boxY + boxH - r);
+      ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - r, boxY + boxH);
+      ctx.lineTo(boxX + r, boxY + boxH);
+      ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - r);
+      ctx.lineTo(boxX, boxY + r);
+      ctx.quadraticCurveTo(boxX, boxY, boxX + r, boxY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+
+    lines.forEach((line, i) => {
+      const y = topY + lh * i + lh * 0.72;
+
+      if (thumbPreset === 'neon') {
+        ctx.save();
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = Math.max(14, Math.round(fs * 0.45));
+        if (outline > 0) {
+          ctx.lineWidth = outline;
+          ctx.strokeStyle = accent;
+          ctx.strokeText(line, x, y);
+        }
+        ctx.fillStyle = color;
+        ctx.fillText(line, x, y);
+        ctx.restore();
+      } else if (thumbPreset === 'cinematic') {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = Math.round(fs * 0.25);
+        ctx.shadowOffsetY = Math.round(fs * 0.08);
+        if (outline > 0) {
+          ctx.lineWidth = outline;
+          ctx.strokeStyle = accent;
+          ctx.strokeText(line, x, y);
+        }
+        ctx.fillStyle = color;
+        ctx.fillText(line, x, y);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.75)';
+        ctx.shadowBlur = Math.round(fs * 0.16);
+        ctx.shadowOffsetY = Math.round(fs * 0.06);
+        if (outline > 0) {
+          ctx.lineWidth = outline;
+          ctx.strokeStyle = accent;
+          ctx.strokeText(line, x, y);
+          if (outline >= 4) ctx.strokeText(line, x, y);
+        }
+        ctx.fillStyle = color;
+        ctx.fillText(line, x, y);
+        ctx.restore();
+      }
+    });
+  }
+
+  async function downloadThumbnail() {
+    const cvs = $('thumbCanvas');
+    renderThumbnail();
+    await new Promise(r => setTimeout(r, 40));
+
+    cvs.toBlob(blob => {
+      if (!blob) {
+        $('thumbMsg').textContent = 'Could not create thumbnail image.';
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const name = (file ? file.name.replace(/\.[^.]+$/, '') : 'video') + '-thumbnail.png';
+
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+
+      $('thumbDlWrap').innerHTML = '';
+      const link = document.createElement('a');
+      link.className = 'dl'; link.href = url; link.download = name;
+      link.textContent = `Save ${name} (${(blob.size / 1048576).toFixed(2)} MB)`;
+      $('thumbDlWrap').appendChild(link);
+
+      $('thumbMsg').textContent = 'Thumbnail downloaded ✓';
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }, 'image/png');
+  }
+
+  function maybeUpdateThumbPreview() {
+    if (!$('thumbPanel').hidden && !burning) {
+      renderThumbnail();
+    }
+  }
+
+  /* ===================== AI DESCRIPTION & HASHTAGS ===================== */
+  function getTranscriptText() {
+    let txt = '';
+    if (chunks.length) txt = chunks.map(c => c.text).join(' ').trim();
+    else if (sourceChunks.length) txt = sourceChunks.map(c => c.text).join(' ').trim();
+    return txt;
+  }
+
+  function getMetaLangName() {
+    const code = $('metaLang').value || $('targetLang').value || $('lang').value;
+    if (!code) return 'the same language as the video transcript';
+    return LANG_NAMES[code] || code;
+  }
+
+  async function groqChatJson(messages, key) {
+    const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+    const MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
+    let lastErr = null;
+
+    for (const model of MODELS) {
+      try {
+        let res = null;
+        const payload = {
+          model,
+          temperature: 0.5,
+          response_format: { type: 'json_object' },
+          messages
+        };
+        try {
+          res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+            body: JSON.stringify(payload)
+          });
+        } catch (e) { res = null; }
+
+        if (!res) {
+          res = await fetch('https://corsproxy.io/?' + encodeURIComponent(endpoint), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+            body: JSON.stringify(payload)
+          });
+        }
+
+        if (!res.ok) {
+          const t = await res.text().catch(() => '');
+          if ([404, 400, 429].includes(res.status) || /model_not_found|does not exist|decommission/i.test(t)) {
+            lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`);
+            continue;
+          }
+          throw new Error('API ' + res.status + ': ' + t.slice(0, 180));
+        }
+
+        const data = await res.json();
+        const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (!content) throw new Error('Empty AI response');
+        return JSON.parse(content);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('All AI models failed');
+  }
+
+  $('genDescBtn').onclick = async () => {
+    const transcript = getTranscriptText();
+    $('metaErr').hidden = true;
+    if (!transcript) {
+      showErr('metaErr', 'Extract or paste subtitles first — description is generated from what is said in the video.');
+      return;
+    }
+
+    $('genDescBtn').disabled = true;
+    $('genHashtagBtn').disabled = true;
+    $('metaMsg').textContent = 'Generating video description from speech...';
+
+    try {
+      const langName = getMetaLangName();
+      const key = $('key').value.trim() || EMBEDDED_KEY;
+      const trimmed = transcript.length > 14000 ? transcript.slice(0, 14000) + ' ...' : transcript;
+
+      const messages = [
+        {
+          role: 'system',
+          content:
+            `You are a professional YouTube/TikTok video copywriter. Based ONLY on what is said in the video transcript, ` +
+            `write an engaging, attractive video description in ${langName}. ` +
+            `Include a strong opening hook, a concise summary of the main points (2–4 short paragraphs), ` +
+            `and a short call-to-action. Do not invent facts not present in the transcript. ` +
+            `Return valid JSON: {"description": "..."}.`
+        },
+        {
+          role: 'user',
+          content: `Video transcript:\n\n${trimmed}`
+        }
+      ];
+
+      const parsed = await groqChatJson(messages, key);
+      const desc = (parsed.description || '').trim();
+      if (!desc) throw new Error('AI returned empty description');
+      $('descOut').value = desc;
+      $('metaMsg').textContent = 'Description generated ✓';
+    } catch (err) {
+      $('metaMsg').textContent = '';
+      showErr('metaErr', 'Description failed: ' + (err.message || err));
+    } finally {
+      $('genDescBtn').disabled = false;
+      $('genHashtagBtn').disabled = false;
+    }
+  };
+
+  $('genHashtagBtn').onclick = async () => {
+    const transcript = getTranscriptText();
+    $('metaErr').hidden = true;
+    if (!transcript) {
+      showErr('metaErr', 'Extract or paste subtitles first — hashtags are generated from what is said in the video.');
+      return;
+    }
+
+    $('genHashtagBtn').disabled = true;
+    $('genDescBtn').disabled = true;
+    $('metaMsg').textContent = 'Generating hashtags from speech...';
+
+    try {
+      const langName = getMetaLangName();
+      const key = $('key').value.trim() || EMBEDDED_KEY;
+      const trimmed = transcript.length > 14000 ? transcript.slice(0, 14000) + ' ...' : transcript;
+
+      const messages = [
+        {
+          role: 'system',
+          content:
+            `You are a social media hashtag expert. Based ONLY on what is said in the video transcript, ` +
+            `generate 12 to 18 relevant, high-performing hashtags (mix of broad popular tags and specific topic tags) ` +
+            `in ${langName} (you may also include widely-used English tags if helpful). ` +
+            `Every hashtag must start with #, contain no spaces unless formatted as CamelCase or joined words, ` +
+            `and be directly relevant to the transcript content. ` +
+            `Return valid JSON: {"hashtags": ["#tag1", "#tag2", ...]}.`
+        },
+        {
+          role: 'user',
+          content: `Video transcript:\n\n${trimmed}`
+        }
+      ];
+
+      const parsed = await groqChatJson(messages, key);
+      let tags = parsed.hashtags;
+      if (typeof tags === 'string') tags = tags.split(/\s+/);
+      if (!Array.isArray(tags)) throw new Error('AI returned invalid hashtags');
+      tags = tags.map(t => {
+        t = String(t || '').trim();
+        if (!t) return '';
+        return t.startsWith('#') ? t : '#' + t.replace(/\s+/g, '');
+      }).filter(Boolean);
+
+      if (!tags.length) throw new Error('AI returned empty hashtags');
+      $('hashtagOut').value = tags.join(' ');
+      $('metaMsg').textContent = 'Hashtags generated ✓ (' + tags.length + ')';
+    } catch (err) {
+      $('metaMsg').textContent = '';
+      showErr('metaErr', 'Hashtags failed: ' + (err.message || err));
+    } finally {
+      $('genHashtagBtn').disabled = false;
+      $('genDescBtn').disabled = false;
+    }
+  };
+
+  $('copyDescBtn').onclick = async () => {
+    const txt = $('descOut').value.trim();
+    if (!txt) return;
+    try {
+      await navigator.clipboard.writeText(txt);
+      $('metaMsg').textContent = 'Description copied ✓';
+      setTimeout(() => { $('metaMsg').textContent = ''; }, 1200);
+    } catch (e) {
+      $('metaMsg').textContent = 'Clipboard blocked — select text and copy manually.';
+    }
+  };
+
+  $('copyHashtagBtn').onclick = async () => {
+    const txt = $('hashtagOut').value.trim();
+    if (!txt) return;
+    try {
+      await navigator.clipboard.writeText(txt);
+      $('metaMsg').textContent = 'Hashtags copied ✓';
+      setTimeout(() => { $('metaMsg').textContent = ''; }, 1200);
+    } catch (e) {
+      $('metaMsg').textContent = 'Clipboard blocked — select text and copy manually.';
+    }
+  };
+
+  function saveTextFile(suffix, content) {
+    if (!content.trim()) return;
+    const base = (file ? file.name.replace(/\.[^.]+$/, '') : 'video');
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u;
+    a.download = base + suffix;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 1500);
+  }
+
+  $('dlDescBtn').onclick = () => saveTextFile('-description.txt', $('descOut').value);
+  $('dlHashtagBtn').onclick = () => saveTextFile('-hashtags.txt', $('hashtagOut').value);
 
   /* ===================== TRANSLATION ===================== */
   async function groqChat(payload, key) {
@@ -710,8 +1427,13 @@ Welcome to the video.
     file = f;
     $('fname').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
     $('studio').hidden = false;
+    $('metaPanel').hidden = false;
     $('msg').textContent = 'Decoding audio...';
     $('extractBtn').disabled = true;
+
+    if (!$('thumbTitle').value.trim()) {
+      $('thumbTitle').value = f.name.replace(/\.[^.]+$/, '');
+    }
 
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -735,13 +1457,17 @@ Welcome to the video.
         $('audio').src = url; $('audio').hidden = false; $('video').hidden = true; $('video').removeAttribute('src'); media = $('audio');
       } else {
         $('video').src = url; $('video').hidden = false; $('audio').hidden = true; $('audio').removeAttribute('src'); media = $('video');
-        media.onloadedmetadata = applyStyleToPreview;
+        media.onloadedmetadata = () => { applyStyleToPreview(); maybeUpdateThumbPreview(); };
+        media.addEventListener('seeked', maybeUpdateThumbPreview);
+        media.addEventListener('pause', maybeUpdateThumbPreview);
       }
       media.playbackRate = 1;
-      media.ontimeupdate = syncCap; media.onseeked = syncCap;
+      media.ontimeupdate = () => { syncCap(); };
+      media.onseeked = () => { syncCap(); maybeUpdateThumbPreview(); };
       $('playerCard').hidden = false; $('extractBtn').disabled = false;
       $('msg').textContent = 'Ready · ' + fmt(dur);
       applyStyleToPreview();
+      if (!$('thumbPanel').hidden) renderThumbnail();
 
       if ($('pasteBox').value.trim()) {
         const parsed = parseSubtitles($('pasteBox').value, dur);
@@ -1308,7 +2034,6 @@ Welcome to the video.
         } catch (e) {}
       }
 
-      // ===== AUTO CONVERT TO MP4 =====
       let finalBlob = blob;
       let finalExt = rawExt;
 
@@ -1386,6 +2111,7 @@ Welcome to the video.
   };
 
   applyStyleToPreview();
+  syncThumbLabels();
 })();
 </script>
 </body>
