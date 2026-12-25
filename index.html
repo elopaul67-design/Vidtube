@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Video Subtitle Extractor, Title, Thumbnail & MP4 Burner</title>
+<title>Video Subtitle Extractor, Ticker, Photo-to-MP4 & Burner</title>
 <script src="https://cdn.jsdelivr.net/npm/fix-webm-duration@1.0.6/fix-webm-duration.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
@@ -57,7 +57,7 @@
   .msg{font-size:12.5px;margin-top:8px;color:#8fa0bd}
   .err{color:#ff6b81;background:#2a1420;border:1px solid #5c2434;padding:9px 11px;border-radius:9px;margin-top:10px;font-size:12.5px;word-break:break-word}
   .ok{color:#8df3ca;background:#122a22;border:1px solid #215844;padding:9px 11px;border-radius:9px;margin-top:10px;font-size:12.5px}
-  .stage{position:relative;border-radius:12px;overflow:hidden;background:#000}
+  .stage{position:relative;border-radius:12px;overflow:hidden;background:#000;background-size:cover;background-position:center}
   video,audio{width:100%;display:block;max-height:380px}
   .cap{
     position:absolute;left:0;right:0;bottom:8%;
@@ -68,6 +68,19 @@
     -webkit-text-stroke: 1px #000;
     paint-order: stroke fill;
     text-shadow: 0 1px 3px rgba(0,0,0,.8);
+    z-index:7;
+  }
+  .ticker{
+    position:absolute;left:0;right:0;overflow:hidden;z-index:6;
+    pointer-events:none;display:flex;align-items:center;white-space:nowrap;
+  }
+  .ticker-track{
+    white-space:nowrap;display:inline-block;will-change:transform;
+    animation:tickerMove linear infinite;
+  }
+  @keyframes tickerMove{
+    from{transform:translateX(0)}
+    to{transform:translateX(-50%)}
   }
   .cue{
     display:flex;gap:10px;padding:8px;border-radius:8px;border-left:2px solid transparent;
@@ -121,7 +134,7 @@
 <div class="wrap">
   <h1>Video Subtitle Extractor</h1>
   <span hidden id="keyPart">_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU</span>
-  <p class="sub">Select video → Extract subtitles → Translate → Title → Thumbnail → Description &amp; Hashtags → Download MP4</p>
+  <p class="sub">Select video/audio → Extract subtitles → Translate → Style → Title → Thumbnail → Description &amp; Hashtags → Ticker → Download MP4</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -227,6 +240,19 @@ Welcome to the video.
       <video id="video" controls playsinline hidden></video>
       <audio id="audio" controls hidden></audio>
       <div class="cap" id="cap" hidden></div>
+      <div class="ticker" id="tickerPreview" hidden><div class="ticker-track" id="tickerTrack"></div></div>
+    </div>
+
+    <!-- PHOTO FOR AUDIO → MP4 -->
+    <div class="style-box" id="photoBox" hidden>
+      <div class="style-title">🎵 Audio → MP4 Background Photo</div>
+      <div class="row" style="margin-top:4px">
+        <button class="btn gray" id="selectPhotoBtn" type="button">🖼️ Select Photo</button>
+        <input id="photoFile" type="file" accept="image/*" hidden>
+        <button class="btn gray small" id="removePhotoBtn" type="button" hidden>Remove Photo</button>
+        <span class="msg" id="photoMsg" style="margin:0"></span>
+      </div>
+      <img id="photoPreview" alt="Audio photo preview" hidden style="max-width:100%;max-height:130px;border-radius:10px;margin-top:8px;border:1px solid #2a3752">
     </div>
 
     <div class="row" style="margin-top:10px">
@@ -466,6 +492,77 @@ Welcome to the video.
       <input type="hidden" id="shadowChk" value="1">
     </div>
 
+    <!-- ROLLING TICKER SETTINGS -->
+    <div class="style-box" id="tickerBox">
+      <div class="style-title">📺 Rolling TV-style Subscribe Ticker</div>
+
+      <div class="row" style="margin-top:4px">
+        <label class="remember"><input type="checkbox" id="tickerChk" checked> Show rolling ticker</label>
+        <label class="remember"><input type="checkbox" id="tickerUpperChk" checked> UPPERCASE</label>
+      </div>
+
+      <label for="tickerText">Ticker text (customizable)</label>
+      <input id="tickerText" type="text" value="SUBSCRIBE NOW  •  ABONNEZ MAINTENANT" placeholder="e.g. SUBSCRIBE NOW • ABONNEZ MAINTENANT">
+
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label for="tickerPos">Position</label>
+          <select id="tickerPos">
+            <option value="bottom" selected>Bottom</option>
+            <option value="top">Top</option>
+            <option value="middle">Middle</option>
+          </select>
+        </div>
+        <div>
+          <label for="tickerFont">Font</label>
+          <select id="tickerFont">
+            <option value="Arial Black, Arial, sans-serif">Arial Black</option>
+            <option value="Impact, Charcoal, sans-serif">Impact</option>
+            <option value="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">System UI</option>
+            <option value="Verdana, Geneva, sans-serif">Verdana</option>
+            <option value="Georgia, serif">Georgia</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div>
+          <label for="tickerSize">Text size: <span id="tickerSizeVal">5.5%</span></label>
+          <input id="tickerSize" type="range" min="3" max="9" step="0.5" value="5.5">
+        </div>
+        <div>
+          <label for="tickerHeight">Strip height: <span id="tickerHeightVal">9%</span></label>
+          <input id="tickerHeight" type="range" min="5" max="18" step="1" value="9">
+        </div>
+        <div>
+          <label for="tickerSpeed">Speed: <span id="tickerSpeedVal">15%</span></label>
+          <input id="tickerSpeed" type="range" min="4" max="40" step="1" value="15">
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label for="tickerBg">Background color</label>
+          <input id="tickerBg" type="color" value="#d90429">
+        </div>
+        <div>
+          <label for="tickerColor">Text color</label>
+          <input id="tickerColor" type="color" value="#ffffff">
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label for="tickerBgOp">Background opacity: <span id="tickerBgOpVal">85%</span></label>
+          <input id="tickerBgOp" type="range" min="0" max="100" step="5" value="85">
+        </div>
+        <div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap">
+          <button class="chip active" id="tickerPresetSub" type="button">Subscribe Red</button>
+          <button class="chip" id="tickerPresetAbonnez" type="button">Abonnez Blue</button>
+        </div>
+      </div>
+    </div>
+
     <div class="row">
       <button class="btn green" id="burnBtn">⬇ Download Video + Subtitles (Auto MP4)</button>
       <label style="display:flex;align-items:center;gap:6px;margin:0;color:#8fa0bd;font-size:12px">
@@ -515,8 +612,13 @@ Welcome to the video.
   let f32Data = null;
   let activeCue = -1;
 
+  /* photo for audio→mp4 */
+  let audioPhotoImg = null;
+  let photoUrl = null;
+
   $('selectMediaBtn').onclick = () => $('file').click();
   $('selectSrtBtn').onclick = () => $('srtFile').click();
+  $('selectPhotoBtn').onclick = () => $('photoFile').click();
 
   function saveKeyIfNeeded() {
     try {
@@ -547,6 +649,19 @@ Welcome to the video.
     return String(s).replace(/[&<>"']/g, m => ({
       '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     }[m]));
+  }
+  function hexToRgba(hex, alpha) {
+    try {
+      const h = hex.replace('#', '');
+      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+      const num = parseInt(full, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r},${g},${b},${alpha})`;
+    } catch (e) {
+      return `rgba(0,0,0,${alpha})`;
+    }
   }
 
   function toWav(f32) {
@@ -686,6 +801,50 @@ Welcome to the video.
     syncCap();
   }
 
+  /* ===================== PHOTO FOR AUDIO → MP4 ===================== */
+  $('photoFile').onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    e.target.value = '';
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      audioPhotoImg = img;
+      $('photoPreview').src = photoUrl;
+      $('photoPreview').hidden = false;
+      $('removePhotoBtn').hidden = false;
+      $('photoMsg').textContent = 'Photo ready — used as background for audio → MP4';
+      updateStagePhotoBg();
+      if (!$('thumbPanel').hidden) renderThumbnail();
+    };
+    img.onerror = () => {
+      $('photoMsg').textContent = 'Could not load image.';
+    };
+    img.src = photoUrl;
+  };
+
+  $('removePhotoBtn').onclick = () => {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = null;
+    audioPhotoImg = null;
+    $('photoPreview').hidden = true;
+    $('photoPreview').removeAttribute('src');
+    $('removePhotoBtn').hidden = true;
+    $('photoMsg').textContent = 'Photo removed.';
+    updateStagePhotoBg();
+    if (!$('thumbPanel').hidden) renderThumbnail();
+  };
+
+  function updateStagePhotoBg() {
+    const stage = $('stage');
+    if (isAudio && photoUrl && audioPhotoImg) {
+      stage.style.backgroundImage = `url("${photoUrl}")`;
+    } else {
+      stage.style.backgroundImage = 'none';
+    }
+  }
+
   /* ===================== SUBTITLE STYLE ===================== */
   function getSubStyle() {
     return {
@@ -815,6 +974,128 @@ Welcome to the video.
   });
   window.addEventListener('resize', applyStyleToPreview);
 
+  /* ===================== ROLLING TICKER SETTINGS ===================== */
+  function getTickerSettings() {
+    return {
+      enabled: $('tickerChk').checked,
+      text: ($('tickerText').value || '').trim(),
+      pos: $('tickerPos').value || 'bottom',
+      height: Number($('tickerHeight').value) || 9,
+      size: Number($('tickerSize').value) || 5.5,
+      speed: Number($('tickerSpeed').value) || 15,
+      bg: $('tickerBg').value || '#d90429',
+      bgOpacity: Number($('tickerBgOp').value) || 0,
+      color: $('tickerColor').value || '#ffffff',
+      fontFamily: $('tickerFont').value || 'Arial Black, Arial, sans-serif',
+      uppercase: $('tickerUpperChk').checked
+    };
+  }
+
+  function syncTickerLabels() {
+    $('tickerSizeVal').textContent = Number($('tickerSize').value).toFixed(1) + '%';
+    $('tickerHeightVal').textContent = $('tickerHeight').value + '%';
+    $('tickerSpeedVal').textContent = $('tickerSpeed').value + '%';
+    $('tickerBgOpVal').textContent = $('tickerBgOp').value + '%';
+  }
+
+  function updateTickerPreview() {
+    const st = getTickerSettings();
+    const el = $('tickerPreview');
+    const track = $('tickerTrack');
+    if (!st.enabled || !st.text) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+
+    const stage = $('stage');
+    const stageW = stage.clientWidth || 320;
+    const stageH = stage.clientHeight || 180;
+    const stripH = Math.max(14, Math.round(stageH * (st.height / 100)));
+    const fs = Math.max(9, Math.round(stageH * (st.size / 100)));
+
+    el.style.height = stripH + 'px';
+    el.style.fontSize = fs + 'px';
+    el.style.fontFamily = st.fontFamily;
+    el.style.fontWeight = '800';
+    el.style.color = st.color;
+    el.style.background = hexToRgba(st.bg, st.bgOpacity / 100);
+
+    el.style.top = st.pos === 'top' ? '0' : st.pos === 'middle' ? '50%' : 'auto';
+    el.style.bottom = st.pos === 'bottom' ? '0' : 'auto';
+    el.style.transform = st.pos === 'middle' ? 'translateY(-50%)' : 'none';
+
+    const text = st.uppercase ? st.text.toUpperCase() : st.text;
+    const unit = text + '   •   ';
+    const approxUnitW = Math.max(1, unit.length * fs * 0.62);
+    const repeats = Math.max(2, Math.ceil(stageW / approxUnitW) + 2);
+    const half = unit.repeat(repeats);
+    track.textContent = half + half;
+
+    const speedPx = stageW * (st.speed / 100);
+    requestAnimationFrame(() => {
+      const halfW = (track.scrollWidth || 1) / 2;
+      const durSec = Math.max(0.3, halfW / Math.max(1, speedPx));
+      track.style.animationDuration = durSec.toFixed(2) + 's';
+      syncTickerPlayState();
+    });
+  }
+
+  function syncTickerPlayState() {
+    const track = $('tickerTrack');
+    if (!track) return;
+    track.style.animationPlayState = (media && media.paused) ? 'paused' : 'running';
+  }
+
+  function tickerSettingsChanged() {
+    syncTickerLabels();
+    updateTickerPreview();
+  }
+
+  ['tickerChk','tickerUpperChk','tickerText','tickerPos','tickerFont','tickerSize',
+   'tickerHeight','tickerSpeed','tickerBg','tickerColor','tickerBgOp'].forEach(id => {
+    $(id).addEventListener('input', tickerSettingsChanged);
+    $(id).addEventListener('change', tickerSettingsChanged);
+  });
+
+  $('tickerPresetSub').onclick = () => {
+    $('tickerText').value = 'SUBSCRIBE NOW  •  ABONNEZ MAINTENANT';
+    $('tickerBg').value = '#d90429';
+    $('tickerColor').value = '#ffffff';
+    $('tickerPos').value = 'bottom';
+    $('tickerSize').value = 5.5;
+    $('tickerHeight').value = 9;
+    $('tickerSpeed').value = 15;
+    $('tickerBgOp').value = 85;
+    $('tickerFont').value = 'Arial Black, Arial, sans-serif';
+    $('tickerChk').checked = true;
+    $('tickerUpperChk').checked = true;
+    $('tickerPresetSub').classList.add('active');
+    $('tickerPresetAbonnez').classList.remove('active');
+    tickerSettingsChanged();
+  };
+
+  $('tickerPresetAbonnez').onclick = () => {
+    $('tickerText').value = 'ABONNEZ MAINTENANT  •  SUBSCRIBE NOW';
+    $('tickerBg').value = '#0047ab';
+    $('tickerColor').value = '#ffe600';
+    $('tickerPos').value = 'bottom';
+    $('tickerSize').value = 5.5;
+    $('tickerHeight').value = 9;
+    $('tickerSpeed').value = 15;
+    $('tickerBgOp').value = 85;
+    $('tickerFont').value = 'Arial Black, Arial, sans-serif';
+    $('tickerChk').checked = true;
+    $('tickerUpperChk').checked = true;
+    $('tickerPresetAbonnez').classList.add('active');
+    $('tickerPresetSub').classList.remove('active');
+    tickerSettingsChanged();
+  };
+
+  window.addEventListener('resize', () => {
+    updateTickerPreview();
+  });
+
   /* ===================== THUMBNAIL CREATOR ===================== */
   let thumbPreset = 'youtube';
   let thumbPos = 'bottom';
@@ -931,6 +1212,15 @@ Welcome to the video.
   $('thumbRefreshBtn').onclick = () => renderThumbnail();
   $('thumbDownloadBtn').onclick = () => downloadThumbnail();
 
+  function drawCoverImage(ctx, img, W, H) {
+    const iw = img.naturalWidth || img.width || 16;
+    const ih = img.naturalHeight || img.height || 9;
+    const scale = Math.max(W / iw, H / ih);
+    const dw = iw * scale, dh = ih * scale;
+    const dx = (W - dw) / 2, dy = (H - dh) / 2;
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
   function drawVideoCover(ctx, videoEl, W, H) {
     const vw = videoEl.videoWidth || 16;
     const vh = videoEl.videoHeight || 9;
@@ -976,7 +1266,11 @@ Welcome to the video.
     ctx.clearRect(0, 0, W, H);
 
     const vid = $('video');
-    if (!isAudio && vid && vid.readyState >= 2) {
+    if (isAudio && audioPhotoImg) {
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(0, 0, W, H);
+      drawCoverImage(ctx, audioPhotoImg, W, H);
+    } else if (!isAudio && vid && vid.readyState >= 2) {
       drawVideoCover(ctx, vid, W, H);
     } else {
       const g = ctx.createLinearGradient(0, 0, W, H);
@@ -1548,18 +1842,25 @@ Welcome to the video.
 
       if (isAudio) {
         $('audio').src = url; $('audio').hidden = false; $('video').hidden = true; $('video').removeAttribute('src'); media = $('audio');
+        $('photoBox').hidden = false;
       } else {
         $('video').src = url; $('video').hidden = false; $('audio').hidden = true; $('audio').removeAttribute('src'); media = $('video');
+        $('photoBox').hidden = true;
         media.onloadedmetadata = () => { applyStyleToPreview(); maybeUpdateThumbPreview(); };
         media.addEventListener('seeked', maybeUpdateThumbPreview);
         media.addEventListener('pause', maybeUpdateThumbPreview);
       }
       media.playbackRate = 1;
       media.ontimeupdate = () => { syncCap(); };
-      media.onseeked = () => { syncCap(); maybeUpdateThumbPreview(); };
+      media.onseeked = () => { syncCap(); maybeUpdateThumbPreview(); syncTickerPlayState(); };
+      media.onplay = () => { syncTickerPlayState(); };
+      media.onpause = () => { syncTickerPlayState(); };
+
       $('playerCard').hidden = false; $('extractBtn').disabled = false;
       $('msg').textContent = 'Ready · ' + fmt(dur);
       applyStyleToPreview();
+      updateStagePhotoBg();
+      updateTickerPreview();
       if (!$('thumbPanel').hidden) renderThumbnail();
 
       if ($('pasteBox').value.trim()) {
@@ -1752,7 +2053,7 @@ Welcome to the video.
     });
   }
 
-  /* ===================== CANVAS SUBTITLE ===================== */
+  /* ===================== CANVAS DRAW ===================== */
   function drawSubtitleOnCanvas(ctx, ow, oh, text, st) {
     if (!text) return;
     const outText = st.uppercase ? text.toUpperCase() : text;
@@ -1797,6 +2098,43 @@ Welcome to the video.
         ctx.fillStyle = st.color; ctx.fillText(l, x, y);
       }
     });
+  }
+
+  function drawTickerOnCanvas(ctx, ow, oh, t, ticker) {
+    if (!ticker || !ticker.enabled || !ticker.text) return;
+    const text = ticker.uppercase ? ticker.text.toUpperCase() : ticker.text;
+    const fs = Math.max(10, Math.round(oh * (ticker.size / 100)));
+    ctx.save();
+    ctx.font = `800 ${fs}px ${ticker.fontFamily}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+
+    const unit = text + '   •   ';
+    const unitW = ctx.measureText(unit).width;
+    if (unitW <= 0) { ctx.restore(); return; }
+
+    const stripH = Math.max(12, Math.round(oh * (ticker.height / 100)));
+    let stripY;
+    if (ticker.pos === 'top') stripY = 0;
+    else if (ticker.pos === 'middle') stripY = Math.round((oh - stripH) / 2);
+    else stripY = oh - stripH;
+
+    ctx.globalAlpha = Math.max(0, Math.min(1, ticker.bgOpacity / 100));
+    ctx.fillStyle = ticker.bg;
+    ctx.fillRect(0, stripY, ow, stripH);
+    ctx.globalAlpha = 1;
+
+    const speedPx = ow * (ticker.speed / 100);
+    const offset = ((t * speedPx) % unitW + unitW) % unitW;
+
+    ctx.fillStyle = ticker.color;
+    const y = stripY + stripH / 2;
+    let x = -offset;
+    while (x < ow) {
+      ctx.fillText(unit, x, y);
+      x += unitW;
+    }
+    ctx.restore();
   }
 
   function findSubtitleAt(t) {
@@ -1902,6 +2240,7 @@ Welcome to the video.
     setBar('burnBar', 0);
 
     const subStyle = getSubStyle();
+    const tickerStyle = getTickerSettings();
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 
@@ -1988,7 +2327,13 @@ Welcome to the video.
       function renderFrame(t) {
         const clamped = Math.max(0, Math.min(dur || (expV ? expV.duration : dur) || 1, t));
 
-        if (expV && expV.readyState >= 2) {
+        if (isAudio && audioPhotoImg) {
+          ctx.fillStyle = '#05080f';
+          ctx.fillRect(0, 0, ow, oh);
+          drawCoverImage(ctx, audioPhotoImg, ow, oh);
+          ctx.fillStyle = 'rgba(0,0,0,0.15)';
+          ctx.fillRect(0, 0, ow, oh);
+        } else if (expV && expV.readyState >= 2) {
           ctx.drawImage(expV, 0, 0, ow, oh);
         } else {
           const grad = ctx.createLinearGradient(0, 0, ow, oh);
@@ -1998,6 +2343,9 @@ Welcome to the video.
           ctx.font = '600 ' + Math.round(oh * 0.055) + 'px system-ui';
           ctx.fillText(file ? file.name : 'Audio', ow / 2, oh * 0.28);
         }
+
+        // Draw ticker first, then subtitles on top so subtitles remain readable
+        drawTickerOnCanvas(ctx, ow, oh, clamped, tickerStyle);
 
         const text = findSubtitleAt(clamped);
         drawSubtitleOnCanvas(ctx, ow, oh, text, subStyle);
@@ -2205,6 +2553,7 @@ Welcome to the video.
 
   applyStyleToPreview();
   syncThumbLabels();
+  syncTickerLabels();
 })();
 </script>
 </body>
