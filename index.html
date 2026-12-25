@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Video Subtitle Extractor, Thumbnail, Description & MP4 Burner</title>
+<title>Video Subtitle Extractor, Title, Thumbnail & MP4 Burner</title>
 <script src="https://cdn.jsdelivr.net/npm/fix-webm-duration@1.0.6/fix-webm-duration.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
@@ -121,7 +121,7 @@
 <div class="wrap">
   <h1>Video Subtitle Extractor</h1>
   <span hidden id="keyPart">_TiUD3B5RAR9A9vEi2tpiWGdyb3FYS1Nr2swlNeU0Uu6DxSNY8xbU</span>
-  <p class="sub">Select video → Extract subtitles → Translate → Style → Thumbnail → Description &amp; Hashtags → Download MP4</p>
+  <p class="sub">Select video → Extract subtitles → Translate → Title → Thumbnail → Description &amp; Hashtags → Download MP4</p>
 
   <!-- 1. UPLOAD -->
   <div class="card">
@@ -238,7 +238,7 @@ Welcome to the video.
     <div class="thumb-box" id="thumbPanel" hidden>
       <h3>🖼️ Stylish Thumbnail Creator</h3>
 
-      <label for="thumbTitle">Custom Title (shown on thumbnail)</label>
+      <label for="thumbTitle">Thumbnail Title (generated video title is written here)</label>
       <input id="thumbTitle" type="text" placeholder="e.g. WATCH THIS BEFORE YOU START!" value="WATCH THIS!">
 
       <label>Title Presets</label>
@@ -330,9 +330,9 @@ Welcome to the video.
       <div id="thumbDlWrap"></div>
     </div>
 
-    <!-- AI DESCRIPTION & HASHTAG PANEL -->
+    <!-- AI TITLE, DESCRIPTION & HASHTAG PANEL -->
     <div class="meta-box" id="metaPanel" hidden>
-      <h3>📝 Video Description &amp; Hashtags (from video speech)</h3>
+      <h3>🏷️ Video Title, 📝 Description &amp; #️⃣ Hashtags (from video speech)</h3>
 
       <div class="two-col">
         <div>
@@ -355,9 +355,17 @@ Welcome to the video.
           </select>
         </div>
         <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <button class="btn purple" id="genTitleBtn" type="button">🏷️ Title</button>
           <button class="btn purple" id="genDescBtn" type="button">📝 Description</button>
           <button class="btn purple" id="genHashtagBtn" type="button">#️⃣ Hashtag</button>
         </div>
+      </div>
+
+      <label for="videoTitleOut">Video Title (generated from video speech — also written on thumbnail)</label>
+      <input id="videoTitleOut" type="text" placeholder="Click '🏷️ Title' to generate a video title from what is said...">
+      <div class="row" style="margin-top:6px">
+        <button class="btn gray small" id="copyTitleBtn" type="button">Copy Title</button>
+        <button class="btn gray small" id="useTitleThumbBtn" type="button">Write Title on Thumbnail</button>
       </div>
 
       <label for="descOut">Video Description</label>
@@ -1150,7 +1158,7 @@ Welcome to the video.
     }
   }
 
-  /* ===================== AI DESCRIPTION & HASHTAGS ===================== */
+  /* ===================== AI TITLE, DESCRIPTION & HASHTAGS ===================== */
   function getTranscriptText() {
     let txt = '';
     if (chunks.length) txt = chunks.map(c => c.text).join(' ').trim();
@@ -1214,6 +1222,88 @@ Welcome to the video.
     throw lastErr || new Error('All AI models failed');
   }
 
+  function setVideoTitle(title) {
+    title = (title || '').trim();
+    if (!title) return;
+    $('videoTitleOut').value = title;
+    $('thumbTitle').value = title;
+    $('thumbPanel').hidden = false;
+    renderThumbnail();
+  }
+
+  $('genTitleBtn').onclick = async () => {
+    const transcript = getTranscriptText();
+    $('metaErr').hidden = true;
+    if (!transcript) {
+      showErr('metaErr', 'Extract or paste subtitles first — title is generated from what is said in the video.');
+      return;
+    }
+
+    $('genTitleBtn').disabled = true;
+    $('genDescBtn').disabled = true;
+    $('genHashtagBtn').disabled = true;
+    $('metaMsg').textContent = 'Generating video title from speech...';
+
+    try {
+      const langName = getMetaLangName();
+      const key = $('key').value.trim() || EMBEDDED_KEY;
+      const trimmed = transcript.length > 14000 ? transcript.slice(0, 14000) + ' ...' : transcript;
+
+      const messages = [
+        {
+          role: 'system',
+          content:
+            `You are a professional YouTube/TikTok video title copywriter. Based ONLY on what is said in the video transcript, ` +
+            `create ONE short, catchy, attractive, high click-through video title in ${langName}. ` +
+            `It must accurately reflect the content of the video, be engaging, and work as a thumbnail title. ` +
+            `Keep it under 90 characters if possible. Do not wrap the title in quotes. ` +
+            `Return valid JSON: {"title": "..."}.`
+        },
+        {
+          role: 'user',
+          content: `Video transcript:\n\n${trimmed}`
+        }
+      ];
+
+      const parsed = await groqChatJson(messages, key);
+      let title = (parsed.title || '').trim();
+      title = title.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+      if (!title) throw new Error('AI returned empty title');
+
+      setVideoTitle(title);
+      $('metaMsg').textContent = 'Title generated & written on thumbnail ✓';
+    } catch (err) {
+      $('metaMsg').textContent = '';
+      showErr('metaErr', 'Title failed: ' + (err.message || err));
+    } finally {
+      $('genTitleBtn').disabled = false;
+      $('genDescBtn').disabled = false;
+      $('genHashtagBtn').disabled = false;
+    }
+  };
+
+  $('useTitleThumbBtn').onclick = () => {
+    const t = ($('videoTitleOut').value || $('thumbTitle').value || '').trim();
+    if (!t) return showErr('metaErr', 'Generate or type a video title first.');
+    $('metaErr').hidden = true;
+    $('thumbPanel').hidden = false;
+    $('thumbTitle').value = t;
+    renderThumbnail();
+    $('metaMsg').textContent = 'Title written on thumbnail ✓';
+  };
+
+  $('copyTitleBtn').onclick = async () => {
+    const txt = $('videoTitleOut').value.trim();
+    if (!txt) return;
+    try {
+      await navigator.clipboard.writeText(txt);
+      $('metaMsg').textContent = 'Title copied ✓';
+      setTimeout(() => { $('metaMsg').textContent = ''; }, 1200);
+    } catch (e) {
+      $('metaMsg').textContent = 'Clipboard blocked — select text and copy manually.';
+    }
+  };
+
   $('genDescBtn').onclick = async () => {
     const transcript = getTranscriptText();
     $('metaErr').hidden = true;
@@ -1222,6 +1312,7 @@ Welcome to the video.
       return;
     }
 
+    $('genTitleBtn').disabled = true;
     $('genDescBtn').disabled = true;
     $('genHashtagBtn').disabled = true;
     $('metaMsg').textContent = 'Generating video description from speech...';
@@ -1256,6 +1347,7 @@ Welcome to the video.
       $('metaMsg').textContent = '';
       showErr('metaErr', 'Description failed: ' + (err.message || err));
     } finally {
+      $('genTitleBtn').disabled = false;
       $('genDescBtn').disabled = false;
       $('genHashtagBtn').disabled = false;
     }
@@ -1269,8 +1361,9 @@ Welcome to the video.
       return;
     }
 
-    $('genHashtagBtn').disabled = true;
+    $('genTitleBtn').disabled = true;
     $('genDescBtn').disabled = true;
+    $('genHashtagBtn').disabled = true;
     $('metaMsg').textContent = 'Generating hashtags from speech...';
 
     try {
@@ -1285,8 +1378,7 @@ Welcome to the video.
             `You are a social media hashtag expert. Based ONLY on what is said in the video transcript, ` +
             `generate 12 to 18 relevant, high-performing hashtags (mix of broad popular tags and specific topic tags) ` +
             `in ${langName} (you may also include widely-used English tags if helpful). ` +
-            `Every hashtag must start with #, contain no spaces unless formatted as CamelCase or joined words, ` +
-            `and be directly relevant to the transcript content. ` +
+            `Every hashtag must start with #, contain no spaces, and be directly relevant to the transcript content. ` +
             `Return valid JSON: {"hashtags": ["#tag1", "#tag2", ...]}.`
         },
         {
@@ -1312,8 +1404,9 @@ Welcome to the video.
       $('metaMsg').textContent = '';
       showErr('metaErr', 'Hashtags failed: ' + (err.message || err));
     } finally {
-      $('genHashtagBtn').disabled = false;
+      $('genTitleBtn').disabled = false;
       $('genDescBtn').disabled = false;
+      $('genHashtagBtn').disabled = false;
     }
   };
 
