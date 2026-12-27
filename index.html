@@ -203,8 +203,6 @@
 
     <div class="row">
       <button class="btn" id="extractBtn">Extract Subtitles from Video</button>
-      <button class="btn purple" id="extractFixBtn" title="Extract subtitles and autocorrect mistakes using the Louis Segond Bible">✨ Extract + Autocorrect (Louis Segond)</button>
-      <button class="btn purple" id="fixLsBtn" title="Autocorrect the current/pasted subtitles using the Louis Segond Bible">✨ Autocorrect Current (Louis Segond)</button>
       <button class="btn gray" id="translateBtn">Translate Current Subtitles</button>
       <button class="btn gray" id="selectSrtBtn">📄 Select .SRT / .VTT</button>
       <input id="srtFile" type="file" accept=".srt,.vtt" hidden>
@@ -234,6 +232,23 @@ Welcome to the video.
     <div class="row">
       <button class="btn gray" id="applyPasteBtn">Apply Pasted Subtitles</button>
     </div>
+
+    <!-- ============ STEP 3 : CORRECT EXTRACTED SUBTITLES ============ -->
+    <div class="step-title">Step 3 — Fix mistakes using the original text</div>
+
+    <label for="correctBox">Paste the original / correct text here — the app matches those words to the extracted subtitle timing and replaces the wrong words</label>
+    <textarea id="correctBox" placeholder="Paste the original script, lyrics, or correct sentences here.
+
+The app will align these words with the extracted subtitle timings, fix the wrong words, and keep everything in sync.
+
+One sentence per line gives cleaner breaks."></textarea>
+
+    <div class="row">
+      <button class="btn" id="correctBtn">✅ Correct Extracted Subtitles</button>
+      <button class="btn gray" id="clearCorrectBtn">Clear</button>
+    </div>
+    <div class="msg" id="correctMsg"></div>
+    <!-- ============ END STEP 3 ============ -->
   </div>
 
   <!-- 3. PLAYER + STYLE + THUMBNAIL + META + BURN -->
@@ -1889,199 +1904,96 @@ Welcome to the video.
   }
 
   /* ---------- extract ---------- */
-  async function extractSourceCues() {
-    if (media && media.textTracks && media.textTracks.length > 0) {
-      const embedded = [];
-      for (let i = 0; i < media.textTracks.length; i++) {
-        const tt = media.textTracks[i]; try { tt.mode = 'hidden'; } catch (e) {}
-        const cues = tt.cues || [];
-        for (let j = 0; j < cues.length; j++) {
-          const c = cues[j], txt = (c.text || '').trim();
-          if (txt) embedded.push({ start: c.startTime || 0, end: c.endTime || (c.startTime || 0) + 2, text: txt });
-        }
-      }
-      if (embedded.length) return embedded;
-    }
-
-    if (!f32Data || !f32Data.length) throw new Error('No audio track available.');
-
-    const key = $('key').value.trim() || EMBEDDED_KEY;
-    const lang = $('lang').value;
-    const maxSamples = Math.floor((8 * 1048576 - 44) / 2);
-    const totalSamples = f32Data.length;
-    let offset = 0; const allWords = [], allSegments = [];
-    let part = 1; const totalParts = Math.max(1, Math.ceil(totalSamples / maxSamples));
-
-    while (offset < totalSamples) {
-      const end = Math.min(totalSamples, offset + maxSamples);
-      const slice = f32Data.subarray(offset, end);
-      const chunkStart = offset / 16000;
-      const chunkDur = slice.length / 16000;
-      const wav = toWav(slice);
-      let data = null, lastErr = null;
-      const isGroq = /^gsk_/i.test(key);
-      const ep = isGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions';
-      const modelList = isGroq ? ['whisper-large-v3-turbo', 'whisper-large-v3'] : ['whisper-1'];
-      const attempts = [{word:true,seg:true},{word:false,seg:true},{word:false,seg:false}];
-      outer:
-      for (const model of modelList) {
-        for (const a of attempts) {
-          const form = new FormData();
-          form.append('file', wav, 'audio.wav');
-          form.append('model', model);
-          form.append('response_format', 'verbose_json');
-          form.append('temperature', '0');
-          if (lang) form.append('language', lang);
-          if (a.word) form.append('timestamp_granularities[]', 'word');
-          if (a.seg) form.append('timestamp_granularities[]', 'segment');
-          $('msg').textContent = totalParts > 1 ? `Extracting subtitles — part ${part}/${totalParts}...` : 'Extracting word-timed subtitles...';
-          try {
-            const r = await callWhisper(ep, form, key);
-            if (!r.ok) {
-              const t = await r.text().catch(() => '');
-              if ((r.status === 404 || r.status === 400) && /model|timestamp_granularities|word/i.test(t)) { lastErr = new Error(t.slice(0, 160)); continue; }
-              throw new Error('API ' + r.status + ': ' + t.slice(0, 180));
-            }
-            data = await r.json(); break outer;
-          } catch (e) { lastErr = e; }
-        }
-      }
-      if (!data) throw lastErr || new Error('Cloud API failed');
-      if (Array.isArray(data.words)) data.words.forEach(w => allWords.push({ word: w.word != null ? w.word : (w.text || ''), start: (Number(w.start) || 0) + chunkStart, end: (Number(w.end) || 0) + chunkStart }));
-      if (Array.isArray(data.segments) && data.segments.length) data.segments.forEach(s => allSegments.push({ start: (Number(s.start) || 0) + chunkStart, end: (Number(s.end) || 0) + chunkStart, text: (s.text || '').trim() }));
-      else if (data.text && data.text.trim()) parseSubtitles(data.text.trim(), chunkDur).forEach(c => allSegments.push({ start: c.start + chunkStart, end: c.end + chunkStart, text: c.text }));
-      offset = end; part++; setBar('progBar', Math.round((offset / totalSamples) * 90));
-    }
-
-    const built = buildCuesFromWords(allWords, allSegments, dur);
-    if (!built.length) throw new Error('No speech detected.');
-    return built;
-  }
-
-  async function fixWithLouisSegond(cues) {
-    const key = $('key').value.trim() || EMBEDDED_KEY;
-    const batchSize = 35;
-    const result = [];
-    const MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
-    const SYS = `You are an expert French Bible transcription corrector. The subtitle lines below come from a French sermon / video. They were produced by speech-to-text and may contain mistakes (wrong or misheard words, bad spelling, missing accents, wrong grammar, wrong Bible references).
-Use the Louis Segond Bible (French, 1910) as the reference to correct these mistakes:
-- When a line quotes or paraphrases a Bible verse, restore the exact Louis Segond wording.
-- Fix spelling, accents, grammar and punctuation.
-- Do NOT change the meaning, do NOT add new content, do NOT remove lines, do NOT merge or split lines.
-- Keep the exact same number of items in the same order.
-- If a line is already correct, return it unchanged.
-Return valid JSON: {"lines": ["corrected1", "corrected2", ...]}`;
-
-    for (let i = 0; i < cues.length; i += batchSize) {
-      const batch = cues.slice(i, i + batchSize);
-      $('msg').textContent = `Autocorrecting (Louis Segond)… ${Math.min(i + batch.length, cues.length)}/${cues.length}`;
-      setBar('progBar', Math.round((i / cues.length) * 90));
-      const messages = [
-        { role: 'system', content: SYS },
-        { role: 'user', content: JSON.stringify({ lines: batch.map(c => c.text) }) }
-      ];
-      let fixed = null, lastErr = null, responded = false;
-      for (const model of MODELS) {
-        try {
-          const res = await groqChat({ model, temperature: 0.1, response_format: { type: 'json_object' }, messages }, key);
-          if (!res.ok) {
-            const t = await res.text().catch(() => '');
-            if ([404,400,429].includes(res.status) || /model_not_found|does not exist|decommission/i.test(t)) {
-              lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`); continue;
-            }
-            throw new Error('Autocorrect ' + res.status + ': ' + t.slice(0, 180));
-          }
-          const data = await res.json();
-          const parsed = JSON.parse(data.choices[0].message.content);
-          if (Array.isArray(parsed.lines) && parsed.lines.length === batch.length) {
-            fixed = parsed.lines.map((t, idx) => ({
-              start: batch[idx].start,
-              end: batch[idx].end,
-              text: (String(t || '').trim() || batch[idx].text)
-            }));
-            break;
-          } else {
-            responded = true;
-            lastErr = new Error('Wrong line count from ' + model);
-          }
-        } catch (e) { lastErr = e; }
-      }
-      if (!fixed) {
-        if (responded) fixed = batch.map(c => ({ ...c }));
-        else throw lastErr || new Error('All autocorrect models failed');
-      }
-      fixed.forEach(c => result.push(c));
-    }
-    setBar('progBar', 100);
-    return result;
-  }
-
-  async function runExtractFlow(opts) {
+  $('extractBtn').onclick = async () => {
     if (!file) return;
-    clearMsgs();
-    const btns = ['extractBtn','extractFixBtn','selectSrtBtn','translateBtn','fixLsBtn'];
-    btns.forEach(id => { const el = $(id); if (el) el.disabled = true; });
+    clearMsgs(); $('extractBtn').disabled = true; $('selectSrtBtn').disabled = true; $('translateBtn').disabled = true;
     $('progBar').hidden = false; setBar('progBar', 10);
     $('msg').textContent = 'Checking embedded subtitles...';
     try {
-      let built = await extractSourceCues();
-      if (opts && opts.autocorrect) {
-        $('msg').textContent = 'Autocorrecting with Louis Segond…';
-        built = await fixWithLouisSegond(built);
-        setBar('progBar', 95);
+      if (media && media.textTracks && media.textTracks.length > 0) {
+        const embedded = [];
+        for (let i = 0; i < media.textTracks.length; i++) {
+          const tt = media.textTracks[i]; try { tt.mode = 'hidden'; } catch (e) {}
+          const cues = tt.cues || [];
+          for (let j = 0; j < cues.length; j++) {
+            const c = cues[j], txt = (c.text || '').trim();
+            if (txt) embedded.push({ start: c.startTime || 0, end: c.endTime || (c.startTime || 0) + 2, text: txt });
+          }
+        }
+        if (embedded.length) {
+          setBar('progBar', 100); sourceChunks = embedded.slice(); chunks = embedded;
+          applyChunks(chunks, 'Extracted embedded subtitles'); $('msg').textContent = ''; return;
+        }
       }
+      if (!f32Data || !f32Data.length) throw new Error('No audio track available.');
+
+      const key = $('key').value.trim() || EMBEDDED_KEY;
+      const lang = $('lang').value;
+      const maxSamples = Math.floor((8 * 1048576 - 44) / 2);
+      const totalSamples = f32Data.length;
+      let offset = 0; const allWords = [], allSegments = [];
+      let part = 1; const totalParts = Math.max(1, Math.ceil(totalSamples / maxSamples));
+
+      while (offset < totalSamples) {
+        const end = Math.min(totalSamples, offset + maxSamples);
+        const slice = f32Data.subarray(offset, end);
+        const chunkStart = offset / 16000;
+        const chunkDur = slice.length / 16000;
+        const wav = toWav(slice);
+        let data = null, lastErr = null;
+        const isGroq = /^gsk_/i.test(key);
+        const ep = isGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions';
+        const modelList = isGroq ? ['whisper-large-v3-turbo', 'whisper-large-v3'] : ['whisper-1'];
+        const attempts = [{word:true,seg:true},{word:false,seg:true},{word:false,seg:false}];
+        outer:
+        for (const model of modelList) {
+          for (const a of attempts) {
+            const form = new FormData();
+            form.append('file', wav, 'audio.wav');
+            form.append('model', model);
+            form.append('response_format', 'verbose_json');
+            form.append('temperature', '0');
+            if (lang) form.append('language', lang);
+            if (a.word) form.append('timestamp_granularities[]', 'word');
+            if (a.seg) form.append('timestamp_granularities[]', 'segment');
+            $('msg').textContent = totalParts > 1 ? `Extracting subtitles — part ${part}/${totalParts}...` : 'Extracting word-timed subtitles...';
+            try {
+              const r = await callWhisper(ep, form, key);
+              if (!r.ok) {
+                const t = await r.text().catch(() => '');
+                if ((r.status === 404 || r.status === 400) && /model|timestamp_granularities|word/i.test(t)) { lastErr = new Error(t.slice(0, 160)); continue; }
+                throw new Error('API ' + r.status + ': ' + t.slice(0, 180));
+              }
+              data = await r.json(); break outer;
+            } catch (e) { lastErr = e; }
+          }
+        }
+        if (!data) throw lastErr || new Error('Cloud API failed');
+        if (Array.isArray(data.words)) data.words.forEach(w => allWords.push({ word: w.word != null ? w.word : (w.text || ''), start: (Number(w.start) || 0) + chunkStart, end: (Number(w.end) || 0) + chunkStart }));
+        if (Array.isArray(data.segments) && data.segments.length) data.segments.forEach(s => allSegments.push({ start: (Number(s.start) || 0) + chunkStart, end: (Number(s.end) || 0) + chunkStart, text: (s.text || '').trim() }));
+        else if (data.text && data.text.trim()) parseSubtitles(data.text.trim(), chunkDur).forEach(c => allSegments.push({ start: c.start + chunkStart, end: c.end + chunkStart, text: c.text }));
+        offset = end; part++; setBar('progBar', Math.round((offset / totalSamples) * 90));
+      }
+
+      const built = buildCuesFromWords(allWords, allSegments, dur);
+      if (!built.length) throw new Error('No speech detected.');
       sourceChunks = built.slice();
       let finalCues = built;
       if (needsTranslation()) {
         try { finalCues = await translateCues(sourceChunks, $('targetLang').value); }
         catch (trErr) {
-          chunks = built; applyChunks(chunks, opts && opts.autocorrect ? 'Extracted & autocorrected (translation failed)' : 'Extracted (translation failed)');
+          chunks = built; applyChunks(chunks, 'Extracted (translation failed)');
           showErr('err', 'Translation failed: ' + (trErr.message || trErr)); setBar('progBar', 100); return;
         }
       }
       chunks = finalCues; setBar('progBar', 100);
-      const label = (opts && opts.autocorrect)
-        ? (needsTranslation() ? 'Extracted, autocorrected & translated' : 'Extracted & autocorrected (Louis Segond)')
-        : (needsTranslation() ? 'Extracted & translated' : 'Extracted subtitles');
-      applyChunks(chunks, label);
+      applyChunks(chunks, needsTranslation() ? 'Extracted & translated' : 'Extracted subtitles');
       $('msg').textContent = '';
     } catch (err) {
-      $('msg').textContent = ''; showErr('err', 'Extraction failed: ' + (err.message || err));
+      $('msg').textContent = ''; showErr('err', 'Extraction failed: ' + err.message);
     } finally {
-      btns.forEach(id => { const el = $(id); if (el) el.disabled = false; });
+      $('extractBtn').disabled = false; $('selectSrtBtn').disabled = false; $('translateBtn').disabled = false;
       setTimeout(() => { $('progBar').hidden = true; }, 800);
-    }
-  }
-
-  $('extractBtn').onclick = () => runExtractFlow({ autocorrect: false });
-  $('extractFixBtn').onclick = () => runExtractFlow({ autocorrect: true });
-
-  $('fixLsBtn').onclick = async () => {
-    const src = sourceChunks.length ? sourceChunks : chunks;
-    if (!src.length) return showErr('err', 'Extract or paste subtitles first.');
-    clearMsgs();
-    const btns = ['fixLsBtn','translateBtn','extractBtn','extractFixBtn'];
-    btns.forEach(id => { const el = $(id); if (el) el.disabled = true; });
-    $('progBar').hidden = false; setBar('progBar', 5);
-    $('msg').textContent = 'Autocorrecting with Louis Segond…';
-    try {
-      let fixed = await fixWithLouisSegond(src);
-      sourceChunks = fixed.slice();
-      if (needsTranslation()) {
-        try { fixed = await translateCues(sourceChunks, $('targetLang').value); }
-        catch (trErr) {
-          chunks = sourceChunks; applyChunks(chunks, 'Autocorrected (translation failed)');
-          showErr('err', 'Translation failed: ' + (trErr.message || trErr)); return;
-        }
-      }
-      chunks = fixed;
-      applyChunks(chunks, needsTranslation() ? 'Autocorrected & translated' : 'Autocorrected (Louis Segond)');
-      $('msg').textContent = '';
-    } catch (err) {
-      $('msg').textContent = ''; showErr('err', 'Autocorrect failed: ' + (err.message || err));
-    } finally {
-      btns.forEach(id => { const el = $(id); if (el) el.disabled = false; });
-      setTimeout(() => { $('progBar').hidden = true; }, 700);
     }
   };
 
@@ -2090,16 +2002,14 @@ Return valid JSON: {"lines": ["corrected1", "corrected2", ...]}`;
     if (!target) return showErr('err', 'Select a target language first.');
     const src = sourceChunks.length ? sourceChunks : chunks;
     if (!src.length) return showErr('err', 'Extract or paste subtitles first.');
-    clearMsgs();
-    const btns = ['translateBtn','extractBtn','extractFixBtn','fixLsBtn'];
-    btns.forEach(id => { const el = $(id); if (el) el.disabled = true; });
+    clearMsgs(); $('translateBtn').disabled = true; $('extractBtn').disabled = true;
     $('progBar').hidden = false; setBar('progBar', 5); $('msg').textContent = 'Translating subtitles...';
     try {
       chunks = await translateCues(src, target); applyChunks(chunks, 'Translated subtitles'); $('msg').textContent = '';
     } catch (err) {
       $('msg').textContent = ''; showErr('err', 'Translation failed: ' + (err.message || err));
     } finally {
-      btns.forEach(id => { const el = $(id); if (el) el.disabled = false; });
+      $('translateBtn').disabled = false; $('extractBtn').disabled = false;
       setTimeout(() => { $('progBar').hidden = true; }, 700);
     }
   };
@@ -2129,6 +2039,242 @@ Return valid JSON: {"lines": ["corrected1", "corrected2", ...]}`;
       try { chunks = await translateCues(sourceChunks, $('targetLang').value); applyChunks(chunks, 'Loaded & translated'); }
       catch (err) { chunks = parsed; applyChunks(chunks, 'Loaded (translation failed)'); showErr('err', 'Translation failed: ' + (err.message || err)); }
     } else { chunks = parsed; applyChunks(chunks, 'Loaded subtitle file'); }
+  };
+
+  /* =====================================================================
+     STEP 3 — CORRECT EXTRACTED SUBTITLES USING THE ORIGINAL TEXT
+     The pasted text is matched word-by-word to the extracted subtitle
+     timing, so wrong words are replaced but the timing stays in sync.
+     ===================================================================== */
+  function normalizeToken(w) {
+    const s = String(w == null ? '' : w);
+    try { return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
+    catch (e) { return s.toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  }
+
+  function tokenizeCorrectedText(rawText) {
+    const lines = String(rawText || '').replace(/\r/g, '').split('\n');
+    const tokens = [];
+    let prevEndsSentence = false;
+    let lineIndex = 0;
+    for (const line of lines) {
+      const words = line.split(/\s+/).filter(Boolean);
+      if (!words.length) continue;
+      const first = words[0];
+      tokens.push({
+        raw: first,
+        norm: normalizeToken(first),
+        hardBreak: lineIndex > 0 && prevEndsSentence
+      });
+      for (let i = 1; i < words.length; i++) {
+        tokens.push({ raw: words[i], norm: normalizeToken(words[i]), hardBreak: false });
+      }
+      prevEndsSentence = /[.!?…。！？:：]["'”’)\]]*$/.test(words[words.length - 1]);
+      lineIndex++;
+    }
+    return tokens;
+  }
+
+  function buildTimedTokens(cues) {
+    const out = [];
+    cues.forEach(c => {
+      const words = String(c.text || '').split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      const durC = Math.max(0.05, (Number(c.end) || 0) - (Number(c.start) || 0));
+      const weights = words.map(w => Math.max(1, w.length));
+      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+      let t = Number(c.start) || 0;
+      words.forEach((w, i) => {
+        const d = durC * (weights[i] / sumW);
+        out.push({ raw: w, norm: normalizeToken(w), start: t, end: t + d });
+        t += d;
+      });
+    });
+    return out;
+  }
+
+  function alignTokens(pasted, current, windowSize) {
+    const N = current.length, M = pasted.length;
+    const win = windowSize || 18;
+    const matches = new Array(M).fill(-1);
+    let ci = 0;
+    for (let pi = 0; pi < M; pi++) {
+      const p = pasted[pi].norm;
+      if (!p) continue;
+      const limit = Math.min(N, ci + win);
+      let firstHit = -1, goodHit = -1;
+      const pNext = (pi + 1 < M) ? pasted[pi + 1].norm : '';
+      for (let k = ci; k < limit; k++) {
+        if (current[k].norm === p) {
+          if (firstHit === -1) firstHit = k;
+          if (!pNext) { goodHit = k; break; }
+          if (k + 1 < N && current[k + 1].norm === pNext) { goodHit = k; break; }
+        }
+      }
+      const hit = goodHit >= 0 ? goodHit : firstHit;
+      if (hit >= 0) { matches[pi] = hit; ci = hit + 1; }
+    }
+    return matches;
+  }
+
+  function assignTimings(pasted, current, matches) {
+    const tokens = pasted.map((w, i) => ({
+      raw: w.raw, norm: w.norm, hardBreak: !!w.hardBreak, start: null, end: null
+    }));
+
+    const curStart = current.length ? current[0].start : 0;
+    const curEnd = current.length ? current[current.length - 1].end : 0;
+    const avgDur = current.length ? Math.max(0.05, (curEnd - curStart) / current.length) : 0.3;
+
+    for (let i = 0; i < tokens.length; i++) {
+      const m = matches[i];
+      if (m >= 0 && m < current.length) {
+        tokens[i].start = current[m].start;
+        tokens[i].end = current[m].end;
+      }
+    }
+
+    let i = 0;
+    while (i < tokens.length) {
+      if (tokens[i].start != null) { i++; continue; }
+      let j = i;
+      while (j < tokens.length && tokens[j].start == null) j++;
+      const run = tokens.slice(i, j);
+      const prevEnd = i > 0 ? tokens[i - 1].end : null;
+      const nextStart = j < tokens.length ? tokens[j].start : null;
+
+      let gapStart, gapEnd;
+      if (prevEnd != null && nextStart != null) {
+        gapStart = prevEnd; gapEnd = nextStart;
+        if (gapEnd <= gapStart) gapEnd = gapStart + 0.06 * run.length;
+      } else if (prevEnd != null) {
+        gapStart = prevEnd; gapEnd = prevEnd + avgDur * run.length;
+      } else if (nextStart != null) {
+        gapEnd = nextStart; gapStart = Math.max(0, nextStart - avgDur * run.length);
+      } else {
+        gapStart = curStart; gapEnd = curStart + avgDur * run.length;
+      }
+
+      const weights = run.map(t => Math.max(1, t.raw.length));
+      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+      let t = gapStart;
+      const span = Math.max(gapEnd - gapStart, 0.08 * run.length);
+      run.forEach((tk, k) => {
+        const d = span * (weights[k] / sumW);
+        tk.start = t; tk.end = t + d; t += d;
+      });
+      i = j;
+    }
+    return tokens;
+  }
+
+  function regroupTokens(tokens) {
+    const cues = [];
+    let group = [], gStart = 0, gEnd = 0, gChars = 0;
+
+    const flush = () => {
+      if (!group.length) return;
+      let text = '';
+      group.forEach((w, idx) => {
+        if (idx === 0) text = w.raw;
+        else if (/^[,.;:!?%)\]}]/.test(w.raw)) text += w.raw;
+        else text += ' ' + w.raw;
+      });
+      if (text.trim()) cues.push({ start: gStart, end: gEnd, text: text.trim() });
+      group = []; gChars = 0;
+    };
+
+    for (let i = 0; i < tokens.length; i++) {
+      const w = tokens[i];
+      if (w.hardBreak && group.length) flush();
+      const gapBefore = group.length ? (w.start - gEnd) : 0;
+      const wouldDur = group.length ? (w.end - gStart) : (w.end - w.start);
+      const wouldChars = gChars + w.raw.length + 1;
+      const prevRaw = group.length ? group[group.length - 1].raw : '';
+      const sentenceBreak = /[.!?…。！？:：]$/.test(prevRaw);
+      if (group.length && (gapBefore > 0.42 || wouldDur > 2.6 || wouldChars > 42 || group.length >= 8 || sentenceBreak)) flush();
+      if (!group.length) { gStart = w.start; gEnd = w.end; gChars = w.raw.length; }
+      else { gEnd = Math.max(gEnd, w.end); gChars += w.raw.length + 1; }
+      group.push(w);
+    }
+    flush();
+    return cues;
+  }
+
+  function correctCuesWithText(baseCues, rawText, totalDuration) {
+    const pasted = tokenizeCorrectedText(rawText);
+    if (!pasted.length) return [];
+
+    const hasBase = Array.isArray(baseCues) && baseCues.length > 0;
+    const current = hasBase ? buildTimedTokens(baseCues) : [];
+    const span = hasBase
+      ? (totalDuration || (current.length ? current[current.length - 1].end : 60))
+      : (totalDuration || 60);
+
+    if (!current.length) return parseSubtitles(rawText, span);
+
+    const matches = alignTokens(pasted, current);
+    const matchedCount = matches.filter(m => m >= 0).length;
+
+    if (matchedCount < Math.max(2, pasted.length * 0.12)) {
+      return parseSubtitles(rawText, span);
+    }
+
+    const timed = assignTimings(pasted, current, matches);
+    const cues = regroupTokens(timed);
+    return normalizeCues(cues, totalDuration || undefined);
+  }
+
+  $('correctBtn').onclick = async () => {
+    const raw = $('correctBox').value;
+    clearMsgs();
+    if (!raw.trim()) return showErr('err', 'Paste the original / correct text first.');
+
+    $('correctBtn').disabled = true;
+    $('progBar').hidden = false;
+    setBar('progBar', 15);
+    $('msg').textContent = 'Matching the original text to the subtitle timing...';
+    $('correctMsg').textContent = '';
+
+    try {
+      const base = (sourceChunks.length ? sourceChunks : chunks).slice();
+      let corrected = correctCuesWithText(base, raw, dur);
+      if (!corrected.length) throw new Error('No subtitle text could be built from the pasted text.');
+
+      setBar('progBar', 55);
+      sourceChunks = corrected.slice();
+
+      if (needsTranslation()) {
+        $('msg').textContent = 'Translating corrected subtitles...';
+        try {
+          chunks = await translateCues(sourceChunks, $('targetLang').value);
+          applyChunks(chunks, 'Corrected & translated subtitles');
+        } catch (trErr) {
+          chunks = corrected;
+          applyChunks(chunks, 'Corrected subtitles (translation failed)');
+          showErr('err', 'Translation failed: ' + (trErr.message || trErr));
+          return;
+        }
+      } else {
+        chunks = corrected;
+        applyChunks(chunks, 'Corrected subtitles');
+      }
+
+      setBar('progBar', 100);
+      $('correctMsg').textContent = 'Original text applied ✓ ' + chunks.length + ' corrected lines';
+      $('msg').textContent = '';
+    } catch (err) {
+      $('msg').textContent = '';
+      showErr('err', 'Correction failed: ' + (err.message || err));
+    } finally {
+      $('correctBtn').disabled = false;
+      setTimeout(() => { $('progBar').hidden = true; }, 700);
+    }
+  };
+
+  $('clearCorrectBtn').onclick = () => {
+    $('correctBox').value = '';
+    $('correctMsg').textContent = '';
   };
 
   function syncCap() {
