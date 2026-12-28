@@ -204,14 +204,10 @@
     <div class="row">
       <button class="btn" id="extractBtn">Extract Subtitles from Video</button>
       <button class="btn gray" id="translateBtn">Translate Current Subtitles</button>
-      <button class="btn gray" id="autocorrectBtn">✍️ Auto-Correct</button>
       <button class="btn gray" id="selectSrtBtn">📄 Select .SRT / .VTT</button>
       <input id="srtFile" type="file" accept=".srt,.vtt" hidden>
       <button class="btn gray" id="clearBtn">Change file</button>
     </div>
-    <label class="remember">
-      <input type="checkbox" id="autocorrectChk" checked> Auto-correct spelling, grammar &amp; punctuation sentence by sentence
-    </label>
 
     <div class="bar" id="progBar" hidden><i></i></div>
     <div class="msg" id="msg"></div>
@@ -236,6 +232,23 @@ Welcome to the video.
     <div class="row">
       <button class="btn gray" id="applyPasteBtn">Apply Pasted Subtitles</button>
     </div>
+
+    <!-- ============ STEP 3 : CORRECT EXTRACTED SUBTITLES ============ -->
+    <div class="step-title">Step 3 — Fix mistakes using the original text</div>
+
+    <label for="correctBox">Paste the original / correct text here — the app matches those words to the extracted subtitle timing and replaces the wrong words</label>
+    <textarea id="correctBox" placeholder="Paste the original script, lyrics, or correct sentences here.
+
+The app will align these words with the extracted subtitle timings, fix the wrong words, and keep everything in sync.
+
+One sentence per line gives cleaner breaks."></textarea>
+
+    <div class="row">
+      <button class="btn" id="correctBtn">✅ Correct Extracted Subtitles</button>
+      <button class="btn gray" id="clearCorrectBtn">Clear</button>
+    </div>
+    <div class="msg" id="correctMsg"></div>
+    <!-- ============ END STEP 3 ============ -->
   </div>
 
   <!-- 3. PLAYER + STYLE + THUMBNAIL + META + BURN -->
@@ -1809,74 +1822,6 @@ Welcome to the video.
     return target && target !== spoken;
   }
 
-  /* ===================== AUTO-CORRECT (sentence by sentence) ===================== */
-  async function autocorrectCues(cues, langCode) {
-    const langName = langCode ? (LANG_NAMES[langCode] || langCode) : 'the original language of the video';
-    const key = $('key').value.trim() || EMBEDDED_KEY;
-    const batchSize = 35;
-    const out = [];
-    const MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
-
-    for (let i = 0; i < cues.length; i += batchSize) {
-      const batch = cues.slice(i, i + batchSize);
-      $('msg').textContent = `Auto-correcting subtitles (${Math.min(i + batch.length, cues.length)}/${cues.length})`;
-      setBar('progBar', Math.round((i / Math.max(1, cues.length)) * 100));
-
-      const messages = [
-        {
-          role: 'system',
-          content:
-            `You are a professional subtitle proofreader. Each item in the JSON array "lines" is ONE subtitle sentence written in ${langName}. ` +
-            `Correct ONLY obvious spelling, grammar, punctuation and capitalization mistakes in each sentence. ` +
-            `Do not translate, do not paraphrase, do not add or remove content, do not merge or split sentences, ` +
-            `and keep exactly the same number of items in the same order. ` +
-            `If a sentence is already correct, return it unchanged. ` +
-            `Return valid JSON: {"lines": ["corrected sentence 1", "corrected sentence 2", ...]}.`
-        },
-        {
-          role: 'user',
-          content: JSON.stringify({ lines: batch.map(c => c.text) })
-        }
-      ];
-
-      let lastErr = null, corrected = null;
-      for (const model of MODELS) {
-        try {
-          const res = await groqChat({ model, temperature: 0.05, response_format: { type: 'json_object' }, messages }, key);
-          if (!res.ok) {
-            const t = await res.text().catch(() => '');
-            if ([404, 400, 429].includes(res.status) || /model_not_found|does not exist|decommission/i.test(t)) {
-              lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`);
-              continue;
-            }
-            throw new Error('Auto-correct ' + res.status + ': ' + t.slice(0, 180));
-          }
-          const data = await res.json();
-          const parsed = JSON.parse(data.choices[0].message.content);
-          if (!Array.isArray(parsed.lines) || parsed.lines.length !== batch.length) {
-            throw new Error('Auto-correct wrong line count');
-          }
-          corrected = parsed.lines.map((t, idx) => ({
-            start: batch[idx].start,
-            end: batch[idx].end,
-            text: (String(t == null ? '' : t).trim()) || batch[idx].text
-          }));
-          break;
-        } catch (e) { lastErr = e; }
-      }
-      if (!corrected) throw lastErr || new Error('All auto-correct models failed');
-      corrected.forEach(c => out.push(c));
-    }
-    setBar('progBar', 100);
-    return normalizeCues(out, dur);
-  }
-
-  async function runAutocorrect(cues, langCode) {
-    if (!cues || !cues.length) return cues;
-    const fixed = await autocorrectCues(cues, langCode);
-    return fixed.length ? fixed : cues;
-  }
-
   /* ---------- upload ---------- */
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -2030,18 +1975,8 @@ Welcome to the video.
         offset = end; part++; setBar('progBar', Math.round((offset / totalSamples) * 90));
       }
 
-      let built = buildCuesFromWords(allWords, allSegments, dur);
+      const built = buildCuesFromWords(allWords, allSegments, dur);
       if (!built.length) throw new Error('No speech detected.');
-
-      // Auto-correct spelling, grammar & punctuation sentence by sentence
-      if ($('autocorrectChk').checked) {
-        try {
-          built = await runAutocorrect(built, $('lang').value || $('targetLang').value);
-        } catch (acErr) {
-          console.warn('Auto-correct failed, keeping raw subtitles:', acErr);
-        }
-      }
-
       sourceChunks = built.slice();
       let finalCues = built;
       if (needsTranslation()) {
@@ -2079,34 +2014,6 @@ Welcome to the video.
     }
   };
 
-  /* ---------- standalone AUTO-CORRECT button ---------- */
-  $('autocorrectBtn').onclick = async () => {
-    const src = chunks.length ? chunks : sourceChunks;
-    if (!src.length) return showErr('err', 'Extract or paste subtitles first.');
-    clearMsgs();
-    $('autocorrectBtn').disabled = true;
-    $('extractBtn').disabled = true;
-    $('translateBtn').disabled = true;
-    $('progBar').hidden = false;
-    setBar('progBar', 5);
-    $('msg').textContent = 'Auto-correcting subtitles sentence by sentence...';
-    try {
-      const fixed = await runAutocorrect(src, $('lang').value || $('targetLang').value || $('metaLang').value);
-      chunks = fixed;
-      if (!needsTranslation()) sourceChunks = fixed.slice();
-      applyChunks(chunks, 'Auto-corrected subtitles');
-      $('msg').textContent = '';
-    } catch (err) {
-      $('msg').textContent = '';
-      showErr('err', 'Auto-correct failed: ' + (err.message || err));
-    } finally {
-      $('autocorrectBtn').disabled = false;
-      $('extractBtn').disabled = false;
-      $('translateBtn').disabled = false;
-      setTimeout(() => { $('progBar').hidden = true; }, 700);
-    }
-  };
-
   $('applyPasteBtn').onclick = async () => {
     const raw = $('pasteBox').value;
     if (!raw.trim()) return showErr('err', 'Paste subtitle text first.');
@@ -2132,6 +2039,242 @@ Welcome to the video.
       try { chunks = await translateCues(sourceChunks, $('targetLang').value); applyChunks(chunks, 'Loaded & translated'); }
       catch (err) { chunks = parsed; applyChunks(chunks, 'Loaded (translation failed)'); showErr('err', 'Translation failed: ' + (err.message || err)); }
     } else { chunks = parsed; applyChunks(chunks, 'Loaded subtitle file'); }
+  };
+
+  /* =====================================================================
+     STEP 3 — CORRECT EXTRACTED SUBTITLES USING THE ORIGINAL TEXT
+     The pasted text is matched word-by-word to the extracted subtitle
+     timing, so wrong words are replaced but the timing stays in sync.
+     ===================================================================== */
+  function normalizeToken(w) {
+    const s = String(w == null ? '' : w);
+    try { return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
+    catch (e) { return s.toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  }
+
+  function tokenizeCorrectedText(rawText) {
+    const lines = String(rawText || '').replace(/\r/g, '').split('\n');
+    const tokens = [];
+    let prevEndsSentence = false;
+    let lineIndex = 0;
+    for (const line of lines) {
+      const words = line.split(/\s+/).filter(Boolean);
+      if (!words.length) continue;
+      const first = words[0];
+      tokens.push({
+        raw: first,
+        norm: normalizeToken(first),
+        hardBreak: lineIndex > 0 && prevEndsSentence
+      });
+      for (let i = 1; i < words.length; i++) {
+        tokens.push({ raw: words[i], norm: normalizeToken(words[i]), hardBreak: false });
+      }
+      prevEndsSentence = /[.!?…。！？:：]["'”’)\]]*$/.test(words[words.length - 1]);
+      lineIndex++;
+    }
+    return tokens;
+  }
+
+  function buildTimedTokens(cues) {
+    const out = [];
+    cues.forEach(c => {
+      const words = String(c.text || '').split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      const durC = Math.max(0.05, (Number(c.end) || 0) - (Number(c.start) || 0));
+      const weights = words.map(w => Math.max(1, w.length));
+      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+      let t = Number(c.start) || 0;
+      words.forEach((w, i) => {
+        const d = durC * (weights[i] / sumW);
+        out.push({ raw: w, norm: normalizeToken(w), start: t, end: t + d });
+        t += d;
+      });
+    });
+    return out;
+  }
+
+  function alignTokens(pasted, current, windowSize) {
+    const N = current.length, M = pasted.length;
+    const win = windowSize || 18;
+    const matches = new Array(M).fill(-1);
+    let ci = 0;
+    for (let pi = 0; pi < M; pi++) {
+      const p = pasted[pi].norm;
+      if (!p) continue;
+      const limit = Math.min(N, ci + win);
+      let firstHit = -1, goodHit = -1;
+      const pNext = (pi + 1 < M) ? pasted[pi + 1].norm : '';
+      for (let k = ci; k < limit; k++) {
+        if (current[k].norm === p) {
+          if (firstHit === -1) firstHit = k;
+          if (!pNext) { goodHit = k; break; }
+          if (k + 1 < N && current[k + 1].norm === pNext) { goodHit = k; break; }
+        }
+      }
+      const hit = goodHit >= 0 ? goodHit : firstHit;
+      if (hit >= 0) { matches[pi] = hit; ci = hit + 1; }
+    }
+    return matches;
+  }
+
+  function assignTimings(pasted, current, matches) {
+    const tokens = pasted.map((w, i) => ({
+      raw: w.raw, norm: w.norm, hardBreak: !!w.hardBreak, start: null, end: null
+    }));
+
+    const curStart = current.length ? current[0].start : 0;
+    const curEnd = current.length ? current[current.length - 1].end : 0;
+    const avgDur = current.length ? Math.max(0.05, (curEnd - curStart) / current.length) : 0.3;
+
+    for (let i = 0; i < tokens.length; i++) {
+      const m = matches[i];
+      if (m >= 0 && m < current.length) {
+        tokens[i].start = current[m].start;
+        tokens[i].end = current[m].end;
+      }
+    }
+
+    let i = 0;
+    while (i < tokens.length) {
+      if (tokens[i].start != null) { i++; continue; }
+      let j = i;
+      while (j < tokens.length && tokens[j].start == null) j++;
+      const run = tokens.slice(i, j);
+      const prevEnd = i > 0 ? tokens[i - 1].end : null;
+      const nextStart = j < tokens.length ? tokens[j].start : null;
+
+      let gapStart, gapEnd;
+      if (prevEnd != null && nextStart != null) {
+        gapStart = prevEnd; gapEnd = nextStart;
+        if (gapEnd <= gapStart) gapEnd = gapStart + 0.06 * run.length;
+      } else if (prevEnd != null) {
+        gapStart = prevEnd; gapEnd = prevEnd + avgDur * run.length;
+      } else if (nextStart != null) {
+        gapEnd = nextStart; gapStart = Math.max(0, nextStart - avgDur * run.length);
+      } else {
+        gapStart = curStart; gapEnd = curStart + avgDur * run.length;
+      }
+
+      const weights = run.map(t => Math.max(1, t.raw.length));
+      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+      let t = gapStart;
+      const span = Math.max(gapEnd - gapStart, 0.08 * run.length);
+      run.forEach((tk, k) => {
+        const d = span * (weights[k] / sumW);
+        tk.start = t; tk.end = t + d; t += d;
+      });
+      i = j;
+    }
+    return tokens;
+  }
+
+  function regroupTokens(tokens) {
+    const cues = [];
+    let group = [], gStart = 0, gEnd = 0, gChars = 0;
+
+    const flush = () => {
+      if (!group.length) return;
+      let text = '';
+      group.forEach((w, idx) => {
+        if (idx === 0) text = w.raw;
+        else if (/^[,.;:!?%)\]}]/.test(w.raw)) text += w.raw;
+        else text += ' ' + w.raw;
+      });
+      if (text.trim()) cues.push({ start: gStart, end: gEnd, text: text.trim() });
+      group = []; gChars = 0;
+    };
+
+    for (let i = 0; i < tokens.length; i++) {
+      const w = tokens[i];
+      if (w.hardBreak && group.length) flush();
+      const gapBefore = group.length ? (w.start - gEnd) : 0;
+      const wouldDur = group.length ? (w.end - gStart) : (w.end - w.start);
+      const wouldChars = gChars + w.raw.length + 1;
+      const prevRaw = group.length ? group[group.length - 1].raw : '';
+      const sentenceBreak = /[.!?…。！？:：]$/.test(prevRaw);
+      if (group.length && (gapBefore > 0.42 || wouldDur > 2.6 || wouldChars > 42 || group.length >= 8 || sentenceBreak)) flush();
+      if (!group.length) { gStart = w.start; gEnd = w.end; gChars = w.raw.length; }
+      else { gEnd = Math.max(gEnd, w.end); gChars += w.raw.length + 1; }
+      group.push(w);
+    }
+    flush();
+    return cues;
+  }
+
+  function correctCuesWithText(baseCues, rawText, totalDuration) {
+    const pasted = tokenizeCorrectedText(rawText);
+    if (!pasted.length) return [];
+
+    const hasBase = Array.isArray(baseCues) && baseCues.length > 0;
+    const current = hasBase ? buildTimedTokens(baseCues) : [];
+    const span = hasBase
+      ? (totalDuration || (current.length ? current[current.length - 1].end : 60))
+      : (totalDuration || 60);
+
+    if (!current.length) return parseSubtitles(rawText, span);
+
+    const matches = alignTokens(pasted, current);
+    const matchedCount = matches.filter(m => m >= 0).length;
+
+    if (matchedCount < Math.max(2, pasted.length * 0.12)) {
+      return parseSubtitles(rawText, span);
+    }
+
+    const timed = assignTimings(pasted, current, matches);
+    const cues = regroupTokens(timed);
+    return normalizeCues(cues, totalDuration || undefined);
+  }
+
+  $('correctBtn').onclick = async () => {
+    const raw = $('correctBox').value;
+    clearMsgs();
+    if (!raw.trim()) return showErr('err', 'Paste the original / correct text first.');
+
+    $('correctBtn').disabled = true;
+    $('progBar').hidden = false;
+    setBar('progBar', 15);
+    $('msg').textContent = 'Matching the original text to the subtitle timing...';
+    $('correctMsg').textContent = '';
+
+    try {
+      const base = (sourceChunks.length ? sourceChunks : chunks).slice();
+      let corrected = correctCuesWithText(base, raw, dur);
+      if (!corrected.length) throw new Error('No subtitle text could be built from the pasted text.');
+
+      setBar('progBar', 55);
+      sourceChunks = corrected.slice();
+
+      if (needsTranslation()) {
+        $('msg').textContent = 'Translating corrected subtitles...';
+        try {
+          chunks = await translateCues(sourceChunks, $('targetLang').value);
+          applyChunks(chunks, 'Corrected & translated subtitles');
+        } catch (trErr) {
+          chunks = corrected;
+          applyChunks(chunks, 'Corrected subtitles (translation failed)');
+          showErr('err', 'Translation failed: ' + (trErr.message || trErr));
+          return;
+        }
+      } else {
+        chunks = corrected;
+        applyChunks(chunks, 'Corrected subtitles');
+      }
+
+      setBar('progBar', 100);
+      $('correctMsg').textContent = 'Original text applied ✓ ' + chunks.length + ' corrected lines';
+      $('msg').textContent = '';
+    } catch (err) {
+      $('msg').textContent = '';
+      showErr('err', 'Correction failed: ' + (err.message || err));
+    } finally {
+      $('correctBtn').disabled = false;
+      setTimeout(() => { $('progBar').hidden = true; }, 700);
+    }
+  };
+
+  $('clearCorrectBtn').onclick = () => {
+    $('correctBox').value = '';
+    $('correctMsg').textContent = '';
   };
 
   function syncCap() {
