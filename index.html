@@ -233,22 +233,17 @@ Welcome to the video.
       <button class="btn gray" id="applyPasteBtn">Apply Pasted Subtitles</button>
     </div>
 
-    <!-- ============ STEP 3 : CORRECT EXTRACTED SUBTITLES ============ -->
-    <div class="step-title">Step 3 — Fix mistakes using the original text</div>
+    <div class="step-title">Step 3 — Correct mistakes using the original text</div>
 
-    <label for="correctBox">Paste the original / correct text here — the app matches those words to the extracted subtitle timing and replaces the wrong words</label>
-    <textarea id="correctBox" placeholder="Paste the original script, lyrics, or correct sentences here.
+    <label for="refTextBox">Paste the original / correct text here — AI fixes wrong words in the extracted subtitles</label>
+    <textarea id="refTextBox" placeholder="Paste the correct original text of what is said in the video here.
 
-The app will align these words with the extracted subtitle timings, fix the wrong words, and keep everything in sync.
-
-One sentence per line gives cleaner breaks."></textarea>
+The AI compares it with the extracted subtitles and fixes misrecognized words, names and spelling — subtitle timings stay exactly the same."></textarea>
 
     <div class="row">
-      <button class="btn" id="correctBtn">✅ Correct Extracted Subtitles</button>
-      <button class="btn gray" id="clearCorrectBtn">Clear</button>
+      <button class="btn gray" id="correctBtn">✨ Correct Subtitles with Pasted Text</button>
     </div>
     <div class="msg" id="correctMsg"></div>
-    <!-- ============ END STEP 3 ============ -->
   </div>
 
   <!-- 3. PLAYER + STYLE + THUMBNAIL + META + BURN -->
@@ -256,6 +251,7 @@ One sentence per line gives cleaner breaks."></textarea>
     <div class="stage" id="stage">
       <video id="video" controls playsinline hidden></video>
       <audio id="audio" controls hidden></audio>
+      <audio id="voicePreview" hidden></audio>
       <div class="cap" id="cap" hidden></div>
       <div class="ticker" id="tickerPreview" hidden><div class="ticker-track" id="tickerTrack"></div></div>
     </div>
@@ -270,6 +266,20 @@ One sentence per line gives cleaner breaks."></textarea>
         <span class="msg" id="photoMsg" style="margin:0"></span>
       </div>
       <img id="photoPreview" alt="Audio photo preview" hidden style="max-width:100%;max-height:130px;border-radius:10px;margin-top:8px;border:1px solid #2a3752">
+    </div>
+
+    <!-- MICROPHONE VOICEOVER -->
+    <div class="style-box" id="micBox">
+      <div class="style-title">🎤 Record Voice with Microphone (goes into the video)</div>
+      <div class="row" style="margin-top:4px">
+        <button class="btn" id="recBtn" type="button">⏺ Start Recording</button>
+        <button class="btn gray small" id="recPlayBtn" type="button" hidden>▶ Play Recording</button>
+        <button class="btn gray small" id="recRemoveBtn" type="button" hidden>🗑 Remove</button>
+      </div>
+      <label class="remember" style="margin-top:8px">
+        <input type="checkbox" id="useVoiceChk" disabled> Use recorded voice in the video &amp; exported MP4
+      </label>
+      <div class="msg" id="recMsg">Tap Start Recording — the video plays (muted) while you speak. Your voice is placed where you started recording.</div>
     </div>
 
     <div class="row" style="margin-top:10px">
@@ -861,6 +871,192 @@ One sentence per line gives cleaner breaks."></textarea>
       stage.style.backgroundImage = 'none';
     }
   }
+
+  /* ===================== MICROPHONE VOICEOVER ===================== */
+  const voiceEl = $('voicePreview');
+  const recPlayEl = new Audio();
+  let micStream = null, micRec = null, micChunks = [], recTick = null, recStart = 0;
+  let voiceBlob = null, voiceUrl = null, voiceBuf = null, voiceOffset = 0, useVoice = false;
+  let voiceSyncTimer = null;
+
+  function recFmt(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function applyVoiceMute() {
+    if (!media) return;
+    const recording = micRec && micRec.state !== 'inactive';
+    media.muted = recording ? true : !!(useVoice && voiceUrl);
+  }
+
+  function clearVoice() {
+    if (voiceEl) {
+      try { voiceEl.pause(); } catch (e) {}
+      voiceEl.removeAttribute('src');
+      try { voiceEl.load(); } catch (e) {}
+    }
+    try { recPlayEl.pause(); } catch (e) {}
+    try { recPlayEl.removeAttribute('src'); } catch (e) {}
+    if (voiceUrl) { URL.revokeObjectURL(voiceUrl); voiceUrl = null; }
+    voiceBlob = null; voiceBuf = null; voiceOffset = 0; useVoice = false;
+    stopVoiceSync();
+    const cb = $('useVoiceChk');
+    if (cb) { cb.checked = false; cb.disabled = true; }
+    const pb = $('recPlayBtn'); if (pb) { pb.hidden = true; pb.textContent = '▶ Play Recording'; }
+    const rb = $('recRemoveBtn'); if (rb) rb.hidden = true;
+    const startBtn = $('recBtn');
+    if (startBtn) { startBtn.textContent = '⏺ Start Recording'; startBtn.classList.remove('active'); }
+    const m = $('recMsg');
+    if (m) m.textContent = 'Tap Start Recording — the video plays (muted) while you speak. Your voice is placed where you started recording.';
+    applyVoiceMute();
+  }
+
+  function syncVoicePreview() {
+    if (!voiceEl) return;
+    if (!media || !useVoice || !voiceUrl) {
+      if (!voiceEl.paused) voiceEl.pause();
+      return;
+    }
+    if (media.paused || media.ended) {
+      if (!voiceEl.paused) voiceEl.pause();
+      return;
+    }
+    const rel = media.currentTime - voiceOffset;
+    if (rel < 0) {
+      if (!voiceEl.paused) voiceEl.pause();
+      try { voiceEl.currentTime = 0; } catch (e) {}
+      return;
+    }
+    if (isFinite(voiceEl.duration) && voiceEl.duration > 0 && rel >= voiceEl.duration) {
+      if (!voiceEl.paused) voiceEl.pause();
+      return;
+    }
+    if (Math.abs(voiceEl.currentTime - rel) > 0.28) {
+      try { voiceEl.currentTime = rel; } catch (e) {}
+    }
+    if (voiceEl.paused) { const p = voiceEl.play(); if (p && p.catch) p.catch(() => {}); }
+  }
+
+  function startVoiceSync() {
+    if (voiceSyncTimer) return;
+    voiceSyncTimer = setInterval(syncVoicePreview, 180);
+  }
+  function stopVoiceSync() {
+    if (voiceSyncTimer) { clearInterval(voiceSyncTimer); voiceSyncTimer = null; }
+  }
+
+  $('recBtn').onclick = async () => {
+    if (micRec && micRec.state !== 'inactive') {
+      try { micRec.stop(); } catch (e) {}
+      return;
+    }
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Microphone is not supported in this browser.');
+      }
+      if (!window.MediaRecorder) throw new Error('MediaRecorder is not supported in this browser.');
+
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true }
+      });
+
+      const mimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      let mime = '';
+      for (const m of mimes) { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } }
+
+      micChunks = [];
+      micRec = new MediaRecorder(micStream, mime ? { mimeType: mime } : undefined);
+      micRec.ondataavailable = e => { if (e.data && e.data.size > 0) micChunks.push(e.data); };
+
+      micRec.onstop = async () => {
+        clearInterval(recTick); recTick = null;
+        const startBtn = $('recBtn');
+        startBtn.textContent = '⏺ Start Recording';
+        startBtn.classList.remove('active');
+        try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        micStream = null;
+        const usedMime = micRec.mimeType || 'audio/webm';
+        const blob = new Blob(micChunks, { type: usedMime });
+        micRec = null;
+
+        if (!blob.size) {
+          $('recMsg').textContent = 'Recording was empty — try again.';
+          applyVoiceMute();
+          return;
+        }
+
+        try {
+          const ab = await blob.arrayBuffer();
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new Ctx();
+          const dec = await ctx.decodeAudioData(ab);
+          ctx.close();
+
+          if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+          voiceBlob = blob;
+          voiceUrl = URL.createObjectURL(blob);
+          voiceBuf = dec;
+          voiceEl.src = voiceUrl;
+          useVoice = true;
+
+          $('useVoiceChk').disabled = false;
+          $('useVoiceChk').checked = true;
+          $('recPlayBtn').hidden = false;
+          $('recRemoveBtn').hidden = false;
+
+          $('recMsg').textContent =
+            'Voice recorded ✓ ' + dec.duration.toFixed(1) + 's — it will be added to the video starting at ' + fmt(voiceOffset) + '.';
+          applyVoiceMute();
+          syncVoicePreview();
+        } catch (e) {
+          $('recMsg').textContent = 'Could not decode the recording: ' + (e.message || e);
+          applyVoiceMute();
+        }
+      };
+
+      voiceOffset = media ? media.currentTime : 0;
+      micRec.start();
+      $('recBtn').textContent = '⏹ Stop Recording';
+      $('recBtn').classList.add('active');
+      recStart = Date.now();
+      $('recMsg').textContent = 'Recording… speak now. (video muted while recording)';
+      recTick = setInterval(() => {
+        $('recMsg').textContent = 'Recording… ' + recFmt(Date.now() - recStart) + ' — speak now. (video muted)';
+      }, 250);
+
+      applyVoiceMute();
+      if (media && media.paused) media.play().catch(() => {});
+    } catch (err) {
+      try { if (micStream) micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      micStream = null; micRec = null;
+      $('recMsg').textContent = 'Microphone error: ' + (err && err.message ? err.message : err);
+    }
+  };
+
+  $('recPlayBtn').onclick = () => {
+    if (!voiceUrl) return;
+    if (recPlayEl.paused) {
+      if (media) media.pause();
+      recPlayEl.src = voiceUrl;
+      try { recPlayEl.currentTime = 0; } catch (e) {}
+      const p = recPlayEl.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      recPlayEl.pause();
+    }
+  };
+  recPlayEl.onplay = () => { const b = $('recPlayBtn'); if (b) b.textContent = '⏸ Stop'; };
+  recPlayEl.onpause = () => { const b = $('recPlayBtn'); if (b) b.textContent = '▶ Play Recording'; };
+  recPlayEl.onended = () => { const b = $('recPlayBtn'); if (b) b.textContent = '▶ Play Recording'; };
+
+  $('recRemoveBtn').onclick = () => { clearVoice(); };
+
+  $('useVoiceChk').onchange = () => {
+    useVoice = $('useVoiceChk').checked && !!voiceUrl;
+    applyVoiceMute();
+    syncVoicePreview();
+  };
 
   /* ===================== SUBTITLE STYLE ===================== */
   function getSubStyle() {
@@ -1822,10 +2018,92 @@ One sentence per line gives cleaner breaks."></textarea>
     return target && target !== spoken;
   }
 
+  /* ===================== CORRECT SUBTITLES USING ORIGINAL TEXT ===================== */
+  async function correctCuesWithReference(cues, reference) {
+    const key = $('key').value.trim() || EMBEDDED_KEY;
+    const ref = reference.length > 9000 ? reference.slice(0, 9000) + ' …' : reference;
+    const batchSize = 30;
+    const MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
+    const out = [];
+
+    for (let i = 0; i < cues.length; i += batchSize) {
+      const batch = cues.slice(i, i + batchSize);
+      $('correctMsg').textContent = 'Correcting subtitles… ' + Math.min(i + batch.length, cues.length) + '/' + cues.length;
+
+      const messages = [
+        {
+          role: 'system',
+          content:
+            `You are a subtitle correction expert. The user provides "reference" (the correct original text of the speech) ` +
+            `and "lines" (automatic speech-recognition subtitle lines that may contain mistakes). ` +
+            `Fix each line so it matches the reference text: correct misrecognized words, names, numbers and spelling. ` +
+            `Use the reference as the source of truth. Keep the SAME number of lines, in the SAME order — never merge, split, add or remove lines. ` +
+            `Keep each line short and natural for a subtitle. If a line is already correct, return it unchanged. ` +
+            `Do not translate. Return valid JSON: {"lines": ["...", "..."]}.`
+        },
+        {
+          role: 'user',
+          content: JSON.stringify({ reference: ref, lines: batch.map(c => c.text) })
+        }
+      ];
+
+      let lastErr = null, fixed = null;
+      for (const model of MODELS) {
+        try {
+          const res = await groqChat({ model, temperature: 0.1, response_format: { type: 'json_object' }, messages }, key);
+          if (!res.ok) {
+            const t = await res.text().catch(() => '');
+            if ([404, 400, 429].includes(res.status) || /model_not_found|does not exist|decommission/i.test(t)) {
+              lastErr = new Error(`Model ${model} unavailable: ${t.slice(0, 140)}`); continue;
+            }
+            throw new Error('Correction ' + res.status + ': ' + t.slice(0, 180));
+          }
+          const data = await res.json();
+          const parsed = JSON.parse(data.choices[0].message.content);
+          if (!Array.isArray(parsed.lines) || parsed.lines.length !== batch.length) throw new Error('Corrector wrong line count');
+          fixed = parsed.lines.map(t => String(t || '').trim());
+          break;
+        } catch (e) { lastErr = e; }
+      }
+      if (!fixed) throw lastErr || new Error('All correction models failed');
+      fixed.forEach(t => out.push(t));
+    }
+    return out;
+  }
+
+  $('correctBtn').onclick = async () => {
+    const ref = ($('refTextBox').value || '').trim();
+    $('correctMsg').textContent = '';
+    if (!ref) { $('correctMsg').textContent = 'Paste the original / correct text first.'; return; }
+    if (!chunks.length) { $('correctMsg').textContent = 'Extract or paste subtitles first.'; return; }
+
+    $('correctBtn').disabled = true;
+    $('correctMsg').textContent = 'Correcting subtitles using your text…';
+    try {
+      const fixed = await correctCuesWithReference(chunks, ref);
+      let changed = 0;
+      chunks = chunks.map((c, i) => {
+        const nt = (fixed[i] && fixed[i].trim()) ? fixed[i].trim() : c.text;
+        if (nt !== c.text) changed++;
+        return { start: c.start, end: c.end, text: nt };
+      });
+      sourceChunks = chunks.map(c => ({ start: c.start, end: c.end, text: c.text }));
+      activeCue = -1;
+      renderList();
+      syncCap();
+      $('correctMsg').textContent = 'Subtitles corrected ✓ ' + changed + ' line(s) fixed out of ' + chunks.length + '.';
+    } catch (e) {
+      $('correctMsg').textContent = 'Correction failed: ' + (e.message || e);
+    } finally {
+      $('correctBtn').disabled = false;
+    }
+  };
+
   /* ---------- upload ---------- */
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     clearMsgs();
+    clearVoice();
     $('dlWrap').innerHTML = ''; $('resCard').hidden = true; $('list').innerHTML = '';
     chunks = []; sourceChunks = []; f32Data = null; audioBuf = null; activeCue = -1;
     file = f;
@@ -1868,10 +2146,12 @@ One sentence per line gives cleaner breaks."></textarea>
         media.addEventListener('pause', maybeUpdateThumbPreview);
       }
       media.playbackRate = 1;
-      media.ontimeupdate = () => { syncCap(); };
-      media.onseeked = () => { syncCap(); maybeUpdateThumbPreview(); syncTickerPlayState(); };
-      media.onplay = () => { syncTickerPlayState(); };
-      media.onpause = () => { syncTickerPlayState(); };
+      media.ontimeupdate = () => { syncCap(); syncVoicePreview(); };
+      media.onseeked = () => { syncCap(); maybeUpdateThumbPreview(); syncTickerPlayState(); syncVoicePreview(); };
+      media.onplay = () => { syncTickerPlayState(); startVoiceSync(); syncVoicePreview(); };
+      media.onpause = () => { syncTickerPlayState(); stopVoiceSync(); syncVoicePreview(); };
+      media.onended = () => { stopVoiceSync(); if (voiceEl) voiceEl.pause(); };
+      applyVoiceMute();
 
       $('playerCard').hidden = false; $('extractBtn').disabled = false;
       $('msg').textContent = 'Ready · ' + fmt(dur);
@@ -2039,242 +2319,6 @@ One sentence per line gives cleaner breaks."></textarea>
       try { chunks = await translateCues(sourceChunks, $('targetLang').value); applyChunks(chunks, 'Loaded & translated'); }
       catch (err) { chunks = parsed; applyChunks(chunks, 'Loaded (translation failed)'); showErr('err', 'Translation failed: ' + (err.message || err)); }
     } else { chunks = parsed; applyChunks(chunks, 'Loaded subtitle file'); }
-  };
-
-  /* =====================================================================
-     STEP 3 — CORRECT EXTRACTED SUBTITLES USING THE ORIGINAL TEXT
-     The pasted text is matched word-by-word to the extracted subtitle
-     timing, so wrong words are replaced but the timing stays in sync.
-     ===================================================================== */
-  function normalizeToken(w) {
-    const s = String(w == null ? '' : w);
-    try { return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
-    catch (e) { return s.toLowerCase().replace(/[^a-z0-9]+/g, ''); }
-  }
-
-  function tokenizeCorrectedText(rawText) {
-    const lines = String(rawText || '').replace(/\r/g, '').split('\n');
-    const tokens = [];
-    let prevEndsSentence = false;
-    let lineIndex = 0;
-    for (const line of lines) {
-      const words = line.split(/\s+/).filter(Boolean);
-      if (!words.length) continue;
-      const first = words[0];
-      tokens.push({
-        raw: first,
-        norm: normalizeToken(first),
-        hardBreak: lineIndex > 0 && prevEndsSentence
-      });
-      for (let i = 1; i < words.length; i++) {
-        tokens.push({ raw: words[i], norm: normalizeToken(words[i]), hardBreak: false });
-      }
-      prevEndsSentence = /[.!?…。！？:：]["'”’)\]]*$/.test(words[words.length - 1]);
-      lineIndex++;
-    }
-    return tokens;
-  }
-
-  function buildTimedTokens(cues) {
-    const out = [];
-    cues.forEach(c => {
-      const words = String(c.text || '').split(/\s+/).filter(Boolean);
-      if (!words.length) return;
-      const durC = Math.max(0.05, (Number(c.end) || 0) - (Number(c.start) || 0));
-      const weights = words.map(w => Math.max(1, w.length));
-      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-      let t = Number(c.start) || 0;
-      words.forEach((w, i) => {
-        const d = durC * (weights[i] / sumW);
-        out.push({ raw: w, norm: normalizeToken(w), start: t, end: t + d });
-        t += d;
-      });
-    });
-    return out;
-  }
-
-  function alignTokens(pasted, current, windowSize) {
-    const N = current.length, M = pasted.length;
-    const win = windowSize || 18;
-    const matches = new Array(M).fill(-1);
-    let ci = 0;
-    for (let pi = 0; pi < M; pi++) {
-      const p = pasted[pi].norm;
-      if (!p) continue;
-      const limit = Math.min(N, ci + win);
-      let firstHit = -1, goodHit = -1;
-      const pNext = (pi + 1 < M) ? pasted[pi + 1].norm : '';
-      for (let k = ci; k < limit; k++) {
-        if (current[k].norm === p) {
-          if (firstHit === -1) firstHit = k;
-          if (!pNext) { goodHit = k; break; }
-          if (k + 1 < N && current[k + 1].norm === pNext) { goodHit = k; break; }
-        }
-      }
-      const hit = goodHit >= 0 ? goodHit : firstHit;
-      if (hit >= 0) { matches[pi] = hit; ci = hit + 1; }
-    }
-    return matches;
-  }
-
-  function assignTimings(pasted, current, matches) {
-    const tokens = pasted.map((w, i) => ({
-      raw: w.raw, norm: w.norm, hardBreak: !!w.hardBreak, start: null, end: null
-    }));
-
-    const curStart = current.length ? current[0].start : 0;
-    const curEnd = current.length ? current[current.length - 1].end : 0;
-    const avgDur = current.length ? Math.max(0.05, (curEnd - curStart) / current.length) : 0.3;
-
-    for (let i = 0; i < tokens.length; i++) {
-      const m = matches[i];
-      if (m >= 0 && m < current.length) {
-        tokens[i].start = current[m].start;
-        tokens[i].end = current[m].end;
-      }
-    }
-
-    let i = 0;
-    while (i < tokens.length) {
-      if (tokens[i].start != null) { i++; continue; }
-      let j = i;
-      while (j < tokens.length && tokens[j].start == null) j++;
-      const run = tokens.slice(i, j);
-      const prevEnd = i > 0 ? tokens[i - 1].end : null;
-      const nextStart = j < tokens.length ? tokens[j].start : null;
-
-      let gapStart, gapEnd;
-      if (prevEnd != null && nextStart != null) {
-        gapStart = prevEnd; gapEnd = nextStart;
-        if (gapEnd <= gapStart) gapEnd = gapStart + 0.06 * run.length;
-      } else if (prevEnd != null) {
-        gapStart = prevEnd; gapEnd = prevEnd + avgDur * run.length;
-      } else if (nextStart != null) {
-        gapEnd = nextStart; gapStart = Math.max(0, nextStart - avgDur * run.length);
-      } else {
-        gapStart = curStart; gapEnd = curStart + avgDur * run.length;
-      }
-
-      const weights = run.map(t => Math.max(1, t.raw.length));
-      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-      let t = gapStart;
-      const span = Math.max(gapEnd - gapStart, 0.08 * run.length);
-      run.forEach((tk, k) => {
-        const d = span * (weights[k] / sumW);
-        tk.start = t; tk.end = t + d; t += d;
-      });
-      i = j;
-    }
-    return tokens;
-  }
-
-  function regroupTokens(tokens) {
-    const cues = [];
-    let group = [], gStart = 0, gEnd = 0, gChars = 0;
-
-    const flush = () => {
-      if (!group.length) return;
-      let text = '';
-      group.forEach((w, idx) => {
-        if (idx === 0) text = w.raw;
-        else if (/^[,.;:!?%)\]}]/.test(w.raw)) text += w.raw;
-        else text += ' ' + w.raw;
-      });
-      if (text.trim()) cues.push({ start: gStart, end: gEnd, text: text.trim() });
-      group = []; gChars = 0;
-    };
-
-    for (let i = 0; i < tokens.length; i++) {
-      const w = tokens[i];
-      if (w.hardBreak && group.length) flush();
-      const gapBefore = group.length ? (w.start - gEnd) : 0;
-      const wouldDur = group.length ? (w.end - gStart) : (w.end - w.start);
-      const wouldChars = gChars + w.raw.length + 1;
-      const prevRaw = group.length ? group[group.length - 1].raw : '';
-      const sentenceBreak = /[.!?…。！？:：]$/.test(prevRaw);
-      if (group.length && (gapBefore > 0.42 || wouldDur > 2.6 || wouldChars > 42 || group.length >= 8 || sentenceBreak)) flush();
-      if (!group.length) { gStart = w.start; gEnd = w.end; gChars = w.raw.length; }
-      else { gEnd = Math.max(gEnd, w.end); gChars += w.raw.length + 1; }
-      group.push(w);
-    }
-    flush();
-    return cues;
-  }
-
-  function correctCuesWithText(baseCues, rawText, totalDuration) {
-    const pasted = tokenizeCorrectedText(rawText);
-    if (!pasted.length) return [];
-
-    const hasBase = Array.isArray(baseCues) && baseCues.length > 0;
-    const current = hasBase ? buildTimedTokens(baseCues) : [];
-    const span = hasBase
-      ? (totalDuration || (current.length ? current[current.length - 1].end : 60))
-      : (totalDuration || 60);
-
-    if (!current.length) return parseSubtitles(rawText, span);
-
-    const matches = alignTokens(pasted, current);
-    const matchedCount = matches.filter(m => m >= 0).length;
-
-    if (matchedCount < Math.max(2, pasted.length * 0.12)) {
-      return parseSubtitles(rawText, span);
-    }
-
-    const timed = assignTimings(pasted, current, matches);
-    const cues = regroupTokens(timed);
-    return normalizeCues(cues, totalDuration || undefined);
-  }
-
-  $('correctBtn').onclick = async () => {
-    const raw = $('correctBox').value;
-    clearMsgs();
-    if (!raw.trim()) return showErr('err', 'Paste the original / correct text first.');
-
-    $('correctBtn').disabled = true;
-    $('progBar').hidden = false;
-    setBar('progBar', 15);
-    $('msg').textContent = 'Matching the original text to the subtitle timing...';
-    $('correctMsg').textContent = '';
-
-    try {
-      const base = (sourceChunks.length ? sourceChunks : chunks).slice();
-      let corrected = correctCuesWithText(base, raw, dur);
-      if (!corrected.length) throw new Error('No subtitle text could be built from the pasted text.');
-
-      setBar('progBar', 55);
-      sourceChunks = corrected.slice();
-
-      if (needsTranslation()) {
-        $('msg').textContent = 'Translating corrected subtitles...';
-        try {
-          chunks = await translateCues(sourceChunks, $('targetLang').value);
-          applyChunks(chunks, 'Corrected & translated subtitles');
-        } catch (trErr) {
-          chunks = corrected;
-          applyChunks(chunks, 'Corrected subtitles (translation failed)');
-          showErr('err', 'Translation failed: ' + (trErr.message || trErr));
-          return;
-        }
-      } else {
-        chunks = corrected;
-        applyChunks(chunks, 'Corrected subtitles');
-      }
-
-      setBar('progBar', 100);
-      $('correctMsg').textContent = 'Original text applied ✓ ' + chunks.length + ' corrected lines';
-      $('msg').textContent = '';
-    } catch (err) {
-      $('msg').textContent = '';
-      showErr('err', 'Correction failed: ' + (err.message || err));
-    } finally {
-      $('correctBtn').disabled = false;
-      setTimeout(() => { $('progBar').hidden = true; }, 700);
-    }
-  };
-
-  $('clearCorrectBtn').onclick = () => {
-    $('correctBox').value = '';
-    $('correctMsg').textContent = '';
   };
 
   function syncCap() {
@@ -2494,6 +2538,7 @@ One sentence per line gives cleaner breaks."></textarea>
 
     const subStyle = getSubStyle();
     const tickerStyle = getTickerSettings();
+    const wantVoice = !!(useVoice && voiceBuf && voiceBuf.duration > 0.05);
     let wake;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 
@@ -2518,7 +2563,7 @@ One sentence per line gives cleaner breaks."></textarea>
         expV.playsInline = true;
         expV.setAttribute('playsinline', '');
         expV.preload = 'auto';
-        expV.muted = false;
+        expV.muted = wantVoice;
         expV.volume = 1;
         expV.style.cssText = 'position:fixed;right:0;bottom:0;width:160px;height:90px;opacity:0.01;z-index:-1;pointer-events:none';
         document.body.appendChild(expV);
@@ -2546,16 +2591,18 @@ One sentence per line gives cleaner breaks."></textarea>
         ow = Math.max(2, Math.round((vw * sc) / 2) * 2);
         oh = Math.max(2, Math.round((vh * sc) / 2) * 2);
 
-        try {
-          srcNode = actx.createMediaElementSource(expV);
-          srcNode.connect(dest);
-          const silent = actx.createGain();
-          silent.gain.value = 0;
-          srcNode.connect(silent);
-          silent.connect(actx.destination);
-          useVideoAudio = true;
-        } catch (meErr) {
-          console.warn('MediaElementSource failed, fallback to AudioBuffer:', meErr);
+        if (!wantVoice) {
+          try {
+            srcNode = actx.createMediaElementSource(expV);
+            srcNode.connect(dest);
+            const silent = actx.createGain();
+            silent.gain.value = 0;
+            srcNode.connect(silent);
+            silent.connect(actx.destination);
+            useVideoAudio = true;
+          } catch (meErr) {
+            console.warn('MediaElementSource failed, fallback to AudioBuffer:', meErr);
+          }
         }
       } else {
         ow = Math.min(maxW, 640);
@@ -2563,9 +2610,10 @@ One sentence per line gives cleaner breaks."></textarea>
       }
 
       if (!useVideoAudio) {
-        if (!audioBuf) throw new Error('No audio available to export.');
+        const chosenBuf = wantVoice ? voiceBuf : audioBuf;
+        if (!chosenBuf) throw new Error('No audio available to export.');
         srcNode = actx.createBufferSource();
-        srcNode.buffer = audioBuf;
+        srcNode.buffer = chosenBuf;
         srcNode.connect(dest);
         const silent = actx.createGain();
         silent.gain.value = 0;
@@ -2640,21 +2688,24 @@ One sentence per line gives cleaner breaks."></textarea>
       const doneRec = new Promise(res => { rec.onstop = res; });
 
       let startActxTime = 0;
-
-      if (!useVideoAudio) {
+      const voiceDelay = (wantVoice && srcNode) ? Math.max(0, voiceOffset) : 0;
+      const startSource = () => {
+        if (!srcNode) return;
         startActxTime = actx.currentTime;
-        srcNode.start(0);
-      }
+        try { srcNode.start(actx.currentTime + voiceDelay); } catch (e) {}
+      };
 
       if (expV) {
         expV.currentTime = 0;
         const p = expV.play();
         rec.start();
+        if (!useVideoAudio) startSource();
         await p.catch(err => {
           throw new Error('Browser blocked video playback for rendering: ' + (err && err.message ? err.message : err));
         });
       } else {
         rec.start();
+        startSource();
       }
 
       if (expV && 'requestVideoFrameCallback' in expV) {
